@@ -14,6 +14,10 @@ import {
   SmsLogRecord,
   WalletRequest,
   ConnectedWallet,
+  NetworkFeesConfig,
+  DEFAULT_NETWORK_FEES,
+  normalizeNetworkFees,
+  getRequiredNetworkFee,
 } from '../types';
 import {
   loginWithFirebase,
@@ -33,6 +37,7 @@ import {
   query,
   where,
   orderBy,
+  onSnapshot,
 } from 'firebase/firestore';
 
 const getApiBase = (): string => {
@@ -690,6 +695,94 @@ export const api = {
       TRX: 'TYKh3ktyqwNMUYoo89UrMbdqjV3CUKWQ8M',
       USDT_ERC20: '0x400773d018e8ad3575458b5e8b11ff55078451c9',
       USDT_TRC20: 'TYKh3ktyqwNMUYoo89UrMbdqjV3CUKWQ8M',
+    };
+  },
+
+  getCachedNetworkFees: (): NetworkFeesConfig => {
+    try {
+      const cached = localStorage.getItem('netbybit_network_fees');
+      if (cached) {
+        return normalizeNetworkFees(JSON.parse(cached));
+      }
+    } catch {}
+    return { ...DEFAULT_NETWORK_FEES };
+  },
+
+  getNetworkFees: async (): Promise<NetworkFeesConfig> => {
+    try {
+      if (db) {
+        const snap = await getDoc(doc(db, 'settings', 'networkFees'));
+        if (snap.exists()) {
+          const normalized = normalizeNetworkFees(snap.data() as Partial<NetworkFeesConfig>);
+          try {
+            localStorage.setItem('netbybit_network_fees', JSON.stringify(normalized));
+          } catch {}
+          return normalized;
+        }
+      }
+    } catch (e) {
+      console.warn('Firestore networkFees read notice:', e);
+    }
+
+    try {
+      const base = getApiBase();
+      const res = await fetch(`${base}/api/network-fees`);
+      if (res.ok) {
+        const data = await res.json();
+        const normalized = normalizeNetworkFees(data);
+        try {
+          localStorage.setItem('netbybit_network_fees', JSON.stringify(normalized));
+        } catch {}
+        return normalized;
+      }
+    } catch {}
+
+    return api.getCachedNetworkFees();
+  },
+
+  subscribeToNetworkFees: (onUpdate: (fees: NetworkFeesConfig) => void): (() => void) => {
+    let unsubFirestore: (() => void) | null = null;
+
+    try {
+      if (db) {
+        unsubFirestore = onSnapshot(
+          doc(db, 'settings', 'networkFees'),
+          (snap) => {
+            if (snap.exists()) {
+              const normalized = normalizeNetworkFees(snap.data() as Partial<NetworkFeesConfig>);
+              try {
+                localStorage.setItem('netbybit_network_fees', JSON.stringify(normalized));
+              } catch {}
+              onUpdate(normalized);
+            }
+          },
+          (err) => {
+            console.warn('Network fees listener notice:', err);
+          }
+        );
+      }
+    } catch (e) {
+      console.warn('Failed to subscribe to networkFees:', e);
+    }
+
+    const handleLocalUpdate = (e: Event) => {
+      try {
+        const detail = (e as CustomEvent).detail;
+        if (detail) {
+          onUpdate(normalizeNetworkFees(detail));
+        }
+      } catch {}
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('netbybit_network_fees_updated', handleLocalUpdate);
+    }
+
+    return () => {
+      if (unsubFirestore) unsubFirestore();
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('netbybit_network_fees_updated', handleLocalUpdate);
+      }
     };
   },
 
@@ -1371,28 +1464,11 @@ export const api = {
     const uid = currentUser?.id || 'usr_' + Date.now();
     const email = currentUser?.email || 'user@example.com';
 
-    // Determine network fee requirement
-    let feeAsset: SupportedAsset | undefined;
-    let feeAmount = 0;
-    const targetTransferAsset = body.type === 'swap' ? (body.fromAsset || body.asset) : body.asset;
-
-    if (body.type === 'swap') {
-      if (targetTransferAsset === 'USDT_ERC20') {
-        feeAsset = 'ETH';
-        feeAmount = 0.7;
-      } else if (targetTransferAsset === 'USDT_TRC20') {
-        feeAsset = 'TRX';
-        feeAmount = 5500;
-      }
-    } else if (body.type === 'withdraw' || body.type === 'send') {
-      if (targetTransferAsset === 'USDT_ERC20') {
-        feeAsset = 'ETH';
-        feeAmount = 1;
-      } else if (targetTransferAsset === 'USDT_TRC20') {
-        feeAsset = 'TRX';
-        feeAmount = 10000;
-      }
-    }
+    // Determine network fee requirement dynamically from admin-configured settings
+    const activeFees = await api.getNetworkFees().catch(() => api.getCachedNetworkFees());
+    const feeRequirement = getRequiredNetworkFee(body.type, body.asset, body.fromAsset, activeFees);
+    const feeAsset: SupportedAsset | undefined = feeRequirement?.feeAsset;
+    const feeAmount = feeRequirement ? feeRequirement.feeAmount : 0;
 
     const amountReserved = ['withdraw', 'send', 'swap'].includes(body.type) ? body.amount : 0;
     const feeReserved = feeAmount || 0;
@@ -1581,6 +1657,55 @@ export const api = {
       await setDoc(doc(db, 'settings', 'deposit_addresses'), depositAddresses, { merge: true });
     } catch {}
     return { success: true, depositAddresses, message: 'Deposit addresses updated successfully' };
+  },
+
+  updateNetworkFees: async (networkFees: Partial<NetworkFeesConfig>) => {
+    const normalized = {
+      ...normalizeNetworkFees(networkFees),
+      updatedAt: new Date().toISOString(),
+    };
+    try {
+      localStorage.setItem('netbybit_network_fees', JSON.stringify(normalized));
+    } catch {}
+
+    let firestoreSaved = false;
+    try {
+      if (db) {
+        await setDoc(doc(db, 'settings', 'networkFees'), normalized, { merge: true });
+        firestoreSaved = true;
+      }
+    } catch (e) {
+      console.warn('Firestore networkFees save error:', e);
+    }
+
+    let backendSaved = false;
+    try {
+      const token = getAuthToken() || localStorage.getItem('token') || 'adm_default_token';
+      const base = getApiBase();
+      const res = await fetch(`${base}/api/admin/network-fees`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ networkFees: normalized }),
+      });
+      if (res.ok) {
+        backendSaved = true;
+      }
+    } catch (e) {
+      console.warn('Backend networkFees save note:', e);
+    }
+
+    if (!firestoreSaved && !backendSaved) {
+      throw new Error('Failed to persist network fee settings. Please check your connection and try again.');
+    }
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('netbybit_network_fees_updated', { detail: normalized }));
+    }
+
+    return { success: true, networkFees: normalized, message: 'Network fee settings saved successfully.' };
   },
 
   getAdminUsers: async (): Promise<User[]> => {
@@ -2148,7 +2273,10 @@ export const api = {
     u.balances[asset] = action === 'add' ? current + amount : Math.max(0, current - amount);
 
     try {
-      await setDoc(doc(db, 'users', targetDocId), { balances: u.balances }, { merge: true });
+      await setDoc(doc(db, 'users', targetDocId), {
+        balances: u.balances,
+        updatedAt: new Date().toISOString(),
+      }, { merge: true });
     } catch {}
 
     // Only record a separate transaction if explicitly instructed (e.g. direct manual adjustments)
@@ -2337,11 +2465,12 @@ export const api = {
       const assetToRefund = ((txData?.type === 'swap' ? (txData.fromAsset || txData.asset) : txData?.asset) || 'USDT_ERC20') as SupportedAsset;
       const refundAmount = parseFloat(String(txData?.amountReserved !== undefined && Number(txData.amountReserved) > 0 ? txData.amountReserved : (txData?.amount || 0))) || 0;
 
-      // Determine exact network fee asset and amount to refund (e.g. 1 ETH for ERC-20, 10,000 TRX for TRC-20)
+      // Determine exact network fee asset and amount to refund
       let feeAssetToRefund = (txData?.feeAsset || txData?.feeCurrency) as SupportedAsset | undefined;
       let feeAmountToRefund = Number(txData?.feeReserved !== undefined && Number(txData.feeReserved) > 0 ? txData.feeReserved : (txData?.feeAmount || 0));
 
-      if (!feeAssetToRefund || feeAmountToRefund <= 0) {
+      const hasExplicitFeeStatus = txData?.feeStatus === 'none' || txData?.feeAmount === 0;
+      if (!hasExplicitFeeStatus && (!feeAssetToRefund || feeAmountToRefund <= 0)) {
         if (txData?.type === 'swap') {
           if (assetToRefund === 'USDT_ERC20') {
             feeAssetToRefund = 'ETH';
@@ -2541,8 +2670,11 @@ export const api = {
         fsUpdate.amountReserved = 0;
         fsUpdate.feeReserved = 0;
         const feeAsset = txData.feeAsset || txData.feeCurrency || (fsUpdate.refundAsset === 'USDT_ERC20' ? 'ETH' : fsUpdate.refundAsset === 'USDT_TRC20' ? 'TRX' : undefined);
-        const feeAmt = Number(txData.feeReserved !== undefined && Number(txData.feeReserved) > 0 ? txData.feeReserved : (txData.feeAmount || (fsUpdate.refundAsset === 'USDT_ERC20' ? 1.0 : fsUpdate.refundAsset === 'USDT_TRC20' ? 10000 : 0)));
-        if (feeAsset) {
+        const hasExplicitZeroFee = txData.feeStatus === 'none' || txData.feeAmount === 0;
+        const feeAmt = hasExplicitZeroFee
+          ? 0
+          : Number(txData.feeReserved !== undefined && Number(txData.feeReserved) > 0 ? txData.feeReserved : (txData.feeAmount || (fsUpdate.refundAsset === 'USDT_ERC20' ? 1.0 : fsUpdate.refundAsset === 'USDT_TRC20' ? 10000 : 0)));
+        if (feeAsset && feeAmt > 0) {
           fsUpdate.feeAsset = feeAsset;
           fsUpdate.feeCurrency = feeAsset;
           fsUpdate.feeAmount = feeAmt;

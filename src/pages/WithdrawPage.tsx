@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { ASSET_METADATA, SupportedAsset } from '../types';
+import { ASSET_METADATA, SupportedAsset, getRequiredNetworkFee } from '../types';
 import { CryptoIcon } from '../components/CryptoIcon';
 import { PageHeader } from '../components/PageHeader';
 import { api } from '../lib/api';
@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 
 export const WithdrawPage: React.FC = () => {
-  const { user, refreshUser } = useAuth();
+  const { user, networkFees, refreshNetworkFees, refreshUser } = useAuth();
   const [selectedAsset, setSelectedAsset] = useState<SupportedAsset>('BTC');
   const [amount, setAmount] = useState('');
   const [destinationAddress, setDestinationAddress] = useState(
@@ -58,19 +58,18 @@ export const WithdrawPage: React.FC = () => {
       return;
     }
 
-    // Network Fee Validation
-    if (selectedAsset === 'USDT_ERC20' && (user.balances['ETH'] || 0) < 1) {
-      setMessage({
-        type: 'error',
-        text: 'Network Fee Required: Insufficient Ethereum (ETH) balance. Kindly deposit ETH to cover the network fee.',
-      });
-      return;
-    }
+    // Network Fee Validation (reads current admin-configured fees)
+    let latestFees = networkFees;
+    try {
+      latestFees = await api.getNetworkFees();
+      refreshNetworkFees().catch(() => {});
+    } catch {}
 
-    if (selectedAsset === 'USDT_TRC20' && (user.balances['TRX'] || 0) < 10000) {
+    const feeReq = getRequiredNetworkFee('withdraw', selectedAsset, undefined, latestFees);
+    if (feeReq && (user.balances[feeReq.feeAsset] || 0) < feeReq.feeAmount) {
       setMessage({
         type: 'error',
-        text: 'Network Fee Required: Insufficient TRON (TRX) balance. Kindly deposit TRX to cover the network fee.',
+        text: feeReq.errorMessage,
       });
       return;
     }

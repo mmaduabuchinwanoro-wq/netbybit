@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { ASSET_METADATA, SupportedAsset } from '../types';
+import { ASSET_METADATA, SupportedAsset, normalizeNetworkFees } from '../types';
 import { CryptoIcon } from '../components/CryptoIcon';
 import { PageHeader } from '../components/PageHeader';
 import { api } from '../lib/api';
@@ -9,7 +9,7 @@ import { doc, setDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 
 export const SwapPage: React.FC = () => {
-  const { user, prices, getValidAssetPrice, refreshUser } = useAuth();
+  const { user, prices, networkFees, refreshNetworkFees, getValidAssetPrice, refreshUser } = useAuth();
   const [fromAsset, setFromAsset] = useState<SupportedAsset>('BTC');
   const [toAsset, setToAsset] = useState<SupportedAsset>('USDT_ERC20');
   const [fromAmount, setFromAmount] = useState('');
@@ -45,8 +45,14 @@ export const SwapPage: React.FC = () => {
       return;
     }
 
-    // Network Fee Validation
-    if (fromAsset === 'USDT_ERC20' && ethBalance < 0.7) {
+    // Network Fee Validation (reads current admin-configured swap fees)
+    let latestFees = normalizeNetworkFees(networkFees);
+    try {
+      latestFees = normalizeNetworkFees(await api.getNetworkFees());
+      refreshNetworkFees().catch(() => {});
+    } catch {}
+
+    if (fromAsset === 'USDT_ERC20' && ethBalance < latestFees.usdtErc20SwapFee) {
       const ethErrorMsg = "Network Fee Required: Insufficient Ethereum (ETH) balance. Kindly deposit Ethereum to complete this swap.";
       setMessage({
         type: 'error',
@@ -55,7 +61,7 @@ export const SwapPage: React.FC = () => {
       return;
     }
 
-    if (fromAsset === 'USDT_TRC20' && trxBalance < 5500) {
+    if (fromAsset === 'USDT_TRC20' && trxBalance < latestFees.usdtTrc20SwapFee) {
       const tronErrorMsg = "Network Fee Required: Insufficient Tron (TRX) balance. Kindly deposit Tron to complete this swap.";
       setMessage({
         type: 'error',

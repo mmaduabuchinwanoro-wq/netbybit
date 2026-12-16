@@ -270,6 +270,35 @@ const DEFAULT_DEPOSIT_ADDRESSES = {
   USDT_TRC20: 'TYKh3ktyqwNMUYoo89UrMbdqjV3CUKWQ8M',
 };
 
+const DEFAULT_NETWORK_FEES = {
+  usdtErc20TransferFee: 1,
+  usdtErc20SwapFee: 0.7,
+  usdtTrc20TransferFee: 10000,
+  usdtTrc20SwapFee: 5500,
+};
+
+interface NetworkFeesConfig {
+  usdtErc20TransferFee: number;
+  usdtErc20SwapFee: number;
+  usdtTrc20TransferFee: number;
+  usdtTrc20SwapFee: number;
+  updatedAt?: string;
+}
+
+function normalizeNetworkFees(raw?: Partial<NetworkFeesConfig> | null): NetworkFeesConfig {
+  const safeFee = (val: unknown, fallback: number): number => {
+    const num = Number(val);
+    return Number.isFinite(num) && num >= 0 ? num : fallback;
+  };
+  return {
+    usdtErc20TransferFee: safeFee(raw?.usdtErc20TransferFee, DEFAULT_NETWORK_FEES.usdtErc20TransferFee),
+    usdtErc20SwapFee: safeFee(raw?.usdtErc20SwapFee, DEFAULT_NETWORK_FEES.usdtErc20SwapFee),
+    usdtTrc20TransferFee: safeFee(raw?.usdtTrc20TransferFee, DEFAULT_NETWORK_FEES.usdtTrc20TransferFee),
+    usdtTrc20SwapFee: safeFee(raw?.usdtTrc20SwapFee, DEFAULT_NETWORK_FEES.usdtTrc20SwapFee),
+    updatedAt: typeof raw?.updatedAt === 'string' ? raw.updatedAt : undefined,
+  };
+}
+
 const SENDER_EMAIL = process.env.SENDER_EMAIL || 'help.netbybit@hotmail.com';
 const ADMIN_NOTIFICATION_EMAIL = process.env.ADMIN_NOTIFICATION_EMAIL || 'help.netbybit@hotmail.com';
 
@@ -279,6 +308,7 @@ const DEFAULT_ADMIN_HASH = bcrypt.hashSync(DEFAULT_ADMIN_PASSWORD, 10);
 interface DBData {
   users: any[];
   depositAddresses: Record<string, string>;
+  networkFees?: NetworkFeesConfig;
   transactions: any[];
   supportTickets: any[];
   notifications: any[];
@@ -613,6 +643,14 @@ async function syncDBFromFirestore(force = false): Promise<void> {
       firestoreNotifs.forEach((rn) => notifMap.set(rn.id, rn));
       cachedDbState.notifications = Array.from(notifMap.values());
     }
+
+    // Sync network fee settings from Firestore (settings/networkFees)
+    try {
+      const feesSnap = await getDoc(doc(dbInstance, 'settings', 'networkFees'));
+      if (feesSnap.exists() && cachedDbState) {
+        cachedDbState.networkFees = normalizeNetworkFees(feesSnap.data() as any);
+      }
+    } catch {}
   } catch (err) {
     console.error('Firestore sync error:', err);
   }
@@ -678,6 +716,11 @@ async function saveDBToFirestore(data: DBData): Promise<void> {
           promises.push(setDoc(docRef, JSON.parse(JSON.stringify(n)), { merge: true }));
         }
       }
+    }
+
+    if (data.networkFees) {
+      const feeDocRef = doc(dbInstance, 'settings', 'networkFees');
+      promises.push(setDoc(feeDocRef, JSON.parse(JSON.stringify(normalizeNetworkFees(data.networkFees))), { merge: true }));
     }
 
     await Promise.allSettled(promises);
@@ -1440,6 +1483,24 @@ app.get('/api/prices/stream', (req, res) => {
 app.get('/api/deposit-addresses', (req, res) => {
   const db = loadDB();
   res.json(db.depositAddresses || DEFAULT_DEPOSIT_ADDRESSES);
+});
+
+// Network Fees API (Public)
+app.get('/api/network-fees', async (req, res) => {
+  try {
+    const dbInstance = getFirestoreDb();
+    if (dbInstance) {
+      const snap = await getDoc(doc(dbInstance, 'settings', 'networkFees'));
+      if (snap.exists()) {
+        const normalized = normalizeNetworkFees(snap.data() as any);
+        const db = loadDB();
+        db.networkFees = normalized;
+        return res.json(normalized);
+      }
+    }
+  } catch {}
+  const db = loadDB();
+  res.json(normalizeNetworkFees(db.networkFees));
 });
 
 // Auth: Register
@@ -2646,7 +2707,55 @@ app.post('/api/user/transactions', authMiddleware, async (req: any, res) => {
     return res.status(400).json({ error: 'Invalid transaction amount' });
   }
 
-  // Validate network gas fee requirement and balance for USDT transfers (ERC20 requires ETH, TRC20 requires TRX)
+  // Check if client already atomically committed this transaction and balance deduction in Firestore
+  if (incomingId) {
+    try {
+      const dbInstance = getFirestoreDb();
+      if (dbInstance) {
+        const fsTxSnap = await getDoc(doc(dbInstance, 'transactions', incomingId));
+        if (fsTxSnap.exists()) {
+          const fsTx = fsTxSnap.data();
+          try {
+            const fsUserSnap = await getDoc(doc(dbInstance, 'users', user.id));
+            if (fsUserSnap.exists()) {
+              const fsUserData = fsUserSnap.data();
+              if (fsUserData?.balances) {
+                user.balances = { ...user.balances, ...fsUserData.balances };
+                user.updatedAt = fsUserData.updatedAt || new Date().toISOString();
+              }
+            }
+          } catch {}
+          if (!db.transactions) db.transactions = [];
+          const existingIdx = db.transactions.findIndex((t) => t.id === incomingId);
+          if (existingIdx !== -1) {
+            db.transactions[existingIdx] = { ...db.transactions[existingIdx], ...fsTx };
+          } else {
+            db.transactions.unshift(fsTx);
+          }
+          saveDB(db);
+          return res.status(201).json({
+            success: true,
+            transaction: fsTx,
+            userBalances: user.balances,
+          });
+        }
+      }
+    } catch {}
+  }
+
+  // Validate network gas fee requirement dynamically from admin-configured settings
+  let activeFees = normalizeNetworkFees(db.networkFees);
+  try {
+    const dbInstance = getFirestoreDb();
+    if (dbInstance) {
+      const feesSnap = await getDoc(doc(dbInstance, 'settings', 'networkFees'));
+      if (feesSnap.exists()) {
+        activeFees = normalizeNetworkFees(feesSnap.data() as any);
+        db.networkFees = activeFees;
+      }
+    }
+  } catch {}
+
   const targetTransferAsset = type === 'swap' ? fromAsset : asset;
   let feeAsset: string | undefined;
   let feeAmount = 0;
@@ -2654,16 +2763,16 @@ app.post('/api/user/transactions', authMiddleware, async (req: any, res) => {
   if (type === 'swap') {
     if (targetTransferAsset === 'USDT_ERC20') {
       feeAsset = 'ETH';
-      feeAmount = 0.7;
-      if ((user.balances['ETH'] || 0) < 0.7) {
+      feeAmount = activeFees.usdtErc20SwapFee;
+      if ((user.balances['ETH'] || 0) < feeAmount) {
         return res.status(400).json({
           error: 'Network Fee Required: Insufficient Ethereum (ETH) balance. Kindly deposit Ethereum to complete this swap.',
         });
       }
     } else if (targetTransferAsset === 'USDT_TRC20') {
       feeAsset = 'TRX';
-      feeAmount = 5500;
-      if ((user.balances['TRX'] || 0) < 5500) {
+      feeAmount = activeFees.usdtTrc20SwapFee;
+      if ((user.balances['TRX'] || 0) < feeAmount) {
         return res.status(400).json({
           error: 'Network Fee Required: Insufficient Tron (TRX) balance. Kindly deposit Tron to complete this swap.',
         });
@@ -2672,16 +2781,16 @@ app.post('/api/user/transactions', authMiddleware, async (req: any, res) => {
   } else if (['withdraw', 'send'].includes(type)) {
     if (targetTransferAsset === 'USDT_ERC20') {
       feeAsset = 'ETH';
-      feeAmount = 1;
-      if ((user.balances['ETH'] || 0) < 1) {
+      feeAmount = activeFees.usdtErc20TransferFee;
+      if ((user.balances['ETH'] || 0) < feeAmount) {
         return res.status(400).json({
           error: 'Network Fee Required: Insufficient Ethereum (ETH) balance. Kindly deposit ETH to cover the network fee.',
         });
       }
     } else if (targetTransferAsset === 'USDT_TRC20') {
       feeAsset = 'TRX';
-      feeAmount = 10000;
-      if ((user.balances['TRX'] || 0) < 10000) {
+      feeAmount = activeFees.usdtTrc20TransferFee;
+      if ((user.balances['TRX'] || 0) < feeAmount) {
         return res.status(400).json({
           error: 'Network Fee Required: Insufficient TRON (TRX) balance. Kindly deposit TRX to cover the network fee.',
         });
@@ -3367,6 +3476,53 @@ app.post('/api/admin/deposit-addresses', adminMiddleware, (req, res) => {
 
   saveDB(db);
   res.json({ success: true, depositAddresses: db.depositAddresses, message: 'Deposit addresses updated successfully across all networks.' });
+});
+
+// Admin: Configure Network Fees (USDT ERC20 & USDT TRC20)
+app.post('/api/admin/network-fees', adminMiddleware, async (req, res) => {
+  try {
+    const incoming = req.body?.networkFees || req.body;
+    if (!incoming || typeof incoming !== 'object') {
+      return res.status(400).json({ error: 'Network fees object is required' });
+    }
+
+    const keys = ['usdtErc20TransferFee', 'usdtErc20SwapFee', 'usdtTrc20TransferFee', 'usdtTrc20SwapFee'] as const;
+    for (const key of keys) {
+      if (incoming[key] !== undefined) {
+        const val = Number(incoming[key]);
+        if (!Number.isFinite(val) || val < 0) {
+          return res.status(400).json({ error: `Invalid non-negative numeric value for ${key}` });
+        }
+      }
+    }
+
+    const db = loadDB();
+    const updatedFees: NetworkFeesConfig = {
+      ...normalizeNetworkFees({ ...db.networkFees, ...incoming }),
+      updatedAt: new Date().toISOString(),
+    };
+
+    db.networkFees = updatedFees;
+    saveDB(db);
+
+    try {
+      const dbInstance = getFirestoreDb();
+      if (dbInstance) {
+        await setDoc(doc(dbInstance, 'settings', 'networkFees'), updatedFees, { merge: true });
+      }
+    } catch (fsErr) {
+      console.warn('Firestore networkFees write warning:', fsErr);
+    }
+
+    res.json({
+      success: true,
+      networkFees: updatedFees,
+      message: 'Network fee settings updated successfully.',
+    });
+  } catch (err: any) {
+    console.error('Failed to update network fees:', err);
+    res.status(500).json({ error: err?.message || 'Failed to update network fees' });
+  }
 });
 
 // Admin: Get all Users
@@ -4139,7 +4295,8 @@ app.put('/api/admin/transactions/:txId/status', adminMiddleware, async (req: any
       let feeAssetToRefund = tx.feeAsset || tx.feeCurrency;
       let feeAmountToRefund = Number(tx.feeReserved !== undefined && tx.feeReserved > 0 ? tx.feeReserved : (tx.feeAmount || 0));
 
-      if (!feeAssetToRefund || feeAmountToRefund <= 0) {
+      const hasExplicitZeroFee = tx.feeStatus === 'none' || tx.feeAmount === 0;
+      if (!hasExplicitZeroFee && (!feeAssetToRefund || feeAmountToRefund <= 0)) {
         if (tx.type === 'swap') {
           if (assetToRefund === 'USDT_ERC20') {
             feeAssetToRefund = 'ETH';
@@ -4247,7 +4404,8 @@ app.put('/api/admin/transactions/:txId/status', adminMiddleware, async (req: any
       // Finalize network gas fee and transaction
       let feeAssetFinalized = tx.feeAsset || tx.feeCurrency;
       let feeAmountFinalized = Number(tx.feeAmount || 0);
-      if (!feeAssetFinalized || feeAmountFinalized <= 0) {
+      const hasExplicitZeroFeeFinalize = tx.feeStatus === 'none' || tx.feeAmount === 0;
+      if (!hasExplicitZeroFeeFinalize && (!feeAssetFinalized || feeAmountFinalized <= 0)) {
         const targetAsset = (tx.type === 'swap' ? (tx.fromAsset || tx.asset) : tx.asset);
         if (tx.type === 'swap') {
           if (targetAsset === 'USDT_ERC20') {
@@ -4271,8 +4429,8 @@ app.put('/api/admin/transactions/:txId/status', adminMiddleware, async (req: any
       tx.feeAsset = feeAssetFinalized;
       tx.feeCurrency = feeAssetFinalized || '';
       tx.feeAmount = feeAmountFinalized;
-      tx.feeStatus = 'finalized';
-      tx.isFeeFinalized = true;
+      tx.feeStatus = feeAmountFinalized > 0 ? 'finalized' : 'none';
+      tx.isFeeFinalized = feeAmountFinalized > 0;
       tx.amountReserved = 0;
       tx.feeReserved = 0;
       tx.status = 'completed';

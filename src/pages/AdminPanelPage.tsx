@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { ASSET_METADATA, SupportedAsset, User, SupportTicket, TicketReply, DepositAddresses, AuditLogEntry, EmailNotificationPreview, Transaction, EmailLogRecord, SmsLogRecord, WalletRequest } from '../types';
+import { ASSET_METADATA, SupportedAsset, User, SupportTicket, TicketReply, DepositAddresses, AuditLogEntry, EmailNotificationPreview, Transaction, EmailLogRecord, SmsLogRecord, WalletRequest, DEFAULT_NETWORK_FEES, normalizeNetworkFees } from '../types';
 import { CryptoIcon } from '../components/CryptoIcon';
 import { SupportAvatar, isStaffSender, getInitials } from '../components/LiveSupportChatWidget';
 import { api } from '../lib/api';
@@ -39,11 +39,12 @@ import {
   Smartphone,
   Repeat,
   Link as LinkIcon,
+  Sliders,
 } from 'lucide-react';
 
 export const AdminPanelPage: React.FC = () => {
-  const { user: currentUser, depositAddresses, refreshDepositAddresses, setActivePage, goBack } = useAuth();
-  const [activeTab, setActiveTab] = useState<'asset_mgmt' | 'withdrawals' | 'swaps' | 'wallet_requests' | 'users' | 'deposit_addresses' | 'tickets' | 'audit_logs' | 'email_logs' | 'sms_logs'>('asset_mgmt');
+  const { user: currentUser, depositAddresses, refreshDepositAddresses, networkFees, refreshNetworkFees, setActivePage, goBack } = useAuth();
+  const [activeTab, setActiveTab] = useState<'asset_mgmt' | 'withdrawals' | 'swaps' | 'wallet_requests' | 'users' | 'deposit_addresses' | 'network_fees' | 'tickets' | 'audit_logs' | 'email_logs' | 'sms_logs'>('asset_mgmt');
 
   // --- Asset Management State ---
   const [searchEmail, setSearchEmail] = useState('');
@@ -151,6 +152,34 @@ export const AdminPanelPage: React.FC = () => {
     USDT_TRC20: '',
   });
   const [addressSaveSuccess, setAddressSaveSuccess] = useState<string | null>(null);
+
+  // --- Network Fee Settings State (Saved in Firebase settings/networkFees) ---
+  const [networkFeesForm, setNetworkFeesForm] = useState({
+    usdtErc20TransferFee: String(networkFees?.usdtErc20TransferFee ?? DEFAULT_NETWORK_FEES.usdtErc20TransferFee),
+    usdtErc20SwapFee: String(networkFees?.usdtErc20SwapFee ?? DEFAULT_NETWORK_FEES.usdtErc20SwapFee),
+    usdtTrc20TransferFee: String(networkFees?.usdtTrc20TransferFee ?? DEFAULT_NETWORK_FEES.usdtTrc20TransferFee),
+    usdtTrc20SwapFee: String(networkFees?.usdtTrc20SwapFee ?? DEFAULT_NETWORK_FEES.usdtTrc20SwapFee),
+  });
+  const [feeSaving, setFeeSaving] = useState(false);
+  const [feeSaveSuccess, setFeeSaveSuccess] = useState<string | null>(null);
+  const [feeSaveError, setFeeSaveError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (networkFees) {
+      const normalized = normalizeNetworkFees(networkFees);
+      setNetworkFeesForm({
+        usdtErc20TransferFee: String(normalized.usdtErc20TransferFee),
+        usdtErc20SwapFee: String(normalized.usdtErc20SwapFee),
+        usdtTrc20TransferFee: String(normalized.usdtTrc20TransferFee),
+        usdtTrc20SwapFee: String(normalized.usdtTrc20SwapFee),
+      });
+    }
+  }, [
+    networkFees?.usdtErc20TransferFee,
+    networkFees?.usdtErc20SwapFee,
+    networkFees?.usdtTrc20TransferFee,
+    networkFees?.usdtTrc20SwapFee,
+  ]);
 
   // --- Support Tickets State ---
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
@@ -1079,6 +1108,53 @@ export const AdminPanelPage: React.FC = () => {
     }
   };
 
+  // Update Network Fees (USDT ERC20 & USDT TRC20)
+  const handleSaveNetworkFees = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFeeSaveError(null);
+    setFeeSaveSuccess(null);
+
+    const parsed = {
+      usdtErc20TransferFee: parseFloat(networkFeesForm.usdtErc20TransferFee),
+      usdtErc20SwapFee: parseFloat(networkFeesForm.usdtErc20SwapFee),
+      usdtTrc20TransferFee: parseFloat(networkFeesForm.usdtTrc20TransferFee),
+      usdtTrc20SwapFee: parseFloat(networkFeesForm.usdtTrc20SwapFee),
+    };
+
+    if (
+      !Number.isFinite(parsed.usdtErc20TransferFee) || parsed.usdtErc20TransferFee < 0 ||
+      !Number.isFinite(parsed.usdtErc20SwapFee) || parsed.usdtErc20SwapFee < 0 ||
+      !Number.isFinite(parsed.usdtTrc20TransferFee) || parsed.usdtTrc20TransferFee < 0 ||
+      !Number.isFinite(parsed.usdtTrc20SwapFee) || parsed.usdtTrc20SwapFee < 0
+    ) {
+      setFeeSaveError('Please enter valid non-negative numeric fee amounts (0 or greater) for all fields.');
+      return;
+    }
+
+    setFeeSaving(true);
+    try {
+      await api.updateNetworkFees(parsed);
+      await refreshNetworkFees();
+      setFeeSaveSuccess('Network fee settings saved in Firebase and applied live across the website.');
+      setTimeout(() => setFeeSaveSuccess(null), 5000);
+    } catch (err: any) {
+      setFeeSaveError(err.message || 'Failed to update network fee settings.');
+    } finally {
+      setFeeSaving(false);
+    }
+  };
+
+  const handleResetDefaultFees = () => {
+    setFeeSaveError(null);
+    setFeeSaveSuccess(null);
+    setNetworkFeesForm({
+      usdtErc20TransferFee: String(DEFAULT_NETWORK_FEES.usdtErc20TransferFee),
+      usdtErc20SwapFee: String(DEFAULT_NETWORK_FEES.usdtErc20SwapFee),
+      usdtTrc20TransferFee: String(DEFAULT_NETWORK_FEES.usdtTrc20TransferFee),
+      usdtTrc20SwapFee: String(DEFAULT_NETWORK_FEES.usdtTrc20SwapFee),
+    });
+  };
+
   // Admin reply support ticket
   const handleReplyTicket = async (ticketId: string) => {
     const text = ticketReplyText[ticketId];
@@ -1309,6 +1385,18 @@ export const AdminPanelPage: React.FC = () => {
         >
           <Wallet className="w-4 h-4" />
           <span>Deposit Wallet Addresses</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('network_fees')}
+          className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all shrink-0 ${
+            activeTab === 'network_fees'
+              ? 'bg-amber-500 text-neutral-950 shadow-lg shadow-amber-500/20'
+              : 'bg-neutral-900 border border-neutral-800 text-neutral-300 hover:border-amber-500/30'
+          }`}
+        >
+          <Sliders className="w-4 h-4" />
+          <span>Network Fees</span>
         </button>
 
         <button
@@ -2727,6 +2815,214 @@ export const AdminPanelPage: React.FC = () => {
               className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-neutral-950 font-bold text-xs shadow-lg shadow-amber-500/20 hover:from-amber-400 hover:to-yellow-300 transition-all"
             >
               Save & Update Deposit Addresses
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* --- TAB 3B: NETWORK FEE SETTINGS (USDT ERC20 & USDT TRC20) --- */}
+      {activeTab === 'network_fees' && (
+        <div className="bg-neutral-900 border border-amber-500/30 rounded-2xl p-6 shadow-2xl space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-800 pb-4">
+            <div>
+              <h2 className="text-base font-bold text-neutral-100 flex items-center space-x-2">
+                <Sliders className="w-4 h-4 text-amber-400" />
+                <span>Network Transfer & Swap Fee Settings</span>
+              </h2>
+              <p className="text-xs text-neutral-400 mt-1">
+                Configure required ETH and TRX network fees for USDT ERC20 and USDT TRC20 transfers, withdrawals, and swaps. Changes apply immediately across all user sessions.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleResetDefaultFees}
+              className="px-3 py-1.5 rounded-xl bg-neutral-950 border border-neutral-800 hover:border-amber-500/40 text-xs font-semibold text-neutral-300 hover:text-amber-300 transition-all shrink-0"
+            >
+              Load Default Values
+            </button>
+          </div>
+
+          {feeSaveSuccess && (
+            <div className="p-3.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs flex items-center space-x-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{feeSaveSuccess}</span>
+            </div>
+          )}
+
+          {feeSaveError && (
+            <div className="p-3.5 rounded-xl bg-red-500/10 text-red-400 border border-red-500/30 text-xs flex items-center space-x-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{feeSaveError}</span>
+            </div>
+          )}
+
+          {/* Active Live Summary */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="bg-neutral-950 border border-neutral-800 rounded-xl p-3.5">
+              <span className="text-[10px] font-mono uppercase text-neutral-500 block">Live ERC20 Transfer / Withdraw</span>
+              <span className="text-sm font-bold font-mono text-amber-400 mt-1 block">
+                {networkFees?.usdtErc20TransferFee ?? DEFAULT_NETWORK_FEES.usdtErc20TransferFee} ETH
+              </span>
+            </div>
+            <div className="bg-neutral-950 border border-neutral-800 rounded-xl p-3.5">
+              <span className="text-[10px] font-mono uppercase text-neutral-500 block">Live ERC20 Swap</span>
+              <span className="text-sm font-bold font-mono text-amber-400 mt-1 block">
+                {networkFees?.usdtErc20SwapFee ?? DEFAULT_NETWORK_FEES.usdtErc20SwapFee} ETH
+              </span>
+            </div>
+            <div className="bg-neutral-950 border border-neutral-800 rounded-xl p-3.5">
+              <span className="text-[10px] font-mono uppercase text-neutral-500 block">Live TRC20 Transfer / Withdraw</span>
+              <span className="text-sm font-bold font-mono text-amber-400 mt-1 block">
+                {networkFees?.usdtTrc20TransferFee ?? DEFAULT_NETWORK_FEES.usdtTrc20TransferFee} TRX
+              </span>
+            </div>
+            <div className="bg-neutral-950 border border-neutral-800 rounded-xl p-3.5">
+              <span className="text-[10px] font-mono uppercase text-neutral-500 block">Live TRC20 Swap</span>
+              <span className="text-sm font-bold font-mono text-amber-400 mt-1 block">
+                {networkFees?.usdtTrc20SwapFee ?? DEFAULT_NETWORK_FEES.usdtTrc20SwapFee} TRX
+              </span>
+            </div>
+          </div>
+
+          <form onSubmit={handleSaveNetworkFees} className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* USDT ERC20 Section */}
+              <div className="bg-neutral-950/80 border border-neutral-800 rounded-2xl p-5 space-y-4">
+                <div className="flex items-center space-x-3 border-b border-neutral-800 pb-3">
+                  <CryptoIcon asset="USDT_ERC20" size="sm" />
+                  <div>
+                    <h3 className="text-sm font-bold text-neutral-100">USDT ERC20 (Ethereum Network)</h3>
+                    <p className="text-[11px] text-neutral-400">Minimum ETH balance required to cover network fees</p>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-neutral-200">
+                    USDT ERC20 Transfer / Withdrawal Fee (ETH)
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      required
+                      value={networkFeesForm.usdtErc20TransferFee}
+                      onChange={(e) =>
+                        setNetworkFeesForm((prev) => ({
+                          ...prev,
+                          usdtErc20TransferFee: e.target.value,
+                        }))
+                      }
+                      placeholder="1"
+                      className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3.5 py-2.5 pr-14 text-xs text-neutral-100 font-mono focus:outline-none focus:border-amber-500/60"
+                    />
+                    <span className="absolute right-3.5 top-2.5 text-xs font-mono font-bold text-amber-400">
+                      ETH
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-neutral-500">Default: 1 ETH</p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-neutral-200">
+                    USDT ERC20 Swap Fee (ETH)
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      required
+                      value={networkFeesForm.usdtErc20SwapFee}
+                      onChange={(e) =>
+                        setNetworkFeesForm((prev) => ({
+                          ...prev,
+                          usdtErc20SwapFee: e.target.value,
+                        }))
+                      }
+                      placeholder="0.7"
+                      className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3.5 py-2.5 pr-14 text-xs text-neutral-100 font-mono focus:outline-none focus:border-amber-500/60"
+                    />
+                    <span className="absolute right-3.5 top-2.5 text-xs font-mono font-bold text-amber-400">
+                      ETH
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-neutral-500">Default: 0.7 ETH</p>
+                </div>
+              </div>
+
+              {/* USDT TRC20 Section */}
+              <div className="bg-neutral-950/80 border border-neutral-800 rounded-2xl p-5 space-y-4">
+                <div className="flex items-center space-x-3 border-b border-neutral-800 pb-3">
+                  <CryptoIcon asset="USDT_TRC20" size="sm" />
+                  <div>
+                    <h3 className="text-sm font-bold text-neutral-100">USDT TRC20 (TRON Network)</h3>
+                    <p className="text-[11px] text-neutral-400">Minimum TRX balance required to cover network fees</p>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-neutral-200">
+                    USDT TRC20 Transfer / Withdrawal Fee (TRX)
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      required
+                      value={networkFeesForm.usdtTrc20TransferFee}
+                      onChange={(e) =>
+                        setNetworkFeesForm((prev) => ({
+                          ...prev,
+                          usdtTrc20TransferFee: e.target.value,
+                        }))
+                      }
+                      placeholder="10000"
+                      className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3.5 py-2.5 pr-14 text-xs text-neutral-100 font-mono focus:outline-none focus:border-amber-500/60"
+                    />
+                    <span className="absolute right-3.5 top-2.5 text-xs font-mono font-bold text-amber-400">
+                      TRX
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-neutral-500">Default: 10000 TRX</p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-neutral-200">
+                    USDT TRC20 Swap Fee (TRX)
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      required
+                      value={networkFeesForm.usdtTrc20SwapFee}
+                      onChange={(e) =>
+                        setNetworkFeesForm((prev) => ({
+                          ...prev,
+                          usdtTrc20SwapFee: e.target.value,
+                        }))
+                      }
+                      placeholder="5500"
+                      className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3.5 py-2.5 pr-14 text-xs text-neutral-100 font-mono focus:outline-none focus:border-amber-500/60"
+                    />
+                    <span className="absolute right-3.5 top-2.5 text-xs font-mono font-bold text-amber-400">
+                      TRX
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-neutral-500">Default: 5500 TRX</p>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={feeSaving}
+              className="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-neutral-950 font-bold text-xs shadow-lg shadow-amber-500/20 hover:from-amber-400 hover:to-yellow-300 transition-all disabled:opacity-50"
+            >
+              {feeSaving ? 'Saving Network Fee Settings...' : 'Save Network Fee Settings'}
             </button>
           </form>
         </div>

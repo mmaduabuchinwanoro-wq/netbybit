@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, useRef } from 'react';
 import { api, getAuthToken, removeAuthToken, setAuthToken, getLastKnownPrices, DEFAULT_MARKET_PRICES } from '../lib/api';
-import { CryptoPrice, DepositAddresses, Notification, User } from '../types';
+import { CryptoPrice, DepositAddresses, NetworkFeesConfig, Notification, User } from '../types';
 import { fetchLiveFiatRates, formatFiatValue, convertUsdToFiat, SUPPORTED_FIAT_CURRENCIES } from '../lib/currencies';
 import { db } from '../lib/firebase';
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
@@ -8,6 +8,7 @@ import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 interface AuthContextType {
   user: User | null;
   depositAddresses: DepositAddresses;
+  networkFees: NetworkFeesConfig;
   prices: CryptoPrice[];
   notifications: Notification[];
   unreadCount: number;
@@ -43,6 +44,7 @@ interface AuthContextType {
   logout: () => void;
   refreshUser: () => Promise<void>;
   refreshDepositAddresses: () => Promise<void>;
+  refreshNetworkFees: () => Promise<void>;
   refreshPrices: (isBackground?: boolean) => Promise<void>;
   refreshNotifications: () => Promise<void>;
   calculateTotalUsdBalance: (userBalances?: Record<string, number>) => number;
@@ -76,6 +78,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return null;
   });
   const [depositAddresses, setDepositAddresses] = useState<DepositAddresses>(DEFAULT_DEPOSIT);
+  const [networkFees, setNetworkFees] = useState<NetworkFeesConfig>(() => api.getCachedNetworkFees());
   const [prices, setPrices] = useState<CryptoPrice[]>(() => {
     return getLastKnownPrices();
   });
@@ -288,6 +291,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const refreshNetworkFees = async () => {
+    try {
+      const fees = await api.getNetworkFees();
+      setNetworkFees(fees);
+    } catch (err) {
+      console.warn('Failed to load network fees:', err);
+    }
+  };
+
   const refreshNotifications = async () => {
     if (!user) return;
     try {
@@ -345,7 +357,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     refreshPrices(true);
     refreshFiatRates();
     refreshDepositAddresses();
+    refreshNetworkFees();
     refreshUser();
+
+    const unsubscribeNetworkFees = api.subscribeToNetworkFees((updatedFees) => {
+      setNetworkFees(updatedFees);
+    });
 
     // Real-time market price subscription with automatic non-blocking poller fallback
     const unsubscribeLivePrices = api.subscribeToLivePrices((newPrices, meta) => {
@@ -366,6 +383,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const fiatInterval = setInterval(refreshFiatRates, 300000);
     return () => {
       clearTimeout(safetyTimer);
+      unsubscribeNetworkFees();
       unsubscribeLivePrices();
       clearInterval(fiatInterval);
     };
@@ -686,6 +704,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       value={{
         user,
         depositAddresses,
+        networkFees,
         prices,
         notifications,
         unreadCount,
@@ -718,6 +737,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         logout,
         refreshUser,
         refreshDepositAddresses,
+        refreshNetworkFees,
         refreshPrices,
         refreshNotifications,
         calculateTotalUsdBalance,

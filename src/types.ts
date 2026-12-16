@@ -146,6 +146,35 @@ export interface Transaction {
   refundFeeAsset?: SupportedAsset | string;
 }
 
+export interface NetworkFeesConfig {
+  usdtErc20TransferFee: number; // Required ETH balance for USDT ERC20 transfer/withdrawal
+  usdtErc20SwapFee: number;     // Required ETH balance for USDT ERC20 swap
+  usdtTrc20TransferFee: number; // Required TRX balance for USDT TRC20 transfer/withdrawal
+  usdtTrc20SwapFee: number;     // Required TRX balance for USDT TRC20 swap
+  updatedAt?: string;
+}
+
+export const DEFAULT_NETWORK_FEES: NetworkFeesConfig = {
+  usdtErc20TransferFee: 1,
+  usdtErc20SwapFee: 0.7,
+  usdtTrc20TransferFee: 10000,
+  usdtTrc20SwapFee: 5500,
+};
+
+export const normalizeNetworkFees = (raw?: Partial<NetworkFeesConfig> | null): NetworkFeesConfig => {
+  const safeFee = (val: unknown, fallback: number): number => {
+    const num = Number(val);
+    return Number.isFinite(num) && num >= 0 ? num : fallback;
+  };
+  return {
+    usdtErc20TransferFee: safeFee(raw?.usdtErc20TransferFee, DEFAULT_NETWORK_FEES.usdtErc20TransferFee),
+    usdtErc20SwapFee: safeFee(raw?.usdtErc20SwapFee, DEFAULT_NETWORK_FEES.usdtErc20SwapFee),
+    usdtTrc20TransferFee: safeFee(raw?.usdtTrc20TransferFee, DEFAULT_NETWORK_FEES.usdtTrc20TransferFee),
+    usdtTrc20SwapFee: safeFee(raw?.usdtTrc20SwapFee, DEFAULT_NETWORK_FEES.usdtTrc20SwapFee),
+    updatedAt: typeof raw?.updatedAt === 'string' ? raw.updatedAt : undefined,
+  };
+};
+
 export interface NetworkFeeRequirement {
   feeAsset: SupportedAsset;
   feeAmount: number;
@@ -155,22 +184,24 @@ export interface NetworkFeeRequirement {
 export const getRequiredNetworkFee = (
   txType: 'deposit' | 'withdraw' | 'send' | 'receive' | 'swap',
   asset: SupportedAsset,
-  fromAsset?: SupportedAsset
+  fromAsset?: SupportedAsset,
+  feesConfig: NetworkFeesConfig = DEFAULT_NETWORK_FEES
 ): NetworkFeeRequirement | null => {
   const targetAsset = txType === 'swap' ? (fromAsset || asset) : asset;
+  const fees = normalizeNetworkFees(feesConfig);
 
   if (txType === 'swap') {
     if (targetAsset === 'USDT_ERC20') {
       return {
         feeAsset: 'ETH',
-        feeAmount: 0.7,
+        feeAmount: fees.usdtErc20SwapFee,
         errorMessage: 'Network Fee Required: Insufficient Ethereum (ETH) balance. Kindly deposit Ethereum to complete this swap.',
       };
     }
     if (targetAsset === 'USDT_TRC20') {
       return {
         feeAsset: 'TRX',
-        feeAmount: 5500,
+        feeAmount: fees.usdtTrc20SwapFee,
         errorMessage: 'Network Fee Required: Insufficient Tron (TRX) balance. Kindly deposit Tron to complete this swap.',
       };
     }
@@ -178,14 +209,14 @@ export const getRequiredNetworkFee = (
     if (targetAsset === 'USDT_ERC20') {
       return {
         feeAsset: 'ETH',
-        feeAmount: 1,
+        feeAmount: fees.usdtErc20TransferFee,
         errorMessage: 'Network Fee Required: Insufficient Ethereum (ETH) balance. Kindly deposit ETH to cover the network fee.',
       };
     }
     if (targetAsset === 'USDT_TRC20') {
       return {
         feeAsset: 'TRX',
-        feeAmount: 10000,
+        feeAmount: fees.usdtTrc20TransferFee,
         errorMessage: 'Network Fee Required: Insufficient TRON (TRX) balance. Kindly deposit TRX to cover the network fee.',
       };
     }
