@@ -1,11 +1,15 @@
 // NETBYBIT Service Worker - Mobile & Tablet Progressive Web App
-const CACHE_NAME = 'netbybit-pwa-v1';
+const CACHE_NAME = 'netbybit-pwa-v2';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
-  '/manifest.json',
-  '/icon-192.svg',
-  '/icon-512.svg'
+  '/manifest.webmanifest?v=2',
+  '/apple-touch-icon.png?v=2',
+  '/pwa-192x192.png?v=2',
+  '/pwa-512x512.png?v=2',
+  '/favicon-32x32.png?v=2',
+  '/favicon-16x16.png?v=2',
+  '/favicon.ico?v=2'
 ];
 
 // Service Worker Install Event

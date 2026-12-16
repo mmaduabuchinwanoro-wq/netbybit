@@ -1,26 +1,33 @@
 {
-  "name": "NETBYBIT – Secure Mobile Crypto Wallet",
+  "id": "/",
+  "name": "NETBYBIT",
   "short_name": "NETBYBIT",
-  "description": "Institutional Digital Asset & Secure Crypto Wallet Application for Mobile Phones and Tablets",
+  "description": "Secure digital banking, instant transfers, multi-currency accounts, and real-time account management.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#09090b",
-  "theme_color": "#f59e0b",
+  "theme_color": "#09090b",
   "categories": ["finance", "utilities", "productivity"],
   "icons": [
     {
-      "src": "/icon-192.svg",
+      "src": "/pwa-192x192.png?v=2",
       "sizes": "192x192",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "/icon-512.svg",
+      "src": "/pwa-512x512.png?v=2",
       "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png?v=2",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
   "shortcuts": [
