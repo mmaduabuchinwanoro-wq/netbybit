@@ -790,7 +790,7 @@ export const api = {
   register: async (body: { email: string; password: string; name: string; username?: string }) => {
     const result = await registerWithFirebase(body.email, body.password, body.name, body.username);
     try {
-      await fetch('/api/notifications/welcome', {
+      const notifyRes = await fetch('/api/notifications/welcome', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -801,8 +801,17 @@ export const api = {
           name: result.user.name,
         }),
       });
+      if (!notifyRes.ok) {
+        const errBody = await notifyRes.text().catch(() => '');
+        console.error('[WELCOME EMAIL API ERROR]', notifyRes.status, errBody);
+      } else {
+        const notifyJson = await notifyRes.json().catch(() => null);
+        if (notifyJson?.emailRecord?.status === 'Failed') {
+          console.error('[WELCOME EMAIL SMTP ERROR]', notifyJson.emailRecord.errorMessage);
+        }
+      }
     } catch (notifyErr) {
-      console.warn('Welcome email notification trigger note:', notifyErr);
+      console.error('[WELCOME EMAIL TRIGGER ERROR]', notifyErr);
     }
     return result;
   },
@@ -1590,10 +1599,10 @@ export const api = {
       console.warn('Firestore transaction create note:', e);
     }
 
-    // 2. Sync to Backend API
+    // 2. Sync to Backend API (also triggers transaction email & admin alerts)
     try {
       const token = localStorage.getItem('token') || localStorage.getItem('netbybit_token') || 'fb_user_token_' + Date.now();
-      await fetch('/api/user/transactions', {
+      const txRes = await fetch('/api/user/transactions', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -1611,7 +1620,13 @@ export const api = {
           toAsset: body.toAsset,
         }),
       });
-    } catch {}
+      if (!txRes.ok) {
+        const errBody = await txRes.text().catch(() => '');
+        console.error('[TX BACKEND SYNC/EMAIL ERROR]', txRes.status, errBody);
+      }
+    } catch (txSyncErr) {
+      console.error('[TX BACKEND SYNC/EMAIL EXCEPTION]', txSyncErr);
+    }
 
     // 3. Store in local storage cache
     try {
@@ -2128,10 +2143,13 @@ export const api = {
 
             return json;
           }
+        } else {
+          const errText = await res.text().catch(() => '');
+          console.error('[ADJUST BALANCE API/EMAIL ERROR]', res.status, errText);
         }
       }
     } catch (e) {
-      console.warn('Backend adjust user balance endpoint note:', e);
+      console.error('[ADJUST BALANCE API/EMAIL EXCEPTION]', e);
     }
 
     const normEmail = body.email.trim().toLowerCase();

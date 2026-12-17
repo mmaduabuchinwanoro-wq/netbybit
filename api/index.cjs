@@ -1,11 +1,8 @@
-const path = require('path');
-
 let cachedApp = null;
 
 function getExpressApp() {
   if (cachedApp) return cachedApp;
-  const bundlePath = path.join(__dirname, '..', 'dist', 'server.cjs');
-  const serverMod = require(bundlePath);
+  const serverMod = require('../dist/server.cjs');
   cachedApp = serverMod.default || serverMod.app || serverMod;
   return cachedApp;
 }

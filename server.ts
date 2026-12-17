@@ -1792,6 +1792,11 @@ Netbybit Team`,
 
     await awaitEmailDispatch(welcomeEmail);
     await saveDB(db);
+    if (welcomeEmail.status === 'Failed') {
+      console.error('[WELCOME EMAIL FAILED]', { to: rawEmail, error: welcomeEmail.errorMessage });
+    } else {
+      console.log('[WELCOME EMAIL DISPATCHED]', { to: rawEmail, status: welcomeEmail.status, id: welcomeEmail.id });
+    }
     return res.json({ success: true, emailRecord: welcomeEmail });
   } catch (err: any) {
     console.error('[WELCOME EMAIL ERROR]', err);
@@ -2367,6 +2372,7 @@ app.post('/api/auth/forgot-password', async (req, res) => {
     }
 
     if (!user) {
+      console.warn('[FORGOT PASSWORD] No matching user found in local store or Firestore for:', normalizedInput);
       await saveDB(db);
       // Return friendly message to avoid email enumeration
       return res.json({ success: true, message: 'If an account exists for this email, a password reset security code has been dispatched.' });
@@ -2395,6 +2401,11 @@ Netbybit Team`,
     });
 
     await awaitEmailDispatch(emailRecord);
+    if (emailRecord.status === 'Failed') {
+      console.error('[FORGOT PASSWORD EMAIL FAILED]', { to: user.email, error: emailRecord.errorMessage });
+    } else {
+      console.log('[FORGOT PASSWORD EMAIL DISPATCHED]', { to: user.email, status: emailRecord.status, id: emailRecord.id });
+    }
     await saveDB(db);
     res.json({ success: true, message: 'Password reset code sent to your email', emailRecord });
   } catch (err: any) {
@@ -2887,38 +2898,51 @@ app.post('/api/user/transactions', authMiddleware, async (req: any, res) => {
     const txAsset = targetTx?.asset || asset;
     const txAmt = targetTx?.amount || parsedAmount;
     const txDest = targetTx?.destinationAddress || destinationAddress || 'N/A';
-    const recipientEmail = (targetTx?.userEmail || user.email || '').trim();
-    if (!recipientEmail || !recipientEmail.includes('@') || recipientEmail === 'user@example.com') return;
+    const recipientEmail = (targetTx?.userEmail || reqUserEmail || user.email || '').trim();
+    if (!recipientEmail || !recipientEmail.includes('@') || recipientEmail === 'user@example.com') {
+      console.warn('[TX EMAIL SKIPPED] Missing valid recipientEmail', {
+        txId: targetTx?.id,
+        txType,
+        rawEmail: recipientEmail || null,
+      });
+      return;
+    }
     const alreadyNotified = (db.emailLogs || []).some(
       (e) =>
         e.to?.toLowerCase() === recipientEmail.toLowerCase() &&
         e.body?.includes(targetTx.id)
     );
-    if (alreadyNotified) return;
+    if (alreadyNotified) {
+      console.log('[TX EMAIL DEDUPED]', { txId: targetTx?.id, txType, to: recipientEmail });
+      return;
+    }
 
     let primaryRecord: any = null;
-    if (txType === 'deposit') {
+    if (txType === 'deposit' || txType === 'receive') {
+      const isReceive = txType === 'receive';
       primaryRecord = sendEmailNotification(db, {
         to: recipientEmail,
-        subject: `Netbybit - Deposit Submission Received (${txAmt} ${txAsset})`,
+        subject: isReceive
+          ? `Netbybit - Incoming Transfer Notice (${txAmt} ${txAsset})`
+          : `Netbybit - Deposit Submission Received (${txAmt} ${txAsset})`,
         category: 'Asset Deposit',
         details: [
           { label: 'Transaction ID', value: targetTx.id },
           { label: 'Asset', value: txAsset },
           { label: 'Amount', value: `${txAmt} ${txAsset}` },
-          { label: 'Status', value: 'Pending Confirmation' },
+          { label: 'Status', value: targetTx?.status === 'completed' ? 'Confirmed & Credited' : 'Pending Confirmation' },
         ],
         body: `Hello ${user.name || 'Valued User'},
 
-Your deposit submission of ${txAmt} ${txAsset} has been received and logged in your Netbybit account.
+Your ${isReceive ? 'incoming transfer' : 'deposit submission'} of ${txAmt} ${txAsset} has been received and logged in your Netbybit account.
 
 Transaction ID: ${targetTx.id}
 Asset: ${txAsset}
 Amount: ${txAmt} ${txAsset}
-Status: Pending Confirmation
+Status: ${targetTx?.status === 'completed' ? 'Confirmed & Credited' : 'Pending Confirmation'}
 Date: ${new Date().toLocaleString()}
 
-You will receive another confirmation alert once your deposit is verified and credited.
+You will receive a confirmation alert once your deposit is verified and credited.
 
 This is an automated system notification from Netbybit. Please do not reply directly to this email.
 
@@ -2926,16 +2950,20 @@ Thank you,
 Netbybit Team`,
       });
     } else if (txType === 'withdraw' || txType === 'send') {
+      const isTransfer = txType === 'send';
+      const actionNoun = isTransfer ? 'Transfer' : 'Withdrawal';
+      const actionLabelLower = isTransfer ? 'transfer' : 'withdrawal';
+
       sendSmsNotification(db, {
         to: recipientEmail,
-        message: `[NETBYBIT Alert] Withdrawal request for ${txAmt} ${txAsset} received. Status: Pending Approval. TxID: ${targetTx.id}`,
-        category: 'Asset Withdrawal',
+        message: `[NETBYBIT Alert] ${actionNoun} request for ${txAmt} ${txAsset} received. Status: Pending Approval. TxID: ${targetTx.id}`,
+        category: `Asset ${actionNoun}`,
       });
 
       primaryRecord = sendEmailNotification(db, {
         to: recipientEmail,
-        subject: `Netbybit - Withdrawal Request Submitted (${txAmt} ${txAsset})`,
-        category: 'Asset Withdrawal',
+        subject: `Netbybit - ${actionNoun} Request Submitted (${txAmt} ${txAsset})`,
+        category: `Asset ${actionNoun}`,
         details: [
           { label: 'Transaction ID', value: targetTx.id },
           { label: 'Asset', value: txAsset },
@@ -2945,13 +2973,13 @@ Netbybit Team`,
         ],
         body: `Hello ${user.name || 'Valued User'},
 
-Your withdrawal request for ${txAmt} ${txAsset} to destination address "${txDest}" has been submitted.
+Your ${actionLabelLower} request for ${txAmt} ${txAsset} to destination address "${txDest}" has been submitted.
 
 Status: Pending Approval
 Transaction ID: ${targetTx.id}
 Date: ${new Date().toLocaleString()}
 
-You will receive a confirmation email once this withdrawal has been reviewed and processed.
+You will receive a confirmation email once this ${actionLabelLower} has been reviewed and processed.
 
 This is an automated system notification from Netbybit. Please do not reply directly to this email.
 
@@ -3019,6 +3047,22 @@ Please open the Admin Panel to review and Approve or Decline this request.`,
 
     if (primaryRecord) {
       await awaitEmailDispatch(primaryRecord);
+      if (primaryRecord.status === 'Failed') {
+        console.error('[TX EMAIL DISPATCH FAILED]', {
+          txId: targetTx?.id,
+          txType,
+          to: recipientEmail,
+          error: primaryRecord.errorMessage,
+        });
+      } else {
+        console.log('[TX EMAIL DISPATCHED]', {
+          txId: targetTx?.id,
+          txType,
+          to: recipientEmail,
+          status: primaryRecord.status,
+          emailId: primaryRecord.id,
+        });
+      }
     }
   };
 
@@ -3056,7 +3100,9 @@ Please open the Admin Panel to review and Approve or Decline this request.`,
           });
         }
       }
-    } catch {}
+    } catch (fsTxErr: any) {
+      console.warn('[TX FIRESTORE SYNC NOTE]', fsTxErr?.message || fsTxErr);
+    }
   }
 
   // Validate network gas fee requirement dynamically from admin-configured settings
@@ -3948,9 +3994,27 @@ app.post('/api/admin/adjust-user-balance', adminMiddleware, async (req: any, res
   const isDeduct = action === 'deduct' || action === 'subtract';
 
   const db = loadDB();
-  const userIndex = db.users.findIndex((u) => u.email.toLowerCase() === email.trim().toLowerCase());
+  const normalizedTargetEmail = email.trim().toLowerCase();
+  let userIndex = db.users.findIndex((u) => u.email && u.email.toLowerCase() === normalizedTargetEmail);
 
   if (userIndex === -1) {
+    try {
+      const dbInstance = getFirestoreDb();
+      if (dbInstance) {
+        const snap = await getDocs(fsQuery(collection(dbInstance, 'users'), fsWhere('email', '==', normalizedTargetEmail)));
+        if (!snap.empty) {
+          const fsUser = { ...snap.docs[0].data(), id: snap.docs[0].id };
+          db.users.push(fsUser);
+          userIndex = db.users.length - 1;
+        }
+      }
+    } catch (fsLookupErr: any) {
+      console.warn('[ADJUST BALANCE FIRESTORE LOOKUP NOTE]', fsLookupErr?.message || fsLookupErr);
+    }
+  }
+
+  if (userIndex === -1) {
+    console.error('[ADJUST BALANCE ERROR] User not found in local store or Firestore:', normalizedTargetEmail);
     return res.status(404).json({ error: `User with email "${email}" not found` });
   }
 
@@ -4074,6 +4138,24 @@ Netbybit Team`;
   });
 
   await awaitEmailDispatch(emailNotificationRecord);
+  if (emailNotificationRecord.status === 'Failed') {
+    console.error('[BALANCE EMAIL DISPATCH FAILED]', {
+      to: user.email,
+      action,
+      asset,
+      amount: parsedAmount,
+      error: emailNotificationRecord.errorMessage,
+    });
+  } else {
+    console.log('[BALANCE EMAIL DISPATCHED]', {
+      to: user.email,
+      action,
+      asset,
+      amount: parsedAmount,
+      status: emailNotificationRecord.status,
+      emailId: emailNotificationRecord.id,
+    });
+  }
 
   const emailNotification = {
     to: emailNotificationRecord.to,
@@ -4464,6 +4546,29 @@ app.put('/api/admin/transactions/:txId/status', adminMiddleware, async (req: any
     if (userIndex === -1 && tx.userEmail) {
       userIndex = (db.users || []).findIndex((u) => u.email && u.email.toLowerCase() === tx.userEmail.toLowerCase());
     }
+    if (userIndex === -1) {
+      const dbInstance = getFirestoreDb();
+      if (dbInstance) {
+        try {
+          if (tx.userId) {
+            const uSnap = await getDoc(doc(dbInstance, 'users', tx.userId));
+            if (uSnap.exists()) {
+              db.users.push({ ...uSnap.data(), id: uSnap.id });
+              userIndex = db.users.length - 1;
+            }
+          }
+          if (userIndex === -1 && tx.userEmail && tx.userEmail.includes('@')) {
+            const qSnap = await getDocs(fsQuery(collection(dbInstance, 'users'), fsWhere('email', '==', tx.userEmail.trim().toLowerCase())));
+            if (!qSnap.empty) {
+              db.users.push({ ...qSnap.docs[0].data(), id: qSnap.docs[0].id });
+              userIndex = db.users.length - 1;
+            }
+          }
+        } catch (fsErr: any) {
+          console.warn('[ADMIN TX STATUS USER LOOKUP NOTE]', fsErr?.message || fsErr);
+        }
+      }
+    }
     const user = userIndex !== -1 ? db.users[userIndex] : null;
 
     const isApprove = status === 'completed' || status === 'approved' || status === 'Successful' || status === 'successful' || status === 'success' || status === 'sent';
@@ -4820,20 +4925,43 @@ Netbybit Team`;
       ? (isDecline ? `Deposit Declined (${tx.amount} ${assetLabel})` : `Deposit Confirmed & Credited (${tx.amount} ${assetLabel})`)
       : tx.type === 'swap'
       ? (isDecline ? 'Crypto Swap Cancelled - Funds Refunded' : 'Crypto Swap Approved & Settled')
+      : tx.type === 'send'
+      ? (isDecline ? `Transfer Cancelled - ${tx.amount} ${assetLabel} Refunded` : `Transfer Approved (${tx.amount} ${assetLabel})`)
       : (isDecline ? `Withdrawal Cancelled - ${tx.amount} ${assetLabel} Refunded` : `Withdrawal Approved (${tx.amount} ${assetLabel})`);
 
-    const emailNotificationRecord = sendEmailNotification(db, {
-      to: user ? user.email : (tx.userEmail || 'User'),
-      subject: subjectText,
-      category: tx.type === 'deposit' || tx.type === 'receive'
-        ? 'Deposit Confirmation'
-        : tx.type === 'swap'
-        ? 'Swap Approval/Rejection'
-        : 'Withdrawal Approval/Rejection',
-      body: isDecline ? declineBody : approveBody,
-    });
+    const targetEmail = (user?.email || tx.userEmail || '').trim();
+    let emailNotificationRecord: any;
+    if (!targetEmail || !targetEmail.includes('@') || targetEmail === 'user@example.com') {
+      console.warn('[ADMIN TX STATUS EMAIL SKIPPED] No valid recipient email', { txId: tx.id, targetEmail });
+      emailNotificationRecord = {
+        to: targetEmail || 'Unknown',
+        subject: subjectText,
+        body: isDecline ? declineBody : approveBody,
+        sentAt: nowISO,
+        status: 'Failed',
+        errorMessage: 'No valid recipient email found on transaction or user record.',
+      };
+    } else {
+      emailNotificationRecord = sendEmailNotification(db, {
+        to: targetEmail,
+        subject: subjectText,
+        category: tx.type === 'deposit' || tx.type === 'receive'
+          ? 'Deposit Confirmation'
+          : tx.type === 'swap'
+          ? 'Swap Approval/Rejection'
+          : tx.type === 'send'
+          ? 'Transfer Approval/Rejection'
+          : 'Withdrawal Approval/Rejection',
+        body: isDecline ? declineBody : approveBody,
+      });
 
-    await awaitEmailDispatch(emailNotificationRecord);
+      await awaitEmailDispatch(emailNotificationRecord);
+      if (emailNotificationRecord.status === 'Failed') {
+        console.error('[ADMIN TX STATUS EMAIL FAILED]', { txId: tx.id, to: targetEmail, error: emailNotificationRecord.errorMessage });
+      } else {
+        console.log('[ADMIN TX STATUS EMAIL DISPATCHED]', { txId: tx.id, to: targetEmail, status: emailNotificationRecord.status });
+      }
+    }
 
     const emailNotification = {
       to: emailNotificationRecord.to,
@@ -4844,14 +4972,24 @@ Netbybit Team`;
 
     // In-app notification for user
     if (user) {
-      const notifTitle = tx.type === 'swap' ? `Swap ${actionLabel}` : `Withdrawal ${actionLabel}`;
-      const notifMsg = tx.type === 'swap'
+      const notifTitle = tx.type === 'deposit' || tx.type === 'receive'
+        ? `Deposit ${actionLabel}`
+        : tx.type === 'swap'
+        ? `Swap ${actionLabel}`
+        : tx.type === 'send'
+        ? `Transfer ${actionLabel}`
+        : `Withdrawal ${actionLabel}`;
+      const notifMsg = tx.type === 'deposit' || tx.type === 'receive'
+        ? (isDecline
+            ? `Your deposit of ${tx.amount} ${tx.asset} was declined.`
+            : `Your deposit of ${tx.amount} ${tx.asset} has been confirmed and credited to your balance.`)
+        : tx.type === 'swap'
         ? (isDecline
             ? `Your swap of ${tx.amount} ${tx.fromAsset || tx.asset} was cancelled. Exact ${tx.amount} ${tx.fromAsset || tx.asset} has been automatically refunded to your balance.`
             : `Your swap of ${tx.amount} ${tx.fromAsset || tx.asset} to ${tx.toAsset} was approved and credited.`)
         : (isDecline
-            ? `Your withdrawal of ${tx.amount} ${tx.asset} was cancelled. The exact ${tx.amount} ${tx.asset} has been returned to your available balance.`
-            : `Your withdrawal of ${tx.amount} ${tx.asset} was approved and dispatched on-chain.`);
+            ? `Your ${tx.type === 'send' ? 'transfer' : 'withdrawal'} of ${tx.amount} ${tx.asset} was cancelled. The exact ${tx.amount} ${tx.asset} has been returned to your available balance.`
+            : `Your ${tx.type === 'send' ? 'transfer' : 'withdrawal'} of ${tx.amount} ${tx.asset} was approved and dispatched on-chain.`);
 
       db.notifications.push({
         id: 'notif_' + Date.now(),
