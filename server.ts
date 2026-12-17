@@ -27,9 +27,16 @@ import {
 const app = express();
 const PORT = 3000;
 const JWT_SECRET = process.env.JWT_SECRET || 'netbybit_jwt_secret_key_2026_secure';
+const IS_SERVERLESS_RUNTIME = Boolean(
+  process.env.VERCEL ||
+  process.env.LAMBDA_TASK_ROOT ||
+  process.env.AWS_LAMBDA_FUNCTION_NAME
+);
 
-// Initialize real-time background market price feed engine
-startPriceFeedService();
+// Initialize real-time background market price feed engine (only on persistent servers, not serverless)
+if (!IS_SERVERLESS_RUNTIME) {
+  startPriceFeedService();
+}
 
 
 // ----------------------------------------------------
@@ -233,6 +240,9 @@ app.use((req, res, next) => {
 
 // Sync database state from persistent store on Vercel / Cloud instances
 app.use(async (req, res, next) => {
+  if (req.path === '/api/health') {
+    return next();
+  }
   try {
     await syncDBFromStore();
   } catch (err) {
@@ -1455,10 +1465,14 @@ app.get('/api/health', async (req, res) => {
 });
 
 // Crypto Prices API (Real-time live market-data feed from Binance & CoinGecko)
-app.get('/api/prices', (req, res) => {
+app.get('/api/prices', async (req, res) => {
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Expires', '0');
+
+  if (IS_SERVERLESS_RUNTIME && !getLiveCryptoPricesPayload().isLive) {
+    await syncLiveMarketPrices().catch(() => {});
+  }
 
   const payload = getLiveCryptoPricesPayload();
   res.setHeader('X-Market-Live', String(payload.isLive));
