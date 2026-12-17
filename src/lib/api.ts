@@ -788,7 +788,23 @@ export const api = {
 
   // Auth - Direct Firebase Client SDK Authentication
   register: async (body: { email: string; password: string; name: string; username?: string }) => {
-    return await registerWithFirebase(body.email, body.password, body.name, body.username);
+    const result = await registerWithFirebase(body.email, body.password, body.name, body.username);
+    try {
+      await fetch('/api/notifications/welcome', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${result.token}`,
+        },
+        body: JSON.stringify({
+          email: result.user.email,
+          name: result.user.name,
+        }),
+      });
+    } catch (notifyErr) {
+      console.warn('Welcome email notification trigger note:', notifyErr);
+    }
+    return result;
   },
 
   login: async (body: { email: string; password: string }) => {
@@ -827,11 +843,33 @@ export const api = {
   },
 
   forgotPassword: async (body: { email: string }) => {
-    return { success: true, message: `Password reset instructions sent to ${body.email}` };
+    const res = await fetch('/api/auth/forgot-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: body.email }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || 'Failed to send password reset code.');
+    }
+    return data;
   },
 
   resetPassword: async (body: { email: string; code?: string; newPassword: string }) => {
-    return { success: true, message: 'Password updated successfully.' };
+    const res = await fetch('/api/auth/reset-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: body.email,
+        code: body.code,
+        newPassword: body.newPassword,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || 'Failed to reset password.');
+    }
+    return data;
   },
 
   getMe: async (): Promise<User> => {
@@ -1563,6 +1601,7 @@ export const api = {
         },
         body: JSON.stringify({
           id: cleanTx.id,
+          userEmail: email,
           type: body.type,
           asset: body.asset,
           amount: body.amount,

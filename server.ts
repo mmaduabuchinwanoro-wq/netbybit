@@ -1,14 +1,14 @@
+import 'dotenv/config';
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import nodemailer from 'nodemailer';
 import { GoogleGenAI } from '@google/genai';
 import { MongoClient, Db } from 'mongodb';
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getFirestore, doc, getDoc, setDoc, getDocs, collection } from 'firebase/firestore';
+import { getFirestore, doc, getDoc, setDoc, getDocs, collection, query as fsQuery, where as fsWhere } from 'firebase/firestore';
 import {
   startPriceFeedService,
   syncLiveMarketPrices,
@@ -16,6 +16,13 @@ import {
   getLiveCryptoPricesPayload,
   subscribePriceUpdates,
 } from './server/marketPrices';
+import {
+  getMailConfig,
+  getSmtpTransporter,
+  verifySmtpConnection,
+  getCachedSmtpStatus,
+  redactSenderAddress,
+} from './server/mailer';
 
 const app = express();
 const PORT = 3000;
@@ -186,23 +193,12 @@ Return strictly valid JSON:
   return { translatedText: text, detectedLanguage: 'English', isTranslated: false };
 }
 
-// SMTP Email Transport Configuration
-let smtpTransporter: nodemailer.Transporter | null = null;
-if (process.env.SMTP_HOST && process.env.SMTP_USER) {
-  try {
-    smtpTransporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: parseInt(process.env.SMTP_PORT || '587'),
-      secure: process.env.SMTP_SECURE === 'true',
-      auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
-      },
-    });
-    console.log(`[SMTP TRANSPORTER] Connected to host ${process.env.SMTP_HOST}:${process.env.SMTP_PORT}`);
-  } catch (err) {
-    console.error('[SMTP TRANSPORTER] Initialization error:', err);
-  }
+// Initialize SMTP Email Transport (Gmail SSL/TLS 465 or fallback)
+const initialMailInit = getSmtpTransporter();
+if (initialMailInit.transporter) {
+  console.log(`[SMTP TRANSPORTER] Ready (${initialMailInit.config.host}:${initialMailInit.config.port}, secure=${initialMailInit.config.secure}, senderName="${initialMailInit.config.senderName}")`);
+} else {
+  console.warn('[SMTP TRANSPORTER] Gmail SMTP credentials not configured yet (set GMAIL_USER and GMAIL_APP_PASSWORD / GMAIL_APP_PAS).');
 }
 
 // Trust reverse proxy (Cloud Run / NGINX HTTPS termination)
@@ -1134,25 +1130,38 @@ function generateHtmlEmail(options: {
       ${actionBtnHtml}
 
       <div style="margin-top: 32px; padding-top: 20px; border-top: 1px solid #27272a; font-size: 12px; color: #9ca3af; line-height: 1.5;">
-        <p style="margin: 0;">If you have any questions or require support regarding your account, please contact customer support at <a href="mailto:help.netbybit@hotmail.com" style="color: #f59e0b; text-decoration: none;">help.netbybit@hotmail.com</a>.</p>
+        <p style="margin: 0;">This is an automated system notification from Netbybit. Please do not reply directly to this email. For assistance, sign in to your account and open the official Support Center.</p>
       </div>
     </div>
 
     <!-- Footer -->
     <div style="background-color: #09090b; padding: 24px 32px; border-top: 1px solid #27272a; text-align: left; font-size: 11px; color: #9ca3af; line-height: 1.6;">
-      <p style="margin: 0 0 4px 0; font-weight: 700; color: #f59e0b; letter-spacing: 0.5px;">NETBYBIT SUPPORT TEAM</p>
+      <p style="margin: 0 0 4px 0; font-weight: 700; color: #f59e0b; letter-spacing: 0.5px;">NETBYBIT AUTOMATED NOTIFICATIONS</p>
       <p style="margin: 0 0 6px 0; color: #e5e7eb; font-weight: 500;">Institutional Crypto Custody & Client Services</p>
-      <p style="margin: 0 0 4px 0;">Email: <a href="mailto:help.netbybit@hotmail.com" style="color: #f59e0b; text-decoration: none; font-weight: 600;">help.netbybit@hotmail.com</a></p>
-      <p style="margin: 0 0 12px 0;">Website: <a href="https://netbybit-crypto-wallet.vercel.app" style="color: #d1d5db; text-decoration: underline;">netbybit-crypto-wallet.vercel.app</a></p>
+      <p style="margin: 0 0 4px 0; color: #9ca3af;">Automated System Notice: This mailbox is unattended. Please do not reply to this message.</p>
+      <p style="margin: 0 0 12px 0;">Portal: <a href="https://netbybit-crypto-wallet.vercel.app" style="color: #d1d5db; text-decoration: underline;">netbybit-crypto-wallet.vercel.app</a></p>
       <div style="padding-top: 10px; border-top: 1px solid #1f1f23; font-size: 10px; color: #6b7280; line-height: 1.5;">
-        <strong style="color: #9ca3af;">Confidentiality Notice:</strong> This email and any files transmitted with it are confidential and intended solely for the use of the individual or entity to whom they are addressed.
+        <strong style="color: #9ca3af;">Confidentiality Notice:</strong> This email and any information transmitted with it are confidential and intended solely for the use of the individual or entity to whom they are addressed.
       </div>
-      <p style="margin: 10px 0 0 0; font-size: 9px; color: #4b5563; text-align: center;">© 2026 NETBYBIT. All rights reserved. Encrypted SSL 256-bit Security Transport.</p>
+      <p style="margin: 10px 0 0 0; font-size: 9px; color: #4b5563; text-align: center;">© 2026 NETBYBIT. All rights reserved. Encrypted SSL/TLS Security Transport.</p>
     </div>
 
   </div>
 </body>
 </html>`;
+}
+
+const pendingEmailDispatches = new WeakMap<object, Promise<void>>();
+
+async function awaitEmailDispatch(record: any, timeoutMs = 8000): Promise<void> {
+  const promise = record && typeof record === 'object' ? pendingEmailDispatches.get(record) : undefined;
+  if (!promise) return;
+  try {
+    await Promise.race([
+      promise,
+      new Promise<void>((resolve) => setTimeout(resolve, timeoutMs)),
+    ]);
+  } catch {}
 }
 
 function sendEmailNotification(db: DBData, options: SendEmailOptions) {
@@ -1171,51 +1180,33 @@ function sendEmailNotification(db: DBData, options: SendEmailOptions) {
   const nowISO = new Date().toISOString();
   const recipient = (to || ADMIN_NOTIFICATION_EMAIL).trim();
 
-  const html =
+  const { transporter, config } = getSmtpTransporter();
+  const sanitizedBody = redactSenderAddress(body);
+  const rawHtml =
     customHtml ||
     generateHtmlEmail({
       title: subject,
       category,
-      body,
+      body: sanitizedBody,
       actionText,
       actionUrl,
       highlightBox,
       details,
     });
+  const sanitizedHtml = redactSenderAddress(rawHtml);
 
-  let status: 'Delivered' | 'Sent' | 'Failed' = 'Delivered';
-  let errorMessage: string | undefined = undefined;
-
-  // Perform async dispatch in background if nodemailer transport is ready
-  if (smtpTransporter) {
-    smtpTransporter
-      .sendMail({
-        from: `NETBYBIT Official <${SENDER_EMAIL}>`,
-        to: recipient,
-        subject,
-        text: body,
-        html,
-      })
-      .then((info) => {
-        console.log(`[SMTP DISPATCH SUCCESS] MessageId: ${info.messageId} to ${recipient}`);
-      })
-      .catch((err) => {
-        console.error(`[SMTP DISPATCH ERROR] Failed to send email to ${recipient}:`, err?.message || err);
-      });
-  }
-
-  const emailRecord = {
+  const emailRecord: any = {
     id: 'eml_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
-    from: SENDER_EMAIL,
+    from: config.senderName,
     to: recipient,
     subject,
     category,
-    body,
-    html,
+    body: sanitizedBody,
+    html: sanitizedHtml,
     sentAt: nowISO,
-    status,
+    status: 'Sent' as 'Delivered' | 'Sent' | 'Failed',
     isAdminAlert,
-    errorMessage,
+    errorMessage: undefined as string | undefined,
     retryCount: 0,
     actionText,
     actionUrl,
@@ -1227,7 +1218,43 @@ function sendEmailNotification(db: DBData, options: SendEmailOptions) {
   }
   db.emailLogs.unshift(emailRecord);
 
-  console.log(`[EMAIL DISPATCH] From: ${SENDER_EMAIL} | To: ${recipient} | Subject: "${subject}" | Category: ${category} | Status: ${status}`);
+  if (!transporter || !config.configured) {
+    const missingMsg = 'SMTP transport is not configured (missing GMAIL_USER or GMAIL_APP_PASSWORD / GMAIL_APP_PAS).';
+    emailRecord.status = 'Failed';
+    emailRecord.errorMessage = missingMsg;
+    console.error(`[SMTP DISPATCH ERROR] Cannot send "${subject}" to ${recipient}: ${missingMsg}`);
+    return emailRecord;
+  }
+
+  const dispatchPromise = transporter
+    .sendMail({
+      from: config.fromHeader,
+      to: recipient,
+      subject,
+      text: sanitizedBody,
+      html: sanitizedHtml,
+    })
+    .then((info) => {
+      emailRecord.status = 'Delivered';
+      emailRecord.errorMessage = undefined;
+      console.log(`[SMTP DISPATCH SUCCESS] From: "${config.senderName}" | To: ${recipient} | Subject: "${subject}" | MessageId: ${info.messageId}`);
+      saveDB(db);
+    })
+    .catch((err: any) => {
+      const errDetail = err?.message || String(err);
+      emailRecord.status = 'Failed';
+      emailRecord.errorMessage = errDetail;
+      console.error(`[SMTP DISPATCH ERROR] Failed sending "${subject}" to ${recipient}:`, {
+        code: err?.code,
+        responseCode: err?.responseCode,
+        response: err?.response,
+        message: errDetail,
+      });
+      saveDB(db);
+    });
+
+  pendingEmailDispatches.set(emailRecord, dispatchPromise);
+  console.log(`[EMAIL DISPATCH] From: "${config.senderName}" | To: ${recipient} | Subject: "${subject}" | Category: ${category}`);
 
   return emailRecord;
 }
@@ -1408,9 +1435,23 @@ function adminMiddleware(req: any, res: any, next: any) {
 
 // --- API ROUTES ---
 
-// Health check
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', service: 'NETBYBIT Backend API' });
+// Health check (supports ?refresh=1 to actively verify Gmail SMTP SSL/TLS connection)
+app.get('/api/health', async (req, res) => {
+  const shouldRefresh = req.query.refresh === '1' || req.query.refresh === 'true';
+  if (shouldRefresh) {
+    const smtpStatus = await verifySmtpConnection(true);
+    return res.json({
+      status: 'ok',
+      service: 'NETBYBIT Backend API',
+      ...smtpStatus,
+    });
+  }
+
+  return res.json({
+    status: 'ok',
+    service: 'NETBYBIT Backend API',
+    ...getCachedSmtpStatus(),
+  });
 });
 
 // Crypto Prices API (Real-time live market-data feed from Binance & CoinGecko)
@@ -1616,22 +1657,22 @@ app.post('/api/auth/register', async (req, res) => {
     // Send Automated User Email: Welcome & Verification
     const userWelcomeEmail = sendEmailNotification(db, {
       to: newUser.email,
-      subject: 'Welcome to NETBYBIT - Account Created & Verification Code',
+      subject: 'Welcome to Netbybit - Account Created & Verification Code',
       category: 'Registration & Verification',
+      highlightBox: verificationCode,
       body: `Hello ${newUser.name},
 
-Welcome to NETBYBIT! Your new trading account has been successfully registered.
+Welcome to Netbybit! Your new digital asset account has been successfully registered.
 
-Sender Email: help.netbybit@hotmail.com
 Account Email: ${newUser.email}
 
-Please verify your email address to enable all deposit and withdrawal permissions.
-Your Email Security Verification Code is: ${verificationCode}
+Please use your Email Security Verification Code below to confirm your email address and unlock full platform features:
+Verification Code: ${verificationCode}
 
-If you did not create an account on NETBYBIT, please contact customer support immediately at help.netbybit@hotmail.com.
+This is an automated system notification from Netbybit. Please do not reply directly to this email.
 
 Thank you,
-NETBYBIT Support Team`,
+Netbybit Team`,
     });
 
     // Send Admin Email Notification
@@ -1642,7 +1683,7 @@ NETBYBIT Support Team`,
       isAdminAlert: true,
       body: `Admin Alert,
 
-A new user has registered on NETBYBIT.
+A new user has registered on Netbybit.
 
 User Details:
 - Name: ${newUser.name}
@@ -1651,8 +1692,9 @@ User Details:
 - Account ID: ${newUser.id}
 - Time: ${new Date().toLocaleString()}
 
-NETBYBIT Security System`,
+This is an automated system notification.`,
     });
+    await awaitEmailDispatch(userWelcomeEmail);
     await saveDB(db);
 
     const token = jwt.sign(
@@ -1676,6 +1718,70 @@ NETBYBIT Security System`,
       await saveDB(db);
     } catch (e) {}
     res.status(500).json({ error: 'Registration failed due to a server error. Please try again.' });
+  }
+});
+
+// Notification Hook: Welcome Email after client-side registration
+app.post('/api/notifications/welcome', authMiddleware, async (req: any, res) => {
+  try {
+    await syncDBFromBlobs(true);
+    const rawEmail = (req.body?.email || req.user?.email || '').trim().toLowerCase();
+    const rawName = (req.body?.name || req.user?.name || rawEmail.split('@')[0] || 'Valued User').trim();
+    const requesterEmail = (req.user?.email || '').trim().toLowerCase();
+
+    if (!rawEmail || !rawEmail.includes('@')) {
+      return res.status(400).json({ error: 'Valid recipient email is required' });
+    }
+    if (req.user?.role !== 'admin' && requesterEmail && requesterEmail !== rawEmail) {
+      return res.status(403).json({ error: 'Unauthorized notification target' });
+    }
+
+    const db = loadDB();
+    const recentDup = (db.emailLogs || []).find(
+      (e) =>
+        e.to?.toLowerCase() === rawEmail &&
+        e.category === 'Registration & Verification' &&
+        Date.now() - new Date(e.sentAt || 0).getTime() < 60000
+    );
+    if (recentDup) {
+      return res.json({ success: true, deduplicated: true, emailRecord: recentDup });
+    }
+
+    const existingUser = db.users.find((u) => u?.email?.toLowerCase() === rawEmail);
+    const verificationCode =
+      existingUser?.verificationCode ||
+      Math.floor(100000 + Math.random() * 900000).toString();
+
+    if (existingUser && !existingUser.verificationCode) {
+      existingUser.verificationCode = verificationCode;
+    }
+
+    const welcomeEmail = sendEmailNotification(db, {
+      to: rawEmail,
+      subject: 'Welcome to Netbybit - Account Created & Verification Code',
+      category: 'Registration & Verification',
+      highlightBox: verificationCode,
+      body: `Hello ${rawName},
+
+Welcome to Netbybit! Your new digital asset account has been successfully created.
+
+Account Email: ${rawEmail}
+
+Please keep your Email Security Verification Code for account verification:
+Verification Code: ${verificationCode}
+
+This is an automated system notification from Netbybit. Please do not reply directly to this email.
+
+Thank you,
+Netbybit Team`,
+    });
+
+    await awaitEmailDispatch(welcomeEmail);
+    await saveDB(db);
+    return res.json({ success: true, emailRecord: welcomeEmail });
+  } catch (err: any) {
+    console.error('[WELCOME EMAIL ERROR]', err);
+    return res.status(500).json({ error: 'Failed to dispatch welcome notification.' });
   }
 });
 
@@ -1807,12 +1913,13 @@ A new login to your NETBYBIT account was detected.
 
 Account Email: ${user.email}
 Login Date & Time: ${new Date().toLocaleString()}
-Sender Address: ${SENDER_EMAIL}
 
-If this was you, no further action is required. If you did not initiate this login, please reset your password immediately and contact help.netbybit@hotmail.com.
+If this was you, no further action is required. If you did not initiate this login, please reset your password immediately or contact customer support via your account dashboard.
+
+This is an automated system notification from Netbybit. Please do not reply directly to this email.
 
 Thank you,
-NETBYBIT Support Team`,
+Netbybit Team`,
     });
 
     await saveDB(db);
@@ -2046,12 +2153,13 @@ A new login to your NETBYBIT account was successfully verified.
 
 Account Email: ${user.email}
 Login Date & Time: ${new Date().toLocaleString()}
-Sender Address: ${SENDER_EMAIL}
 
-If this was you, no further action is required. If you did not initiate this login, please reset your password immediately and contact help.netbybit@hotmail.com.
+If this was you, no further action is required. If you did not initiate this login, please reset your password immediately or contact customer support via your account dashboard.
+
+This is an automated system notification from Netbybit. Please do not reply directly to this email.
 
 Thank you,
-NETBYBIT Support Team`,
+Netbybit Team`,
   });
 
   saveDB(db);
@@ -2100,12 +2208,12 @@ ${otpCode}
 
 This code is valid for 5 minutes.
 
-Sender Address: ${SENDER_EMAIL}
+If you did not initiate this login request, please reset your password immediately or contact customer support via your account dashboard.
 
-If you did not initiate this login request, please reset your password immediately or contact our support team at help.netbybit@hotmail.com.
+This is an automated system notification from Netbybit. Please do not reply directly to this email.
 
 Thank you,
-NETBYBIT Support Team`,
+Netbybit Team`,
   });
 
   saveDB(db);
@@ -2119,13 +2227,27 @@ NETBYBIT Support Team`,
 
 // Auth: Send Email Verification
 app.post('/api/auth/send-verification', async (req, res) => {
+  await syncDBFromBlobs(true);
   const { email } = req.body;
   if (!email) {
     return res.status(400).json({ error: 'Email is required' });
   }
 
+  const normalizedInput = email.trim().toLowerCase();
   const db = loadDB();
-  const user = db.users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
+  let user = db.users.find((u) => u?.email?.toLowerCase() === normalizedInput);
+  if (!user) {
+    try {
+      const dbInstance = getFirestoreDb();
+      if (dbInstance) {
+        const snap = await getDocs(fsQuery(collection(dbInstance, 'users'), fsWhere('email', '==', normalizedInput)));
+        if (!snap.empty) {
+          user = { ...snap.docs[0].data(), id: snap.docs[0].id };
+          db.users.push(user);
+        }
+      }
+    } catch {}
+  }
   if (!user) {
     return res.status(404).json({ error: 'User not found' });
   }
@@ -2135,28 +2257,31 @@ app.post('/api/auth/send-verification', async (req, res) => {
 
   const emailRecord = sendEmailNotification(db, {
     to: user.email,
-    subject: 'NETBYBIT - Email Verification Code',
+    subject: 'Netbybit - Email Verification Code',
     category: 'Email Verification',
-    body: `Hello ${user.name},
+    highlightBox: code,
+    body: `Hello ${user.name || 'Valued User'},
 
-Please use the following code to verify your email address:
+Please use the security verification code below to verify your email address:
 
 Verification Security Code: ${code}
 
-Sender Address: ${SENDER_EMAIL}
+This code expires in 15 minutes. If you did not request this verification code, you can safely ignore this message.
 
-This code will expire in 15 minutes.
+This is an automated system notification from Netbybit. Please do not reply directly to this email.
 
 Thank you,
-NETBYBIT Support`,
+Netbybit Team`,
   });
 
-  saveDB(db);
+  await awaitEmailDispatch(emailRecord);
+  await saveDB(db);
   res.json({ success: true, message: `Verification email sent to ${user.email}`, emailRecord });
 });
 
 // Auth: Verify Email
 app.post('/api/auth/verify-email', async (req, res) => {
+  await syncDBFromBlobs(true);
   const { email, code } = req.body;
   if (!email || !code) {
     return res.status(400).json({ error: 'Email and verification code are required' });
@@ -2173,25 +2298,27 @@ app.post('/api/auth/verify-email', async (req, res) => {
 
   const emailRecord = sendEmailNotification(db, {
     to: user.email,
-    subject: 'NETBYBIT - Email Verified Successfully',
+    subject: 'Netbybit - Email Verified Successfully',
     category: 'Email Verification',
-    body: `Hello ${user.name},
+    body: `Hello ${user.name || 'Valued User'},
 
 Your email address (${user.email}) has been successfully verified!
 
-Sender: ${SENDER_EMAIL}
+This is an automated system notification from Netbybit. Please do not reply directly to this email.
 
 Thank you,
-NETBYBIT Support`,
+Netbybit Team`,
   });
 
-  saveDB(db);
+  await awaitEmailDispatch(emailRecord);
+  await saveDB(db);
   res.json({ success: true, message: 'Email verified successfully', emailRecord });
 });
 
 // Auth: Password Reset Request (Forgot Password)
 app.post('/api/auth/forgot-password', async (req, res) => {
   try {
+    await syncDBFromBlobs(true);
     const { email } = req.body;
     if (!email) {
       return res.status(400).json({ error: 'Email is required' });
@@ -2207,13 +2334,26 @@ app.post('/api/auth/forgot-password', async (req, res) => {
       ip: req.ip,
     });
 
-    const user = db.users.find(
+    let user = db.users.find(
       (u) =>
-        u.email.toLowerCase() === normalizedInput ||
-        (u.username && u.username.toLowerCase() === normalizedInput)
+        u?.email?.toLowerCase() === normalizedInput ||
+        (u?.username && u.username.toLowerCase() === normalizedInput)
     );
     if (!user) {
-      saveDB(db);
+      try {
+        const dbInstance = getFirestoreDb();
+        if (dbInstance) {
+          const snap = await getDocs(fsQuery(collection(dbInstance, 'users'), fsWhere('email', '==', normalizedInput)));
+          if (!snap.empty) {
+            user = { ...snap.docs[0].data(), id: snap.docs[0].id };
+            db.users.push(user);
+          }
+        }
+      } catch {}
+    }
+
+    if (!user) {
+      await saveDB(db);
       // Return friendly message to avoid email enumeration
       return res.json({ success: true, message: 'If an account exists for this email, a password reset security code has been dispatched.' });
     }
@@ -2223,24 +2363,28 @@ app.post('/api/auth/forgot-password', async (req, res) => {
 
     const emailRecord = sendEmailNotification(db, {
       to: user.email,
-      subject: 'NETBYBIT - Password Reset Security Request',
+      subject: 'Netbybit - Password Recovery Security Code',
       category: 'Password Reset',
-      body: `Hello ${user.name},
+      highlightBox: resetCode,
+      body: `Hello ${user.name || 'Valued User'},
 
-A request to reset your NETBYBIT account password was received.
+A request to reset your Netbybit account password was received.
 
 Password Reset Security Code: ${resetCode}
-Sender: ${SENDER_EMAIL}
 
-If you requested this password reset, please enter the code in your app. If you did not request this, please contact help.netbybit@hotmail.com immediately.
+Enter this 6-digit security code on the password reset page to choose a new password. If you did not request a password reset, no further action is needed and your account remains secure.
+
+This is an automated system notification from Netbybit. Please do not reply directly to this email.
 
 Thank you,
-NETBYBIT Support`,
+Netbybit Team`,
     });
 
-    saveDB(db);
+    await awaitEmailDispatch(emailRecord);
+    await saveDB(db);
     res.json({ success: true, message: 'Password reset code sent to your email', emailRecord });
   } catch (err: any) {
+    console.error('[FORGOT PASSWORD ERROR]', err);
     res.status(500).json({ error: 'Failed to process password reset request.' });
   }
 });
@@ -2248,6 +2392,7 @@ NETBYBIT Support`,
 // Auth: Reset Password
 app.post('/api/auth/reset-password', async (req, res) => {
   try {
+    await syncDBFromBlobs(true);
     const { email, code, newPassword } = req.body;
     if (!email || !newPassword) {
       return res.status(400).json({ error: 'Email and new password are required' });
@@ -2255,11 +2400,23 @@ app.post('/api/auth/reset-password', async (req, res) => {
 
     const normalizedInput = email.trim().toLowerCase();
     const db = loadDB();
-    const user = db.users.find(
+    let user = db.users.find(
       (u) =>
-        u.email.toLowerCase() === normalizedInput ||
-        (u.username && u.username.toLowerCase() === normalizedInput)
+        u?.email?.toLowerCase() === normalizedInput ||
+        (u?.username && u.username.toLowerCase() === normalizedInput)
     );
+    if (!user) {
+      try {
+        const dbInstance = getFirestoreDb();
+        if (dbInstance) {
+          const snap = await getDocs(fsQuery(collection(dbInstance, 'users'), fsWhere('email', '==', normalizedInput)));
+          if (!snap.empty) {
+            user = { ...snap.docs[0].data(), id: snap.docs[0].id };
+            db.users.push(user);
+          }
+        }
+      } catch {}
+    }
 
     if (!user) {
       logAuthDiagnostic(db, {
@@ -2268,7 +2425,7 @@ app.post('/api/auth/reset-password', async (req, res) => {
         reason: 'User account not found during password reset',
         ip: req.ip,
       });
-      saveDB(db);
+      await saveDB(db);
       return res.status(404).json({ error: 'User account not found' });
     }
 
@@ -2279,7 +2436,7 @@ app.post('/api/auth/reset-password', async (req, res) => {
         reason: 'Invalid reset code provided',
         ip: req.ip,
       });
-      saveDB(db);
+      await saveDB(db);
       return res.status(400).json({ error: 'Invalid or expired password reset security code.' });
     }
 
@@ -2296,25 +2453,28 @@ app.post('/api/auth/reset-password', async (req, res) => {
 
     const emailRecord = sendEmailNotification(db, {
       to: user.email,
-      subject: 'NETBYBIT - Password Changed Successfully',
+      subject: 'Netbybit - Password Changed Successfully',
       category: 'Password Reset',
-      body: `Hello ${user.name},
+      body: `Hello ${user.name || 'Valued User'},
 
-Your NETBYBIT account password has been successfully updated.
+Your Netbybit account password has been successfully updated.
 
 Account Email: ${user.email}
 Date & Time: ${new Date().toLocaleString()}
-Sender: ${SENDER_EMAIL}
 
-If you did not perform this change, please contact help.netbybit@hotmail.com immediately.
+If you did not perform this change, please contact customer support immediately via your account dashboard.
+
+This is an automated system notification from Netbybit. Please do not reply directly to this email.
 
 Thank you,
-NETBYBIT Support`,
+Netbybit Team`,
     });
 
-    saveDB(db);
+    await awaitEmailDispatch(emailRecord);
+    await saveDB(db);
     res.json({ success: true, message: 'Password updated successfully', emailRecord });
   } catch (err: any) {
+    console.error('[RESET PASSWORD ERROR]', err);
     res.status(500).json({ error: 'Failed to reset password.' });
   }
 });
@@ -2707,6 +2867,147 @@ app.post('/api/user/transactions', authMiddleware, async (req: any, res) => {
     return res.status(400).json({ error: 'Invalid transaction amount' });
   }
 
+  // Helper to dispatch transaction submission alerts without breaking transaction creation
+  const dispatchSubmissionEmails = async (targetTx: any) => {
+    const txType = targetTx?.type || type;
+    const txAsset = targetTx?.asset || asset;
+    const txAmt = targetTx?.amount || parsedAmount;
+    const txDest = targetTx?.destinationAddress || destinationAddress || 'N/A';
+    const recipientEmail = (targetTx?.userEmail || user.email || '').trim();
+    if (!recipientEmail || !recipientEmail.includes('@') || recipientEmail === 'user@example.com') return;
+    const alreadyNotified = (db.emailLogs || []).some(
+      (e) =>
+        e.to?.toLowerCase() === recipientEmail.toLowerCase() &&
+        e.body?.includes(targetTx.id)
+    );
+    if (alreadyNotified) return;
+
+    let primaryRecord: any = null;
+    if (txType === 'deposit') {
+      primaryRecord = sendEmailNotification(db, {
+        to: recipientEmail,
+        subject: `Netbybit - Deposit Submission Received (${txAmt} ${txAsset})`,
+        category: 'Asset Deposit',
+        details: [
+          { label: 'Transaction ID', value: targetTx.id },
+          { label: 'Asset', value: txAsset },
+          { label: 'Amount', value: `${txAmt} ${txAsset}` },
+          { label: 'Status', value: 'Pending Confirmation' },
+        ],
+        body: `Hello ${user.name || 'Valued User'},
+
+Your deposit submission of ${txAmt} ${txAsset} has been received and logged in your Netbybit account.
+
+Transaction ID: ${targetTx.id}
+Asset: ${txAsset}
+Amount: ${txAmt} ${txAsset}
+Status: Pending Confirmation
+Date: ${new Date().toLocaleString()}
+
+You will receive another confirmation alert once your deposit is verified and credited.
+
+This is an automated system notification from Netbybit. Please do not reply directly to this email.
+
+Thank you,
+Netbybit Team`,
+      });
+    } else if (txType === 'withdraw' || txType === 'send') {
+      sendSmsNotification(db, {
+        to: recipientEmail,
+        message: `[NETBYBIT Alert] Withdrawal request for ${txAmt} ${txAsset} received. Status: Pending Approval. TxID: ${targetTx.id}`,
+        category: 'Asset Withdrawal',
+      });
+
+      primaryRecord = sendEmailNotification(db, {
+        to: recipientEmail,
+        subject: `Netbybit - Withdrawal Request Submitted (${txAmt} ${txAsset})`,
+        category: 'Asset Withdrawal',
+        details: [
+          { label: 'Transaction ID', value: targetTx.id },
+          { label: 'Asset', value: txAsset },
+          { label: 'Amount', value: `${txAmt} ${txAsset}` },
+          { label: 'Destination', value: txDest },
+          { label: 'Status', value: 'Pending Approval' },
+        ],
+        body: `Hello ${user.name || 'Valued User'},
+
+Your withdrawal request for ${txAmt} ${txAsset} to destination address "${txDest}" has been submitted.
+
+Status: Pending Approval
+Transaction ID: ${targetTx.id}
+Date: ${new Date().toLocaleString()}
+
+You will receive a confirmation email once this withdrawal has been reviewed and processed.
+
+This is an automated system notification from Netbybit. Please do not reply directly to this email.
+
+Thank you,
+Netbybit Team`,
+      });
+
+      sendEmailNotification(db, {
+        to: ADMIN_NOTIFICATION_EMAIL,
+        subject: `Admin Alert: New Withdrawal Request Submitted (${recipientEmail})`,
+        category: 'Admin Alert',
+        isAdminAlert: true,
+        body: `Admin Security Alert,
+
+A new withdrawal request was submitted and is pending your approval:
+
+User Email: ${recipientEmail}
+User Name: ${user.name || 'Valued User'}
+Asset: ${txAsset}
+Amount: ${txAmt} ${txAsset}
+Destination Address: ${txDest}
+Status: Pending Approval
+Time: ${new Date().toLocaleString()}
+
+Please open the Admin Panel to review and Approve or Decline this request.`,
+      });
+    } else if (txType === 'swap') {
+      primaryRecord = sendEmailNotification(db, {
+        to: recipientEmail,
+        subject: `Netbybit - Crypto Swap Request Submitted (${txAmt} ${targetTx.fromAsset || fromAsset} to ${targetTx.toAsset || toAsset})`,
+        category: 'Asset Swap',
+        body: `Hello ${user.name || 'Valued User'},
+
+Your crypto swap request from ${txAmt} ${targetTx.fromAsset || fromAsset} to ${targetTx.toAsset || toAsset} has been received and is currently pending review.
+
+Transaction ID: ${targetTx.id}
+Status: Pending Approval
+Date: ${new Date().toLocaleString()}
+
+This is an automated system notification from Netbybit. Please do not reply directly to this email.
+
+Thank you,
+Netbybit Team`,
+      });
+
+      sendEmailNotification(db, {
+        to: ADMIN_NOTIFICATION_EMAIL,
+        subject: `Admin Alert: New Crypto Swap Request (${recipientEmail})`,
+        category: 'Admin Alert',
+        isAdminAlert: true,
+        body: `Admin Security Alert,
+
+A new crypto swap request was submitted and is pending your approval:
+
+User Email: ${recipientEmail}
+User Name: ${user.name || 'Valued User'}
+From: ${txAmt} ${targetTx.fromAsset || fromAsset}
+To: ${targetTx.usdtEquivalent || usdtEquivalent} ${targetTx.toAsset || toAsset}
+Status: Pending Approval
+Time: ${new Date().toLocaleString()}
+
+Please open the Admin Panel to review and Approve or Decline this request.`,
+      });
+    }
+
+    if (primaryRecord) {
+      await awaitEmailDispatch(primaryRecord);
+    }
+  };
+
   // Check if client already atomically committed this transaction and balance deduction in Firestore
   if (incomingId) {
     try {
@@ -2732,7 +3033,8 @@ app.post('/api/user/transactions', authMiddleware, async (req: any, res) => {
           } else {
             db.transactions.unshift(fsTx);
           }
-          saveDB(db);
+          await dispatchSubmissionEmails(fsTx);
+          await saveDB(db);
           return res.status(201).json({
             success: true,
             transaction: fsTx,
@@ -2863,109 +3165,7 @@ app.post('/api/user/transactions', authMiddleware, async (req: any, res) => {
     db.transactions.unshift(newTx);
   }
 
-  // Send Email Notifications depending on transaction type
-  if (type === 'deposit') {
-    sendEmailNotification(db, {
-      to: user.email,
-      subject: `NETBYBIT - Deposit Received (${parsedAmount} ${asset})`,
-      category: 'Asset Deposit',
-      body: `Hello ${user.name},
-
-Your deposit of ${parsedAmount} ${asset} has been confirmed and logged in your NETBYBIT account.
-
-Transaction ID: ${newTx.id}
-Asset: ${asset}
-Amount: ${parsedAmount} ${asset}
-Date: ${new Date().toLocaleString()}
-
-Thank you,
-NETBYBIT Support`,
-    });
-  } else if (type === 'withdraw' || type === 'send') {
-    // User SMS Notification
-    sendSmsNotification(db, {
-      to: user.email,
-      message: `[NETBYBIT Alert] Withdrawal request for ${parsedAmount} ${asset} received. Status: Pending Approval. TxID: ${newTx.id}`,
-      category: 'Asset Withdrawal',
-    });
-
-    // User Email Notification
-    sendEmailNotification(db, {
-      to: user.email,
-      subject: `NETBYBIT - Withdrawal Request Submitted (${parsedAmount} ${asset})`,
-      category: 'Asset Withdrawal',
-      body: `Hello ${user.name},
-
-Your withdrawal request for ${parsedAmount} ${asset} to destination address "${destinationAddress || 'N/A'}" has been received.
-
-Status: Pending Approval
-Transaction ID: ${newTx.id}
-Date: ${new Date().toLocaleString()}
-
-Your request has been submitted and is pending review.
-
-Thank you,
-NETBYBIT Support`,
-    });
-
-    // Admin Notification Email to ADMIN_NOTIFICATION_EMAIL
-    sendEmailNotification(db, {
-      to: ADMIN_NOTIFICATION_EMAIL,
-      subject: `Admin Alert: New Withdrawal Request Submitted (${user.email})`,
-      category: 'Admin Alert',
-      isAdminAlert: true,
-      body: `Admin Security Alert,
-
-A new withdrawal request was submitted and is pending your approval:
-
-User Email: ${user.email}
-User Name: ${user.name}
-Asset: ${asset}
-Amount: ${parsedAmount} ${asset}
-Destination Address: ${destinationAddress || 'N/A'}
-Status: Pending Approval
-Time: ${new Date().toLocaleString()}
-
-Please open the Admin Panel to review and Approve or Decline this request.`,
-    });
-  } else if (type === 'swap') {
-    // User Email Notification
-    sendEmailNotification(db, {
-      to: user.email,
-      subject: `NETBYBIT - Crypto Swap Request Submitted (${parsedAmount} ${fromAsset} to ${toAsset})`,
-      category: 'Asset Swap',
-      body: `Hello ${user.name},
-
-Your crypto swap request from ${parsedAmount} ${fromAsset} to ${toAsset} has been received and is currently pending review.
-
-Transaction ID: ${newTx.id}
-Status: Pending Approval
-Date: ${new Date().toLocaleString()}
-
-Thank you,
-NETBYBIT Support`,
-    });
-
-    // Admin Notification Email
-    sendEmailNotification(db, {
-      to: ADMIN_NOTIFICATION_EMAIL,
-      subject: `Admin Alert: New Crypto Swap Request (${user.email})`,
-      category: 'Admin Alert',
-      isAdminAlert: true,
-      body: `Admin Security Alert,
-
-A new crypto swap request was submitted and is pending your approval:
-
-User Email: ${user.email}
-User Name: ${user.name}
-From: ${parsedAmount} ${fromAsset}
-To: ${usdtEquivalent} ${toAsset}
-Status: Pending Approval
-Time: ${new Date().toLocaleString()}
-
-Please open the Admin Panel to review and Approve or Decline this request.`,
-    });
-  }
+  await dispatchSubmissionEmails(newTx);
 
   await saveDB(db);
 
@@ -3179,12 +3379,12 @@ The NETBYBIT Customer Support Team has replied to your ticket #${ticket.id} ("${
 
 "${userMessageBody}"
 
-Sender Address: ${SENDER_EMAIL}
-
 You can view full conversation history in your account dashboard.
 
+This is an automated system notification from Netbybit. Please do not reply directly to this email.
+
 Thank you,
-NETBYBIT Support Team`,
+Netbybit Team`,
     });
 
     db.notifications.push({
@@ -3830,32 +4030,36 @@ app.post('/api/admin/adjust-user-balance', adminMiddleware, async (req: any, res
   if (!db.auditLogs) db.auditLogs = [];
   db.auditLogs.push(auditEntry);
 
-  const subject = `NETBYBIT - Account Balance ${isDeduct ? 'Deduction' : 'Credit'} Notification`;
+  const subject = isDeduct
+    ? `Netbybit - Account Balance Deduction Notification (${parsedAmount} ${asset})`
+    : `Netbybit - Deposit Confirmed & Credited (${parsedAmount} ${asset})`;
   const body = `Hello ${user.name || 'Valued User'},
 
-Your NETBYBIT account balance has been updated.
+Your Netbybit account balance has been updated.
 
 • Cryptocurrency Affected: ${assetDisplay}
-• Adjustment Type: ${isDeduct ? 'Deduction (-)' : 'Credit (+)'}
-• Amount ${isDeduct ? 'Deducted' : 'Added'}: ${isDeduct ? '-' : '+'}${parsedAmount} ${asset}
+• Adjustment Type: ${isDeduct ? 'Deduction (-)' : 'Deposit Credit (+)'}
+• Amount ${isDeduct ? 'Deducted' : 'Credited'}: ${isDeduct ? '-' : '+'}${parsedAmount} ${asset}
 • Updated Balance: ${user.balances[asset]} ${asset}
 • Transaction Hash (TxID): ${txHash}
 • Date & Time: ${formattedDateTime}
-${reason && reason.trim() ? `• Reason / Note: ${reason.trim()}\n` : ''}
+${reason && reason.trim() ? `• Reference Note: ${reason.trim()}\n` : ''}
 Your updated wallet balance is reflected in your dashboard immediately.
 
-If you have any questions regarding this balance adjustment, please contact customer support at help.netbybit@hotmail.com.
+This is an automated system notification from Netbybit. Please do not reply directly to this email.
 
 Thank you,
-NETBYBIT Support`;
+Netbybit Team`;
 
   // Email Notification preview & dispatch
   const emailNotificationRecord = sendEmailNotification(db, {
     to: user.email,
     subject,
-    category: 'Balance Update',
+    category: isDeduct ? 'Balance Update' : 'Deposit Confirmation',
     body,
   });
+
+  await awaitEmailDispatch(emailNotificationRecord);
 
   const emailNotification = {
     to: emailNotificationRecord.to,
@@ -3970,7 +4174,7 @@ app.post('/api/admin/email/send', adminMiddleware, (req: any, res) => {
 });
 
 // Admin: Retry Dispatched Email
-app.post('/api/admin/email/retry/:emailId', adminMiddleware, (req: any, res) => {
+app.post('/api/admin/email/retry/:emailId', adminMiddleware, async (req: any, res) => {
   const { emailId } = req.params;
   const db = loadDB();
 
@@ -3986,35 +4190,51 @@ app.post('/api/admin/email/retry/:emailId', adminMiddleware, (req: any, res) => 
   const log = db.emailLogs[logIndex];
   log.retryCount = (log.retryCount || 0) + 1;
   log.sentAt = new Date().toISOString();
-  log.status = 'Delivered';
-  log.errorMessage = undefined;
 
-  // Re-attempt nodemailer dispatch if available
-  if (smtpTransporter) {
-    smtpTransporter
-      .sendMail({
-        from: `NETBYBIT Official <${SENDER_EMAIL}>`,
-        to: log.to,
-        subject: log.subject,
-        text: log.body,
-        html: log.html || generateHtmlEmail({ title: log.subject, category: log.category, body: log.body }),
-      })
-      .then((info) => {
-        console.log(`[SMTP RETRY SUCCESS] MessageId: ${info.messageId} to ${log.to}`);
-      })
-      .catch((err) => {
-        console.error(`[SMTP RETRY ERROR] Failed resending to ${log.to}:`, err?.message || err);
-        log.status = 'Failed';
-        log.errorMessage = err?.message || 'SMTP retry failed';
-      });
+  const { transporter, config } = getSmtpTransporter();
+  const sanitizedBody = redactSenderAddress(log.body || '');
+  const sanitizedHtml = redactSenderAddress(log.html || generateHtmlEmail({ title: log.subject, category: log.category, body: sanitizedBody }));
+
+  if (!transporter || !config.configured) {
+    log.status = 'Failed';
+    log.errorMessage = 'SMTP transport is not configured.';
+    console.error(`[SMTP RETRY ERROR] Failed resending to ${log.to}: ${log.errorMessage}`);
+    await saveDB(db);
+    return res.status(503).json({
+      success: false,
+      emailRecord: log,
+      error: log.errorMessage,
+    });
   }
 
-  saveDB(db);
-  res.json({
-    success: true,
-    emailRecord: log,
-    message: `Successfully re-sent email to ${log.to}. Delivery status updated.`,
-  });
+  try {
+    const info = await transporter.sendMail({
+      from: config.fromHeader,
+      to: log.to,
+      subject: log.subject,
+      text: sanitizedBody,
+      html: sanitizedHtml,
+    });
+    log.status = 'Delivered';
+    log.errorMessage = undefined;
+    console.log(`[SMTP RETRY SUCCESS] MessageId: ${info.messageId} to ${log.to}`);
+    await saveDB(db);
+    return res.json({
+      success: true,
+      emailRecord: log,
+      message: `Successfully re-sent email to ${log.to}. Delivery status updated.`,
+    });
+  } catch (err: any) {
+    log.status = 'Failed';
+    log.errorMessage = err?.message || 'SMTP retry failed';
+    console.error(`[SMTP RETRY ERROR] Failed resending to ${log.to}:`, err?.message || err);
+    await saveDB(db);
+    return res.status(502).json({
+      success: false,
+      emailRecord: log,
+      error: log.errorMessage,
+    });
+  }
 });
 
 // Admin: Delete Email Log Entry
@@ -4040,33 +4260,37 @@ app.delete('/api/admin/email-logs/:emailId', adminMiddleware, (req: any, res) =>
 // Admin: Test SMTP Transport Connection
 app.post('/api/admin/email/test-smtp', adminMiddleware, async (req: any, res) => {
   const db = loadDB();
-  const testEmail = SENDER_EMAIL || 'help.netbybit@hotmail.com';
+  const testEmail = (req.body?.to || ADMIN_NOTIFICATION_EMAIL).trim();
+  const smtpCheck = await verifySmtpConnection(true);
 
   const record = sendEmailNotification(db, {
     to: testEmail,
-    subject: 'NETBYBIT SMTP Diagnostic & Connection Test',
+    subject: 'Netbybit SMTP Diagnostic & Connection Test',
     category: 'System Test',
-    body: `Hello Admin,
+    body: `Hello,
 
-This is a diagnostic test email dispatched from your NETBYBIT server console.
+This is a diagnostic test email dispatched from your Netbybit server console.
 
-Server Host: Node.js Cloud Environment
-Sender Email: ${SENDER_EMAIL}
-Admin Target: ${testEmail}
 Timestamp: ${new Date().toLocaleString()}
 
 If you received this message, your site email notification engine is operating cleanly.
 
+This is an automated system notification from Netbybit. Please do not reply directly to this email.
+
 Thank you,
-NETBYBIT Infrastructure System`,
+Netbybit Team`,
     highlightBox: 'SMTP-TEST-' + Math.floor(100000 + Math.random() * 900000),
   });
 
-  saveDB(db);
+  await awaitEmailDispatch(record);
+  await saveDB(db);
 
   res.json({
-    success: true,
-    message: `SMTP test notification dispatched to ${testEmail}. Logged in Email History.`,
+    success: record.status !== 'Failed',
+    smtpVerified: smtpCheck.smtpVerified,
+    message: record.status !== 'Failed'
+      ? `SMTP test notification dispatched to ${testEmail}. Logged in Email History.`
+      : `SMTP test failed: ${record.errorMessage || smtpCheck.smtpError || 'Check SMTP configuration.'}`,
     details: record,
   });
 });
@@ -4484,7 +4708,36 @@ app.put('/api/admin/transactions/:txId/status', adminMiddleware, async (req: any
     let declineBody = '';
     let approveBody = '';
 
-    if (tx.type === 'swap') {
+    if (tx.type === 'deposit' || tx.type === 'receive') {
+      declineBody = `Hello,
+
+Your deposit request for ${tx.amount} ${assetLabel} could not be confirmed and was declined.
+
+Transaction ID: ${tx.id}
+Date & Time: ${new Date(nowISO).toLocaleString()}
+Status: Declined
+
+This is an automated system notification from Netbybit. Please do not reply directly to this email.
+
+Thank you,
+Netbybit Team`;
+
+      approveBody = `Hello,
+
+Your deposit of ${tx.amount} ${assetLabel} has been confirmed and credited to your Netbybit wallet balance.
+
+Transaction ID: ${tx.id}
+Date & Time: ${new Date(nowISO).toLocaleString()}
+Blockchain TxHash: ${tx.txHash || 'Verified on-chain'}
+Credited Amount: +${tx.amount} ${assetLabel}
+New ${assetLabel} Balance: ${balanceAfter}
+Final Status: Confirmed & Credited
+
+This is an automated system notification from Netbybit. Please do not reply directly to this email.
+
+Thank you,
+Netbybit Team`;
+    } else if (tx.type === 'swap') {
       declineBody = `Hello,
 
 Your crypto swap request from ${tx.amount} ${tx.fromAsset || tx.asset} to ${tx.toAsset} has been cancelled/declined.
@@ -4496,10 +4749,10 @@ Status: Cancelled & Refunded
 The exact reserved amount of ${tx.amount} ${tx.fromAsset || tx.asset} has been automatically released back to your active account balance.
 New ${tx.fromAsset || tx.asset} Balance: ${balanceAfter}
 
-If you have any questions, please contact our support team at help.netbybit@hotmail.com.
+This is an automated system notification from Netbybit. Please do not reply directly to this email.
 
 Thank you,
-NETBYBIT Support Team`;
+Netbybit Team`;
 
       approveBody = `Hello,
 
@@ -4510,8 +4763,10 @@ Date & Time: ${new Date(nowISO).toLocaleString()}
 Final Status: Successful
 Credited: ${tx.usdtEquivalent || tx.amount} ${tx.toAsset}
 
+This is an automated system notification from Netbybit. Please do not reply directly to this email.
+
 Thank you,
-NETBYBIT Support Team`;
+Netbybit Team`;
     } else {
       declineBody = `Hello,
 
@@ -4527,10 +4782,10 @@ Status: Cancelled & Refunded
 The full reserved crypto amount of ${tx.amount} ${assetLabel} has been automatically released back to your available balance.
 New ${assetLabel} Balance: ${balanceAfter}
 
-If you have any questions or require assistance, please reach out to customer support at help.netbybit@hotmail.com.
+This is an automated system notification from Netbybit. Please do not reply directly to this email.
 
 Thank you,
-NETBYBIT Support Team`;
+Netbybit Team`;
 
       approveBody = `Hello,
 
@@ -4541,20 +4796,30 @@ Date & Time: ${new Date(nowISO).toLocaleString()}
 Blockchain TxHash: ${tx.txHash || 'Verified on-chain'}
 Final Status: Successful
 
+This is an automated system notification from Netbybit. Please do not reply directly to this email.
+
 Thank you,
-NETBYBIT Support Team`;
+Netbybit Team`;
     }
 
-    const subjectText = tx.type === 'swap'
+    const subjectText = tx.type === 'deposit' || tx.type === 'receive'
+      ? (isDecline ? `Deposit Declined (${tx.amount} ${assetLabel})` : `Deposit Confirmed & Credited (${tx.amount} ${assetLabel})`)
+      : tx.type === 'swap'
       ? (isDecline ? 'Crypto Swap Cancelled - Funds Refunded' : 'Crypto Swap Approved & Settled')
       : (isDecline ? `Withdrawal Cancelled - ${tx.amount} ${assetLabel} Refunded` : `Withdrawal Approved (${tx.amount} ${assetLabel})`);
 
     const emailNotificationRecord = sendEmailNotification(db, {
-      to: user ? user.email : 'User',
+      to: user ? user.email : (tx.userEmail || 'User'),
       subject: subjectText,
-      category: tx.type === 'swap' ? 'Swap Approval/Rejection' : 'Withdrawal Approval/Rejection',
+      category: tx.type === 'deposit' || tx.type === 'receive'
+        ? 'Deposit Confirmation'
+        : tx.type === 'swap'
+        ? 'Swap Approval/Rejection'
+        : 'Withdrawal Approval/Rejection',
       body: isDecline ? declineBody : approveBody,
     });
+
+    await awaitEmailDispatch(emailNotificationRecord);
 
     const emailNotification = {
       to: emailNotificationRecord.to,
@@ -4678,12 +4943,12 @@ NETBYBIT Customer Support has replied to your ticket #${ticket.id} ("${ticket.su
 
 "${message.trim()}"
 
-Sender Address: ${SENDER_EMAIL}
-
 You can view full conversation history in your account dashboard.
 
+This is an automated system notification from Netbybit. Please do not reply directly to this email.
+
 Thank you,
-NETBYBIT Support`,
+Netbybit Team`,
   });
 
   // Push notification to user
