@@ -30,8 +30,12 @@ let lastVerifyState: { smtpVerified: boolean; smtpError?: string; checkedAt?: st
   smtpVerified: false,
 };
 
+function stripOuterQuotes(val?: string): string {
+  return (val || '').trim().replace(/^['"]+|['"]+$/g, '').trim();
+}
+
 function sanitizeSenderName(raw?: string): string {
-  const cleaned = (raw || 'Netbybit')
+  const cleaned = stripOuterQuotes(raw || 'Netbybit')
     .replace(/[\r\n"<>]/g, '')
     .trim();
   return cleaned || 'Netbybit';
@@ -39,8 +43,8 @@ function sanitizeSenderName(raw?: string): string {
 
 export function getMailConfig(): MailConfig {
   const senderName = sanitizeSenderName(process.env.SENDER_NAME);
-  const gmailUser = (process.env.GMAIL_USER || '').trim();
-  const rawGmailPass = process.env.GMAIL_APP_PASSWORD || process.env.GMAIL_APP_PAS || '';
+  const gmailUser = stripOuterQuotes(process.env.GMAIL_USER);
+  const rawGmailPass = stripOuterQuotes(process.env.GMAIL_APP_PASSWORD || process.env.GMAIL_APP_PAS || '');
   const gmailPass = rawGmailPass.replace(/\s+/g, '');
 
   if (gmailUser && gmailPass) {
