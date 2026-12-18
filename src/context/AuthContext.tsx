@@ -97,7 +97,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (path === '/login') return 'login';
       if (path === '/register') return 'register';
     }
-    return localStorage.getItem('netbybit_active_page') || 'home';
+    try {
+      return localStorage.getItem('netbybit_active_page') || 'home';
+    } catch {
+      return 'home';
+    }
   });
 
   // State-management resilience refs to eliminate $0.00 flashes and race conditions
@@ -241,15 +245,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Fiat & Privacy State
   const [selectedCurrency, setSelectedCurrencyState] = useState<string>(() => {
-    return localStorage.getItem('netbybit_preferred_currency') || 'USD';
+    try {
+      return localStorage.getItem('netbybit_preferred_currency') || 'USD';
+    } catch {
+      return 'USD';
+    }
   });
   const [fiatRates, setFiatRates] = useState<Record<string, number>>({});
   const [hideBalances, setHideBalances] = useState<boolean>(() => {
-    return localStorage.getItem('netbybit_hide_balances') === 'true';
+    try {
+      return localStorage.getItem('netbybit_hide_balances') === 'true';
+    } catch {
+      return false;
+    }
   });
 
   useEffect(() => {
-    localStorage.setItem('netbybit_hide_balances', String(hideBalances));
+    try {
+      localStorage.setItem('netbybit_hide_balances', String(hideBalances));
+    } catch {}
   }, [hideBalances]);
 
   // Load Fiat Exchange Rates

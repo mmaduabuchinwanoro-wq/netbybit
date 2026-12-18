@@ -1,5 +1,5 @@
 // NETBYBIT Service Worker - Mobile & Tablet Progressive Web App
-const CACHE_NAME = 'netbybit-pwa-v3';
+const CACHE_NAME = 'netbybit-pwa-v4';
 const ASSETS_TO_CACHE = [
   '/manifest.webmanifest?v=2',
   '/apple-touch-icon.png?v=2',

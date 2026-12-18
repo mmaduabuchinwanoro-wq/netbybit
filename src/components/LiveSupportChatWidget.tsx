@@ -104,11 +104,6 @@ export const LiveSupportChatWidget: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
 
-  // Do not show the visitor live support floating widget when managing the Administrator Console
-  if (activePage === 'admin') {
-    return null;
-  }
-
   // Sync external open request from AuthContext
   useEffect(() => {
     if (isLiveChatOpen) {
@@ -123,11 +118,27 @@ export const LiveSupportChatWidget: React.FC = () => {
   };
 
   // Guest State
-  const [guestName, setGuestName] = useState(() => localStorage.getItem('netbybit_guest_name') || '');
-  const [guestEmail, setGuestEmail] = useState(() => localStorage.getItem('netbybit_guest_email') || '');
+  const [guestName, setGuestName] = useState(() => {
+    try {
+      return localStorage.getItem('netbybit_guest_name') || '';
+    } catch {
+      return '';
+    }
+  });
+  const [guestEmail, setGuestEmail] = useState(() => {
+    try {
+      return localStorage.getItem('netbybit_guest_email') || '';
+    } catch {
+      return '';
+    }
+  });
   const [guestSubject, setGuestSubject] = useState('');
   const [isGuestStarted, setIsGuestStarted] = useState(() => {
-    return !!localStorage.getItem('netbybit_guest_ticket_id');
+    try {
+      return !!localStorage.getItem('netbybit_guest_ticket_id');
+    } catch {
+      return false;
+    }
   });
 
   // Ticket & Messages State
@@ -505,6 +516,11 @@ export const LiveSupportChatWidget: React.FC = () => {
       setSending(false);
     }
   };
+
+  // Do not show the visitor live support floating widget when managing the Administrator Console
+  if (activePage === 'admin') {
+    return null;
+  }
 
   return (
     <div className="fixed bottom-5 right-5 z-50 font-sans pointer-events-none">

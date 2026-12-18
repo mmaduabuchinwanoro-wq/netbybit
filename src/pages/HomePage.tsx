@@ -150,8 +150,8 @@ export const HomePage: React.FC = () => {
                             p.change24h >= 0 ? 'text-emerald-400' : 'text-red-400'
                           }`}
                         >
-                          {p.change24h >= 0 ? '+' : ''}
-                          {p.change24h.toFixed(2)}%
+                          {Number(p.change24h ?? 0) >= 0 ? '+' : ''}
+                          {Number.isFinite(Number(p.change24h)) ? Number(p.change24h).toFixed(2) : '0.00'}%
                         </span>
                       </div>
                     </div>
@@ -250,8 +250,8 @@ export const HomePage: React.FC = () => {
                         priceObj.change24h >= 0 ? 'text-emerald-400' : 'text-red-400'
                       }`}
                     >
-                      {priceObj.change24h >= 0 ? '+' : ''}
-                      {priceObj.change24h.toFixed(2)}%
+                      {Number(priceObj.change24h ?? 0) >= 0 ? '+' : ''}
+                      {Number.isFinite(Number(priceObj.change24h)) ? Number(priceObj.change24h).toFixed(2) : '0.00'}%
                     </span>
                   </div>
                 )}

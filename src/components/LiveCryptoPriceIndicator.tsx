@@ -124,7 +124,7 @@ export const LiveCryptoPriceIndicator: React.FC<LiveCryptoPriceIndicatorProps> =
                 }`}
               >
                 {isUp ? '+' : ''}
-                {p.change24h?.toFixed(2)}%
+                {Number.isFinite(Number(p.change24h)) ? Number(p.change24h).toFixed(2) : '0.00'}%
               </span>
             </div>
           );
@@ -191,7 +191,7 @@ export const LiveCryptoPriceIndicator: React.FC<LiveCryptoPriceIndicatorProps> =
                 )}
                 <span>
                   {isUp ? '+' : ''}
-                  {p.change24h?.toFixed(2)}%
+                  {Number.isFinite(Number(p.change24h)) ? Number(p.change24h).toFixed(2) : '0.00'}%
                 </span>
               </span>
             </div>

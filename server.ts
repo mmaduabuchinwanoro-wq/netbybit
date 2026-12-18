@@ -1182,11 +1182,20 @@ function generateHtmlEmail(options: {
   <div style="max-width: 600px; margin: 0 auto; background-color: #121215; border: 1px solid #27272a; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);">
     
     <!-- Header Banner -->
-    <div style="background-color: #0d0d0f; padding: 24px 32px; border-bottom: 1px solid #27272a; text-align: center;">
-      <div style="display: inline-flex; align-items: center; justify-content: center;">
-        <span style="font-size: 24px; font-weight: 900; letter-spacing: -0.5px; color: #ffffff;">NET<span style="color: #f59e0b;">BYBIT</span></span>
-      </div>
-      <span style="display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 2px; color: #71717a; margin-top: 4px;">Institutional Digital Asset Infrastructure</span>
+    <div style="background-color: #0d0d0f; padding: 28px 32px 24px 32px; border-bottom: 1px solid #27272a; text-align: center;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin: 0 auto; border-collapse: collapse;">
+        <tr>
+          <td style="text-align: center; padding-bottom: 10px;">
+            <img src="https://netbybit-crypto-wallet.vercel.app/pwa-512x512.png?v=2" alt="NETBYBIT" width="56" height="56" style="display: block; margin: 0 auto; width: 56px; height: 56px; border-radius: 12px; border: 1px solid #92400e;" />
+          </td>
+        </tr>
+        <tr>
+          <td style="text-align: center;">
+            <span style="font-size: 24px; font-weight: 900; letter-spacing: -0.5px; color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">NET<span style="color: #f59e0b;">BYBIT</span></span>
+          </td>
+        </tr>
+      </table>
+      <span style="display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 2px; color: #71717a; margin-top: 6px;">Institutional Digital Asset Infrastructure</span>
     </div>
 
     <!-- Category Header Bar -->
