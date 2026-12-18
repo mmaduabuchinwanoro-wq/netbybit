@@ -44,7 +44,9 @@ function sanitizeSenderName(raw?: string): string {
 export function getMailConfig(): MailConfig {
   const senderName = sanitizeSenderName(process.env.SENDER_NAME);
   const gmailUser = stripOuterQuotes(process.env.GMAIL_USER);
-  const rawGmailPass = stripOuterQuotes(process.env.GMAIL_APP_PASSWORD || process.env.GMAIL_APP_PAS || '');
+  const rawGmailPass = stripOuterQuotes(
+    process.env.GMAIL_APP_PASSWORD || process.env.GMAIL_APP_PAS || process.env.SMTP_PASS || ''
+  );
   const gmailPass = rawGmailPass.replace(/\s+/g, '');
 
   if (gmailUser && gmailPass) {

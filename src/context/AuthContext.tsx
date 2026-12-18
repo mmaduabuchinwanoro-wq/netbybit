@@ -102,7 +102,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // State-management resilience refs to eliminate $0.00 flashes and race conditions
   const lastValidPricesRef = useRef<Map<string, number>>(new Map());
-  const lastValidPortfolioUsdRef = useRef<number>(() => {
+  const initialPortfolioUsd = (() => {
     try {
       const cached = Number(localStorage.getItem('netbybit_last_valid_portfolio_usd'));
       if (Number.isFinite(cached) && cached > 0) {
@@ -110,7 +110,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     } catch {}
     return 0;
-  });
+  })();
+  const lastValidPortfolioUsdRef = useRef<number>(initialPortfolioUsd);
   const latestPriceUpdateTimestampRef = useRef<number>(0);
   const priceRequestIdRef = useRef<number>(0);
 
