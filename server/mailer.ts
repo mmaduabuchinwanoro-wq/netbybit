@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import nodemailer from 'nodemailer';
 
 export interface MailConfig {
@@ -101,7 +102,10 @@ export function getSmtpTransporter(forceRefresh = false): {
   config: MailConfig;
 } {
   const config = getMailConfig();
-  const configKey = `${config.provider}|${config.host}|${config.port}|${config.secure}|${config.authUser}|${config.authPass.length}|${config.senderName}`;
+  const passFingerprint = config.authPass
+    ? crypto.createHash('sha256').update(config.authPass).digest('hex').slice(0, 12)
+    : 'none';
+  const configKey = `${config.provider}|${config.host}|${config.port}|${config.secure}|${config.authUser}|${passFingerprint}|${config.senderName}`;
 
   if (!config.configured) {
     cachedTransporter = null;
@@ -141,8 +145,8 @@ export async function verifySmtpConnection(forceRefresh = true): Promise<SmtpVer
   if (!config.configured || !transporter) {
     const missingReason = !process.env.GMAIL_USER
       ? 'GMAIL_USER environment variable is missing.'
-      : !(process.env.GMAIL_APP_PASSWORD || process.env.GMAIL_APP_PAS)
-      ? 'GMAIL_APP_PASSWORD (or GMAIL_APP_PAS) environment variable is missing.'
+      : !(process.env.GMAIL_APP_PASSWORD || process.env.GMAIL_APP_PAS || process.env.SMTP_PASS)
+      ? 'GMAIL_APP_PASSWORD (or SMTP_PASS) environment variable is missing.'
       : 'SMTP transport is not configured.';
 
     console.warn(`[SMTP VERIFY] Not configured: ${missingReason}`);

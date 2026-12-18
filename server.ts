@@ -1450,24 +1450,7 @@ function authMiddleware(req: any, res: any, next: any) {
       return next();
     }
 
-    const db = loadDB();
-    const matchedUser = db.users.find((u) => u.role !== 'admin');
-    if (matchedUser) {
-      req.user = {
-        id: matchedUser.id,
-        email: matchedUser.email,
-        role: matchedUser.role || 'user',
-        name: matchedUser.name,
-      };
-    } else {
-      req.user = {
-        id: 'usr_' + Date.now(),
-        email: 'user@example.com',
-        role: 'user',
-        name: 'Valued Trader',
-      };
-    }
-    return next();
+    return res.status(401).json({ error: 'Unauthorized: invalid auth token' });
   }
 
   // 3. Support Standard JWT Verification
@@ -1776,7 +1759,10 @@ User Details:
 
 This is an automated system notification.`,
     });
-    await awaitEmailDispatch(userWelcomeEmail);
+    await Promise.all([
+      awaitEmailDispatch(userWelcomeEmail),
+      awaitEmailDispatch(adminRegEmail),
+    ]);
     await saveDB(db);
 
     const token = jwt.sign(
@@ -1858,14 +1844,35 @@ Thank you,
 Netbybit Team`,
     });
 
-    await awaitEmailDispatch(welcomeEmail);
+    const adminRegEmail = sendEmailNotification(db, {
+      to: ADMIN_NOTIFICATION_EMAIL,
+      subject: `Admin Notification: New User Registration (${rawEmail})`,
+      category: 'Admin Alert',
+      isAdminAlert: true,
+      body: `Admin Alert,
+
+A new user has registered on Netbybit.
+
+User Details:
+- Name: ${rawName}
+- Email: ${rawEmail}
+- Account ID: ${existingUser?.id || req.user?.id || 'N/A'}
+- Time: ${new Date().toLocaleString()}
+
+This is an automated system notification.`,
+    });
+
+    await Promise.all([
+      awaitEmailDispatch(welcomeEmail),
+      awaitEmailDispatch(adminRegEmail, 3500),
+    ]);
     await saveDB(db);
     if (welcomeEmail.status === 'Failed') {
       console.error('[WELCOME EMAIL FAILED]', { to: rawEmail, error: welcomeEmail.errorMessage });
     } else {
       console.log('[WELCOME EMAIL DISPATCHED]', { to: rawEmail, status: welcomeEmail.status, id: welcomeEmail.id });
     }
-    return res.json({ success: true, emailRecord: welcomeEmail });
+    return res.json({ success: true, emailRecord: welcomeEmail, adminRegEmail });
   } catch (err: any) {
     console.error('[WELCOME EMAIL ERROR]', err);
     return res.status(500).json({ error: 'Failed to dispatch welcome notification.' });
@@ -2009,6 +2016,7 @@ Thank you,
 Netbybit Team`,
     });
 
+    await awaitEmailDispatch(loginAlertEmail, 3000);
     await saveDB(db);
 
     const token = jwt.sign(
@@ -2249,7 +2257,8 @@ Thank you,
 Netbybit Team`,
   });
 
-  saveDB(db);
+  await awaitEmailDispatch(loginAlertEmail, 3000);
+  await saveDB(db);
 
   const token = jwt.sign(
     { id: user.id, email: user.email, role: user.role, name: user.name },
@@ -2303,7 +2312,8 @@ Thank you,
 Netbybit Team`,
   });
 
-  saveDB(db);
+  await awaitEmailDispatch(otpEmailRecord, 3500);
+  await saveDB(db);
 
   res.json({
     success: true,
@@ -2677,7 +2687,7 @@ app.delete('/api/user/delete-account', authMiddleware, (req: any, res) => {
 });
 
 // Connect Crypto Wallet
-app.post('/api/user/connect-wallet', authMiddleware, (req: any, res) => {
+app.post('/api/user/connect-wallet', authMiddleware, async (req: any, res) => {
   const { address, network, provider } = req.body;
   if (!address) {
     return res.status(400).json({ error: 'Wallet address is required' });
@@ -2744,7 +2754,11 @@ Status: This wallet connection event is logged in the ${ADMIN_NOTIFICATION_EMAIL
 NETBYBIT Automated Security System`,
   });
 
-  saveDB(db);
+  await Promise.all([
+    awaitEmailDispatch(walletUserEmail, 3500),
+    awaitEmailDispatch(walletAdminEmail, 3500),
+  ]);
+  await saveDB(db);
   res.json({ success: true, wallet: db.users[userIndex].connectedWallet, walletUserEmail, walletAdminEmail });
 });
 
@@ -2986,6 +3000,7 @@ app.post('/api/user/transactions', authMiddleware, async (req: any, res) => {
     }
 
     let primaryRecord: any = null;
+    let adminAlertRecord: any = null;
     if (txType === 'deposit' || txType === 'receive') {
       const isReceive = txType === 'receive';
       primaryRecord = sendEmailNotification(db, {
@@ -3016,6 +3031,26 @@ This is an automated system notification from Netbybit. Please do not reply dire
 
 Thank you,
 Netbybit Team`,
+      });
+
+      adminAlertRecord = sendEmailNotification(db, {
+        to: ADMIN_NOTIFICATION_EMAIL,
+        subject: `Admin Alert: New ${isReceive ? 'Incoming Transfer' : 'Deposit'} Submitted (${recipientEmail})`,
+        category: 'Admin Alert',
+        isAdminAlert: true,
+        body: `Admin Notification,
+
+A new ${isReceive ? 'incoming transfer' : 'deposit submission'} was logged on Netbybit:
+
+User Email: ${recipientEmail}
+User Name: ${user.name || 'Valued User'}
+Asset: ${txAsset}
+Amount: ${txAmt} ${txAsset}
+Transaction ID: ${targetTx.id}
+Status: ${targetTx?.status === 'completed' ? 'Confirmed & Credited' : 'Pending Confirmation'}
+Time: ${new Date().toLocaleString()}
+
+Please open the Admin Panel to review.`,
       });
     } else if (txType === 'withdraw' || txType === 'send') {
       const isTransfer = txType === 'send';
@@ -3055,7 +3090,7 @@ Thank you,
 Netbybit Team`,
       });
 
-      sendEmailNotification(db, {
+      adminAlertRecord = sendEmailNotification(db, {
         to: ADMIN_NOTIFICATION_EMAIL,
         subject: `Admin Alert: New Withdrawal Request Submitted (${recipientEmail})`,
         category: 'Admin Alert',
@@ -3093,7 +3128,7 @@ Thank you,
 Netbybit Team`,
       });
 
-      sendEmailNotification(db, {
+      adminAlertRecord = sendEmailNotification(db, {
         to: ADMIN_NOTIFICATION_EMAIL,
         subject: `Admin Alert: New Crypto Swap Request (${recipientEmail})`,
         category: 'Admin Alert',
@@ -3113,9 +3148,12 @@ Please open the Admin Panel to review and Approve or Decline this request.`,
       });
     }
 
-    if (primaryRecord) {
-      await awaitEmailDispatch(primaryRecord);
-      if (primaryRecord.status === 'Failed') {
+    if (primaryRecord || adminAlertRecord) {
+      await Promise.all([
+        primaryRecord ? awaitEmailDispatch(primaryRecord) : Promise.resolve(),
+        adminAlertRecord ? awaitEmailDispatch(adminAlertRecord, 3500) : Promise.resolve(),
+      ]);
+      if (primaryRecord && primaryRecord.status === 'Failed') {
         console.error('[TX EMAIL DISPATCH FAILED]', {
           txId: targetTx?.id,
           txType,
@@ -4413,7 +4451,7 @@ app.get('/api/admin/email-logs', adminMiddleware, (req, res) => {
 });
 
 // Admin: Send Custom Email / Broadcast Email to Users
-app.post('/api/admin/email/send', adminMiddleware, (req: any, res) => {
+app.post('/api/admin/email/send', adminMiddleware, async (req: any, res) => {
   const { recipients, subject, category = 'System Announcement', body, actionText, actionUrl, highlightBox } = req.body;
 
   if (!recipients || !subject || !body) {
@@ -4465,7 +4503,8 @@ app.post('/api/admin/email/send', adminMiddleware, (req: any, res) => {
     }
   });
 
-  saveDB(db);
+  await Promise.all(createdRecords.slice(0, 10).map((r) => awaitEmailDispatch(r, 4000)));
+  await saveDB(db);
 
   res.json({
     success: true,
@@ -5293,6 +5332,8 @@ Netbybit Team`;
       subject: emailNotificationRecord.subject,
       body: emailNotificationRecord.body,
       sentAt: emailNotificationRecord.sentAt,
+      status: emailNotificationRecord.status,
+      ...(emailNotificationRecord.errorMessage ? { errorMessage: emailNotificationRecord.errorMessage } : {}),
     };
 
     // In-app notification for user
@@ -5401,7 +5442,7 @@ app.get('/api/admin/tickets', adminMiddleware, (req, res) => {
 });
 
 // Admin: Reply to Support Ticket
-app.post('/api/admin/tickets/:ticketId/reply', adminMiddleware, (req: any, res) => {
+app.post('/api/admin/tickets/:ticketId/reply', adminMiddleware, async (req: any, res) => {
   const { ticketId } = req.params;
   const { message } = req.body;
 
@@ -5429,7 +5470,7 @@ app.post('/api/admin/tickets/:ticketId/reply', adminMiddleware, (req: any, res) 
   ticket.status = 'In Progress';
 
   // Send Email Notification to User for Support Reply
-  sendEmailNotification(db, {
+  const replyEmail = sendEmailNotification(db, {
     to: ticket.userEmail,
     subject: `NETBYBIT Support - Response to Ticket #${ticket.id}`,
     category: 'Customer Support Reply',
@@ -5457,7 +5498,8 @@ Netbybit Team`,
     createdAt: new Date().toISOString(),
   });
 
-  saveDB(db);
+  await awaitEmailDispatch(replyEmail, 3500);
+  await saveDB(db);
   res.json({ success: true, ticket });
 });
 

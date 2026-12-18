@@ -793,7 +793,7 @@ export const api = {
     const result = await registerWithFirebase(body.email, body.password, body.name, body.username);
     try {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 3500);
+      const timer = setTimeout(() => controller.abort(), 10000);
       const notifyRes = await fetch('/api/notifications/welcome', {
         method: 'POST',
         headers: {
@@ -1607,9 +1607,17 @@ export const api = {
 
     // 2. Sync to Backend API (also triggers transaction email & admin alerts) with non-blocking timeout
     try {
-      const token = localStorage.getItem('token') || localStorage.getItem('netbybit_token') || 'fb_user_token_' + Date.now();
+      const fallbackPayload = btoa(
+        JSON.stringify({
+          id: uid,
+          email,
+          name: currentUser?.name || email.split('@')[0] || 'Valued Trader',
+          role: currentUser?.role || 'user',
+        })
+      );
+      const token = getAuthToken() || `fb_user_token_${fallbackPayload}`;
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 3500);
+      const timer = setTimeout(() => controller.abort(), 10000);
       const txRes = await fetch('/api/user/transactions', {
         method: 'POST',
         headers: {
