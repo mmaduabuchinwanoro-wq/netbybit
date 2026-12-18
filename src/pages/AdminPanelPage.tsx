@@ -94,6 +94,7 @@ export const AdminPanelPage: React.FC = () => {
 
   const lastTouchHandledRef = useRef<number>(0);
   const isExecutingRef = useRef<boolean>(false);
+  const isCreditingRef = useRef<boolean>(false);
   const [processingTxId, setProcessingTxId] = useState<string | null>(null);
 
   const matchSwapStatus = (txStatus: string | undefined, filter: 'pending' | 'completed' | 'failed' | 'all') => {
@@ -1048,6 +1049,7 @@ export const AdminPanelPage: React.FC = () => {
   // Submit Balance Adjustment form (Add or Deduct)
   const handleCreditAssetSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isCreditingRef.current || crediting) return;
     if (!foundUser || !selectedAsset) return;
 
     const parsed = parseFloat(addAmount);
@@ -1064,6 +1066,8 @@ export const AdminPanelPage: React.FC = () => {
       }
     }
 
+    const idempotencyKey = 'adm_adj_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8);
+    isCreditingRef.current = true;
     setCrediting(true);
     setCreditError(null);
 
@@ -1074,6 +1078,7 @@ export const AdminPanelPage: React.FC = () => {
         action: adjustmentAction,
         amount: parsed,
         reason: adjustmentReason,
+        idempotencyKey,
       });
 
       // Update foundUser state with updated user balance
@@ -1091,6 +1096,7 @@ export const AdminPanelPage: React.FC = () => {
     } catch (err: any) {
       setCreditError(err.message || 'Failed to adjust user balance');
     } finally {
+      isCreditingRef.current = false;
       setCrediting(false);
     }
   };
@@ -1781,7 +1787,9 @@ export const AdminPanelPage: React.FC = () => {
                         <div>
                           <p className="font-bold">{creditResult.message}</p>
                           <p className="text-[11px] text-emerald-300/80 mt-0.5">
-                            User dashboard balance updated immediately. Immutable audit log recorded and notification email sent.
+                            {(creditResult.emailNotification as any)?.status === 'Failed'
+                              ? 'User dashboard balance updated and audit log recorded. Email delivery could not complete via SMTP right now.'
+                              : 'User dashboard balance updated immediately. Immutable audit log recorded and notification email dispatched.'}
                           </p>
                         </div>
                       </div>
@@ -1791,7 +1799,11 @@ export const AdminPanelPage: React.FC = () => {
                         <div className="flex justify-between items-center text-xs">
                           <span className="font-bold text-amber-400 flex items-center space-x-1.5">
                             <Mail className="w-4 h-4" />
-                            <span>Dispatched Notification Email Preview</span>
+                            <span>
+                              {(creditResult.emailNotification as any)?.status === 'Failed'
+                                ? 'Notification Email Preview (SMTP Delivery Failed)'
+                                : 'Dispatched Notification Email Preview'}
+                            </span>
                           </span>
                           <span className="text-[10px] text-neutral-400 font-mono">
                             Recipient: {creditResult.emailNotification.to}

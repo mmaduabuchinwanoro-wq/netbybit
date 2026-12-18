@@ -58,15 +58,17 @@ const getApiBase = (): string => {
 };
 
 export function getAuthToken(): string | null {
-  return localStorage.getItem('netbybit_token');
+  return localStorage.getItem('netbybit_token') || localStorage.getItem('token');
 }
 
 export function setAuthToken(token: string) {
   localStorage.setItem('netbybit_token', token);
+  localStorage.setItem('token', token);
 }
 
 export function removeAuthToken() {
   localStorage.removeItem('netbybit_token');
+  localStorage.removeItem('token');
   localStorage.removeItem('netbybit_cached_user');
 }
 
@@ -2076,93 +2078,123 @@ export const api = {
     action: 'add' | 'deduct';
     amount: number;
     reason?: string;
+    idempotencyKey?: string;
   }) => {
-    // 1. Try backend API endpoint first (with admin auth token)
+    const idemKey =
+      body.idempotencyKey ||
+      'adm_adj_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8);
+    const payload = { ...body, idempotencyKey: idemKey };
+    let backendHandledAuthoritatively = false;
+
+    // 1. Try backend API endpoint first (with active admin auth token)
     try {
-      const token = localStorage.getItem('token') || localStorage.getItem('netbybit_token');
-      if (token) {
-        const res = await fetch('/api/admin/adjust-user-balance', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify(body),
-        });
-        if (res.ok) {
-          const json = await res.json();
-          if (json?.success) {
-            const updatedBalances = json.user?.balances;
-            if (updatedBalances) {
-              try {
-                const q = query(collection(db, 'users'), where('email', '==', body.email.trim().toLowerCase()));
-                const snap = await getDocs(q);
-                for (const docSnap of snap.docs) {
-                  await setDoc(doc(db, 'users', docSnap.id), { balances: updatedBalances }, { merge: true });
+      const token =
+        localStorage.getItem('netbybit_token') ||
+        localStorage.getItem('token') ||
+        'adm_default_token';
+      const res = await fetch('/api/admin/adjust-user-balance', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+      const contentType = res.headers.get('content-type') || '';
+      const isJson = contentType.includes('application/json');
+
+      if (res.ok && isJson) {
+        const json = await res.json();
+        if (json?.success) {
+          backendHandledAuthoritatively = true;
+          const updatedBalances = json.user?.balances;
+          if (updatedBalances) {
+            try {
+              const cachedStr = localStorage.getItem('netbybit_cached_user');
+              if (cachedStr) {
+                const curUser = JSON.parse(cachedStr);
+                if (
+                  curUser.email?.toLowerCase() === body.email.trim().toLowerCase() ||
+                  curUser.id === json.user?.id
+                ) {
+                  curUser.balances = updatedBalances;
+                  localStorage.setItem('netbybit_cached_user', JSON.stringify(curUser));
                 }
-              } catch (e) {
-                console.warn('Firestore multi-doc balance sync note:', e);
               }
-
-              try {
-                const cachedStr = localStorage.getItem('netbybit_cached_user');
-                if (cachedStr) {
-                  const curUser = JSON.parse(cachedStr);
-                  if (curUser.email?.toLowerCase() === body.email.trim().toLowerCase() || curUser.id === json.user?.id) {
-                    curUser.balances = updatedBalances;
-                    localStorage.setItem('netbybit_cached_user', JSON.stringify(curUser));
-                  }
-                }
-              } catch {}
-
-              try {
-                window.dispatchEvent(new CustomEvent('netbybit_balance_updated', { detail: { email: body.email, balances: updatedBalances } }));
-              } catch {}
-            }
-
-            // Also sync transaction record to firestore if present
-            const txHash = json.auditEntry?.txHash || '0x' + Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
-            const nowISO = new Date().toISOString();
-            const synchedTx: Transaction = {
-              id: 'tx_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
-              userId: json.user?.id || json.auditEntry?.userId || '',
-              userEmail: json.user?.email || body.email,
-              accountNumber: json.user?.accountNumber || json.user?.accountNo || '',
-              type: body.action === 'add' ? 'deposit' : 'withdraw',
-              asset: body.asset,
-              amount: body.amount,
-              usdtEquivalent: body.amount,
-              txHash,
-              status: 'completed',
-              date: nowISO,
-              createdAt: nowISO,
-              description: body.reason?.trim() || (body.action === 'add' ? 'Custody Deposit' : 'Custody Balance Adjustment'),
-            };
-
-            try {
-              await setDoc(doc(db, 'transactions', synchedTx.id), synchedTx);
             } catch {}
 
             try {
-              const localTxs = JSON.parse(localStorage.getItem('netbybit_user_transactions') || '[]');
-              localTxs.unshift(synchedTx);
-              localStorage.setItem('netbybit_user_transactions', JSON.stringify(localTxs));
+              window.dispatchEvent(
+                new CustomEvent('netbybit_balance_updated', {
+                  detail: { email: body.email, balances: updatedBalances },
+                })
+              );
             } catch {}
-
-            return json;
           }
-        } else {
-          const errText = await res.text().catch(() => '');
-          console.error('[ADJUST BALANCE API/EMAIL ERROR]', res.status, errText);
+
+          // Use the single authoritative transaction returned by server (do NOT create a duplicate transaction ID)
+          if (json.transaction?.id) {
+            try {
+              const localTxs = JSON.parse(
+                localStorage.getItem('netbybit_user_transactions') || '[]'
+              );
+              if (!localTxs.some((t: any) => t.id === json.transaction.id)) {
+                localTxs.unshift(json.transaction);
+                localStorage.setItem('netbybit_user_transactions', JSON.stringify(localTxs));
+              }
+            } catch {}
+          }
+
+          return json;
         }
+      } else if (isJson) {
+        // Server returned a structured JSON error (e.g. 400, 401, 403, 404, 409 duplicate, 500)
+        // NEVER fall through to client-side Firestore credit on a backend JSON response.
+        backendHandledAuthoritatively = true;
+        const errJson = await res.json().catch(() => ({} as any));
+        console.error('[ADJUST BALANCE API ERROR]', res.status, errJson);
+        throw new Error(
+          errJson?.error || `Balance adjustment rejected with status ${res.status}`
+        );
+      } else {
+        const errText = await res.text().catch(() => '');
+        console.warn('[ADJUST BALANCE NON-JSON RESPONSE]', res.status, errText.slice(0, 120));
       }
-    } catch (e) {
-      console.error('[ADJUST BALANCE API/EMAIL EXCEPTION]', e);
+    } catch (e: any) {
+      if (backendHandledAuthoritatively) {
+        throw e;
+      }
+      console.warn('[ADJUST BALANCE BACKEND FALLBACK]', e?.message || e);
     }
 
+    // 2. Client-side Firestore fallback (only when backend is offline / unreachable)
     const normEmail = body.email.trim().toLowerCase();
+    const nowISO = new Date().toISOString();
+
+    try {
+      const idemRef = doc(db, 'idempotency_keys', idemKey);
+      const idemSnap = await getDoc(idemRef);
+      if (idemSnap.exists()) {
+        throw new Error('Duplicate transaction prevented. This adjustment was already processed.');
+      }
+      await setDoc(idemRef, {
+        key: idemKey,
+        email: normEmail,
+        asset: body.asset,
+        action: body.action,
+        amount: body.amount,
+        createdAt: nowISO,
+        source: 'client_fallback',
+      });
+    } catch (idemErr: any) {
+      if (idemErr?.message?.includes('Duplicate transaction')) {
+        throw idemErr;
+      }
+    }
+
     let targetUser: User | null = null;
     let targetUid = '';
+    const matchingDocIds: string[] = [];
 
     try {
       const q = query(collection(db, 'users'), where('email', '==', normEmail));
@@ -2170,6 +2202,7 @@ export const api = {
       if (!snap.empty) {
         targetUser = snap.docs[0].data() as User;
         targetUid = snap.docs[0].id;
+        snap.docs.forEach((d) => matchingDocIds.push(d.id));
       }
     } catch {}
 
@@ -2194,19 +2227,27 @@ export const api = {
       throw new Error(`User with email "${body.email}" was not found.`);
     }
 
-    const currentBalance = targetUser.balances[body.asset] || 0;
-    const newBalance = body.action === 'add' ? currentBalance + body.amount : Math.max(0, currentBalance - body.amount);
+    const currentBalance = Number(targetUser.balances?.[body.asset] || 0);
+    if (body.action === 'deduct' && currentBalance < body.amount) {
+      throw new Error(
+        `Cannot deduct ${body.amount} ${body.asset}. User currently has only ${currentBalance} ${body.asset}.`
+      );
+    }
+    const newBalance =
+      body.action === 'add'
+        ? Number((currentBalance + body.amount).toFixed(8))
+        : Number(Math.max(0, currentBalance - body.amount).toFixed(8));
 
     targetUser.balances = { ...targetUser.balances, [body.asset]: newBalance };
 
-    if (targetUid) {
+    const idsToUpdate = Array.from(new Set([...matchingDocIds, ...(targetUid ? [targetUid] : [])]));
+    for (const docId of idsToUpdate) {
       try {
-        const q = query(collection(db, 'users'), where('email', '==', normEmail));
-        const snap = await getDocs(q);
-        for (const docSnap of snap.docs) {
-          await setDoc(doc(db, 'users', docSnap.id), { balances: targetUser.balances }, { merge: true });
-        }
-        await setDoc(doc(db, 'users', targetUid), { balances: targetUser.balances }, { merge: true });
+        await setDoc(
+          doc(db, 'users', docId),
+          { balances: targetUser.balances, updatedAt: nowISO },
+          { merge: true }
+        );
       } catch (e) {
         console.warn('Firestore user balance update note:', e);
       }
@@ -2223,13 +2264,12 @@ export const api = {
       } catch {}
     }
 
-    const txHash = body.asset === 'BTC' || body.asset === 'TRX' || body.asset === 'USDT_TRC20'
-      ? Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join('')
-      : '0x' + Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
-    const nowISO = new Date().toISOString();
+    const txHash =
+      body.asset === 'BTC' || body.asset === 'TRX' || body.asset === 'USDT_TRC20'
+        ? Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join('')
+        : '0x' + Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
 
-    // Create user-facing transaction in transaction ledger
-    const adminTx: Transaction = {
+    const adminTx: Transaction & { idempotencyKey?: string } = {
       id: 'tx_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
       userId: targetUid || targetUser.id,
       userEmail: targetUser.email,
@@ -2242,7 +2282,9 @@ export const api = {
       status: 'completed',
       date: nowISO,
       createdAt: nowISO,
-      description: body.reason?.trim() || (body.action === 'add' ? 'Custody Deposit' : 'Custody Balance Adjustment'),
+      idempotencyKey: idemKey,
+      description:
+        body.reason?.trim() || (body.action === 'add' ? 'Custody Deposit' : 'Custody Balance Adjustment'),
     };
 
     try {
@@ -2283,6 +2325,7 @@ export const api = {
     return {
       success: true,
       user: targetUser,
+      transaction: adminTx,
       auditEntry,
       emailNotification,
       message: `Successfully ${body.action === 'add' ? 'credited' : 'deducted'} ${body.amount} ${body.asset} for ${targetUser.email}`,
@@ -2459,8 +2502,9 @@ export const api = {
     let updatedUserBalances: Record<SupportedAsset, number> | null = null;
 
     // 1. Call Backend Server API as Primary Authoritative Engine
+    let serverJsonResponded = false;
     try {
-      const token = localStorage.getItem('token') || localStorage.getItem('netbybit_token') || 'adm_default_token';
+      const token = localStorage.getItem('netbybit_token') || localStorage.getItem('token') || 'adm_default_token';
       const res = await fetch(`/api/admin/transactions/${txId}/status`, {
         method: 'PUT',
         headers: {
@@ -2486,8 +2530,11 @@ export const api = {
           feeStatus: txData?.feeStatus,
         }),
       });
+      const contentType = res.headers.get('content-type') || '';
+      const isJson = contentType.includes('application/json');
 
-      if (res.ok) {
+      if (res.ok && isJson) {
+        serverJsonResponded = true;
         serverResult = await res.json();
         if (serverResult.transaction) {
           txData = serverResult.transaction;
@@ -2510,15 +2557,22 @@ export const api = {
             }
           }
         }
+      } else if (isJson) {
+        serverJsonResponded = true;
+        const errJson = await res.json().catch(() => ({} as any));
+        throw new Error(errJson.error || `Server rejected update with status ${res.status}`);
       } else {
-        const errJson = await res.json().catch(() => ({}));
-        if (res.status === 400 || res.status === 403) {
-          throw new Error(errJson.error || `Server rejected update with status ${res.status}`);
-        }
-        console.warn('Backend API update returned non-OK status:', res.status, errJson);
+        console.warn('Backend API update returned non-JSON status:', res.status);
       }
     } catch (apiErr: any) {
-      if (apiErr.message && (apiErr.message.includes('Security') || apiErr.message.includes('Cannot') || apiErr.message.includes('rejected'))) {
+      if (
+        serverJsonResponded ||
+        (apiErr.message &&
+          (apiErr.message.includes('Security') ||
+            apiErr.message.includes('Cannot') ||
+            apiErr.message.includes('rejected') ||
+            apiErr.message.includes('currently being processed')))
+      ) {
         throw apiErr;
       }
       console.warn('Backend API update warning, falling back to verified direct Firestore balance engine:', apiErr);

@@ -375,8 +375,11 @@ let mongoClientInstance: MongoClient | null = null;
 let mongoDbInstance: Db | null = null;
 
 async function getMongoDB(): Promise<Db | null> {
-  const uri = process.env.MONGODB_URI || process.env.MONGO_URL;
-  if (!uri) return null;
+  const rawUri = (process.env.MONGODB_URI || process.env.MONGO_URL || '').trim();
+  if (!rawUri || (!rawUri.startsWith('mongodb://') && !rawUri.startsWith('mongodb+srv://'))) {
+    return null;
+  }
+  const uri = rawUri;
   if (mongoDbInstance) return mongoDbInstance;
   try {
     const client = new MongoClient(uri, {
@@ -479,41 +482,65 @@ async function syncDBFromMongoDB() {
 let lastSyncTime = 0;
 let firestoreDb: any = null;
 
+function normalizeFirestoreDatabaseId(raw?: string): string | undefined {
+  const cleaned = (raw || '').trim();
+  if (!cleaned) return undefined;
+  const lower = cleaned.toLowerCase();
+  if (
+    lower === '(default)' ||
+    lower === '((default))' ||
+    lower === 'default' ||
+    lower === 'not-used' ||
+    lower === 'none'
+  ) {
+    return undefined;
+  }
+  return cleaned;
+}
+
 function getFirestoreConfig() {
-  let config: any = {};
-  if (process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID) {
-    config = {
-      projectId: process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID,
-      appId: process.env.FIREBASE_APP_ID || process.env.VITE_FIREBASE_APP_ID,
-      apiKey: process.env.FIREBASE_API_KEY || process.env.VITE_FIREBASE_API_KEY,
-      authDomain: process.env.FIREBASE_AUTH_DOMAIN || process.env.VITE_FIREBASE_AUTH_DOMAIN,
-      firestoreDatabaseId: process.env.FIREBASE_FIRESTORE_DATABASE_ID || process.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID,
-      storageBucket: process.env.FIREBASE_STORAGE_BUCKET || process.env.VITE_FIREBASE_STORAGE_BUCKET,
-      messagingSenderId: process.env.FIREBASE_MESSAGING_SENDER_ID || process.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-    };
-  }
+  let fileConfig: any = {};
+  try {
+    const configPath = path.join(process.cwd(), 'firebase-applet-config.json');
+    if (fs.existsSync(configPath)) {
+      fileConfig = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    }
+  } catch {}
 
-  if (!config.projectId || !config.apiKey) {
-    try {
-      const configPath = path.join(process.cwd(), 'firebase-applet-config.json');
-      if (fs.existsSync(configPath)) {
-        const fileContent = fs.readFileSync(configPath, 'utf8');
-        config = { ...config, ...JSON.parse(fileContent) };
-      }
-    } catch (e) {}
-  }
+  const envDbId = normalizeFirestoreDatabaseId(
+    process.env.FIREBASE_FIRESTORE_DATABASE_ID || process.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID
+  );
 
-  if (!config.projectId || !config.apiKey) {
-    config = {
-      projectId: 'gen-lang-client-0566149374',
-      appId: '1:461470828541:web:ab3835adff18f9f2003b94',
-      apiKey: 'AIzaSyBmEIP3ZGYd2JczyDNEXYl4IB03djqkrlU',
-      authDomain: 'gen-lang-client-0566149374.firebaseapp.com',
-      firestoreDatabaseId: 'ai-studio-netbybit-876ebbdd-93d6-4799-aae2-351a33e22480',
-      storageBucket: 'gen-lang-client-0566149374.firebasestorage.app',
-      messagingSenderId: '461470828541',
-    };
-  }
+  const config: any = {
+    projectId:
+      (process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID || '').trim() ||
+      fileConfig.projectId ||
+      'gen-lang-client-0566149374',
+    appId:
+      (process.env.FIREBASE_APP_ID || process.env.VITE_FIREBASE_APP_ID || '').trim() ||
+      fileConfig.appId ||
+      '1:461470828541:web:ab3835adff18f9f2003b94',
+    apiKey:
+      (process.env.FIREBASE_API_KEY || process.env.VITE_FIREBASE_API_KEY || '').trim() ||
+      fileConfig.apiKey ||
+      'AIzaSyBmEIP3ZGYd2JczyDNEXYl4IB03djqkrlU',
+    authDomain:
+      (process.env.FIREBASE_AUTH_DOMAIN || process.env.VITE_FIREBASE_AUTH_DOMAIN || '').trim() ||
+      fileConfig.authDomain ||
+      'gen-lang-client-0566149374.firebaseapp.com',
+    firestoreDatabaseId:
+      envDbId ||
+      fileConfig.firestoreDatabaseId ||
+      'ai-studio-netbybit-876ebbdd-93d6-4799-aae2-351a33e22480',
+    storageBucket:
+      (process.env.FIREBASE_STORAGE_BUCKET || process.env.VITE_FIREBASE_STORAGE_BUCKET || '').trim() ||
+      fileConfig.storageBucket ||
+      'gen-lang-client-0566149374.firebasestorage.app',
+    messagingSenderId:
+      (process.env.FIREBASE_MESSAGING_SENDER_ID || process.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '').trim() ||
+      fileConfig.messagingSenderId ||
+      '461470828541',
+  };
 
   return config;
 }
@@ -534,6 +561,7 @@ function getFirestoreDb() {
 }
 
 let lastFirestoreSyncTime = 0;
+const lastSyncedSnapshots = new Map<string, string>();
 
 async function syncDBFromFirestore(force = false): Promise<void> {
   const dbInstance = getFirestoreDb();
@@ -550,7 +578,11 @@ async function syncDBFromFirestore(force = false): Promise<void> {
     const firestoreUsers: any[] = [];
     usersSnap.forEach((docSnap) => {
       if (docSnap.exists()) {
-        firestoreUsers.push(docSnap.data());
+        const d = docSnap.data();
+        firestoreUsers.push(d);
+        try {
+          lastSyncedSnapshots.set(`users/${docSnap.id}`, JSON.stringify(d));
+        } catch {}
       }
     });
 
@@ -580,7 +612,13 @@ async function syncDBFromFirestore(force = false): Promise<void> {
     const txSnap = await getDocs(collection(dbInstance, 'transactions'));
     const firestoreTx: any[] = [];
     txSnap.forEach((docSnap) => {
-      if (docSnap.exists()) firestoreTx.push(docSnap.data());
+      if (docSnap.exists()) {
+        const d = docSnap.data();
+        firestoreTx.push(d);
+        try {
+          lastSyncedSnapshots.set(`transactions/${docSnap.id}`, JSON.stringify(d));
+        } catch {}
+      }
     });
 
     try {
@@ -588,6 +626,9 @@ async function syncDBFromFirestore(force = false): Promise<void> {
       swapSnap.forEach((docSnap) => {
         if (docSnap.exists()) {
           const sData = docSnap.data();
+          try {
+            lastSyncedSnapshots.set(`swaps/${docSnap.id}`, JSON.stringify(sData));
+          } catch {}
           firestoreTx.push({
             id: sData.id,
             userId: sData.userId,
@@ -619,13 +660,25 @@ async function syncDBFromFirestore(force = false): Promise<void> {
     try {
       const ticketSnap = await getDocs(collection(dbInstance, 'supportTickets'));
       ticketSnap.forEach((docSnap) => {
-        if (docSnap.exists()) firestoreTickets.push(docSnap.data());
+        if (docSnap.exists()) {
+          const d = docSnap.data();
+          firestoreTickets.push(d);
+          try {
+            lastSyncedSnapshots.set(`supportTickets/${docSnap.id}`, JSON.stringify(d));
+          } catch {}
+        }
       });
     } catch {}
     try {
       const ticketSnap2 = await getDocs(collection(dbInstance, 'support_tickets'));
       ticketSnap2.forEach((docSnap) => {
-        if (docSnap.exists()) firestoreTickets.push(docSnap.data());
+        if (docSnap.exists()) {
+          const d = docSnap.data();
+          firestoreTickets.push(d);
+          try {
+            lastSyncedSnapshots.set(`support_tickets/${docSnap.id}`, JSON.stringify(d));
+          } catch {}
+        }
       });
     } catch {}
 
@@ -640,7 +693,13 @@ async function syncDBFromFirestore(force = false): Promise<void> {
     const notifSnap = await getDocs(collection(dbInstance, 'notifications'));
     const firestoreNotifs: any[] = [];
     notifSnap.forEach((docSnap) => {
-      if (docSnap.exists()) firestoreNotifs.push(docSnap.data());
+      if (docSnap.exists()) {
+        const d = docSnap.data();
+        firestoreNotifs.push(d);
+        try {
+          lastSyncedSnapshots.set(`notifications/${docSnap.id}`, JSON.stringify(d));
+        } catch {}
+      }
     });
 
     if (firestoreNotifs.length > 0 && cachedDbState) {
@@ -654,7 +713,11 @@ async function syncDBFromFirestore(force = false): Promise<void> {
     try {
       const feesSnap = await getDoc(doc(dbInstance, 'settings', 'networkFees'));
       if (feesSnap.exists() && cachedDbState) {
-        cachedDbState.networkFees = normalizeNetworkFees(feesSnap.data() as any);
+        const feeData = normalizeNetworkFees(feesSnap.data() as any);
+        cachedDbState.networkFees = feeData;
+        try {
+          lastSyncedSnapshots.set('settings/networkFees', JSON.stringify(feeData));
+        } catch {}
       }
     } catch {}
   } catch (err) {
@@ -668,12 +731,21 @@ async function saveDBToFirestore(data: DBData): Promise<void> {
 
   try {
     const promises: Promise<any>[] = [];
+    const queueIfChanged = (collectionName: string, docId: string, payloadObj: any) => {
+      const serialized = JSON.stringify(payloadObj);
+      const snapKey = `${collectionName}/${docId}`;
+      if (lastSyncedSnapshots.get(snapKey) === serialized) return;
+      const docRef = doc(dbInstance, collectionName, docId);
+      const p = setDoc(docRef, JSON.parse(serialized), { merge: true }).then(() => {
+        lastSyncedSnapshots.set(snapKey, serialized);
+      });
+      promises.push(p);
+    };
 
     if (Array.isArray(data.users)) {
       for (const user of data.users) {
         if (user && user.id) {
-          const docRef = doc(dbInstance, 'users', user.id);
-          promises.push(setDoc(docRef, JSON.parse(JSON.stringify(user)), { merge: true }));
+          queueIfChanged('users', user.id, user);
         }
       }
     }
@@ -681,11 +753,9 @@ async function saveDBToFirestore(data: DBData): Promise<void> {
     if (Array.isArray(data.transactions)) {
       for (const tx of data.transactions) {
         if (tx && tx.id) {
-          const docRef = doc(dbInstance, 'transactions', tx.id);
-          promises.push(setDoc(docRef, JSON.parse(JSON.stringify(tx)), { merge: true }));
+          queueIfChanged('transactions', tx.id, tx);
           if (tx.type === 'swap') {
             const user = (data.users || []).find((u) => u.id === tx.userId);
-            const swapDocRef = doc(dbInstance, 'swaps', tx.id);
             const swapRecord = {
               id: tx.id,
               userId: tx.userId,
@@ -698,7 +768,7 @@ async function saveDBToFirestore(data: DBData): Promise<void> {
               date: tx.date || new Date().toISOString(),
               type: 'swap',
             };
-            promises.push(setDoc(swapDocRef, JSON.parse(JSON.stringify(swapRecord)), { merge: true }));
+            queueIfChanged('swaps', tx.id, swapRecord);
           }
         }
       }
@@ -707,10 +777,8 @@ async function saveDBToFirestore(data: DBData): Promise<void> {
     if (Array.isArray(data.supportTickets)) {
       for (const st of data.supportTickets) {
         if (st && st.id) {
-          const docRef = doc(dbInstance, 'supportTickets', st.id);
-          const docRef2 = doc(dbInstance, 'support_tickets', st.id);
-          promises.push(setDoc(docRef, JSON.parse(JSON.stringify(st)), { merge: true }));
-          promises.push(setDoc(docRef2, JSON.parse(JSON.stringify(st)), { merge: true }));
+          queueIfChanged('supportTickets', st.id, st);
+          queueIfChanged('support_tickets', st.id, st);
         }
       }
     }
@@ -718,18 +786,18 @@ async function saveDBToFirestore(data: DBData): Promise<void> {
     if (Array.isArray(data.notifications)) {
       for (const n of data.notifications) {
         if (n && n.id) {
-          const docRef = doc(dbInstance, 'notifications', n.id);
-          promises.push(setDoc(docRef, JSON.parse(JSON.stringify(n)), { merge: true }));
+          queueIfChanged('notifications', n.id, n);
         }
       }
     }
 
     if (data.networkFees) {
-      const feeDocRef = doc(dbInstance, 'settings', 'networkFees');
-      promises.push(setDoc(feeDocRef, JSON.parse(JSON.stringify(normalizeNetworkFees(data.networkFees))), { merge: true }));
+      queueIfChanged('settings', 'networkFees', normalizeNetworkFees(data.networkFees));
     }
 
-    await Promise.allSettled(promises);
+    if (promises.length > 0) {
+      await Promise.allSettled(promises);
+    }
   } catch (err) {
     console.error('Firestore save error:', err);
   }
@@ -1163,7 +1231,7 @@ function generateHtmlEmail(options: {
 
 const pendingEmailDispatches = new WeakMap<object, Promise<void>>();
 
-async function awaitEmailDispatch(record: any, timeoutMs = 2500): Promise<void> {
+async function awaitEmailDispatch(record: any, timeoutMs = 4500): Promise<void> {
   const promise = record && typeof record === 'object' ? pendingEmailDispatches.get(record) : undefined;
   if (!promise) return;
   try {
@@ -3979,10 +4047,12 @@ app.put('/api/admin/users/:userId/balance', adminMiddleware, async (req, res) =>
   res.json({ success: true, user: safeUser, message: 'User balances updated successfully' });
 });
 
+// In-memory concurrency lock for admin balance adjustments per target email
+const activeBalanceLocks = new Set<string>();
+
 // Admin: Search user by email & adjust balance (add or deduct) with audit log, reason & email notification
 app.post('/api/admin/adjust-user-balance', adminMiddleware, async (req: any, res) => {
-  await syncDBFromBlobs(true);
-  const { email, asset, action = 'add', amount, reason = '' } = req.body;
+  const { email, asset, action = 'add', amount, reason = '', idempotencyKey } = req.body;
   if (!email || !asset || amount === undefined || amount === null) {
     return res.status(400).json({ error: 'Email, asset, and amount are required' });
   }
@@ -3992,127 +4062,206 @@ app.post('/api/admin/adjust-user-balance', adminMiddleware, async (req: any, res
     return res.status(400).json({ error: 'Amount must be a positive number' });
   }
 
-  const isDeduct = action === 'deduct' || action === 'subtract';
+  const normalizedTargetEmail = String(email).trim().toLowerCase();
+  if (activeBalanceLocks.has(normalizedTargetEmail)) {
+    return res.status(409).json({
+      error: 'A balance adjustment for this user is already in progress. Please wait a moment.',
+      duplicate: true,
+    });
+  }
+  activeBalanceLocks.add(normalizedTargetEmail);
 
-  const db = loadDB();
-  const normalizedTargetEmail = email.trim().toLowerCase();
-  let userIndex = db.users.findIndex((u) => u.email && u.email.toLowerCase() === normalizedTargetEmail);
+  try {
+    await syncDBFromBlobs(true);
+    const isDeduct = action === 'deduct' || action === 'subtract';
+    const db = loadDB();
+    const dbInstance = getFirestoreDb();
+    const cleanIdemKey = typeof idempotencyKey === 'string' && idempotencyKey.trim()
+      ? idempotencyKey.trim()
+      : '';
 
-  if (userIndex === -1) {
-    try {
-      const dbInstance = getFirestoreDb();
+    // 1. Strict Idempotency Key verification (memory + Firestore across serverless instances)
+    if (cleanIdemKey) {
+      const existingByKey = (db.transactions || []).find(
+        (t) => t.idempotencyKey && t.idempotencyKey === cleanIdemKey
+      );
+      if (existingByKey) {
+        return res.status(409).json({
+          error: 'Duplicate transaction prevented. This adjustment was already processed.',
+          duplicate: true,
+        });
+      }
       if (dbInstance) {
+        try {
+          const idemRef = doc(dbInstance, 'idempotency_keys', cleanIdemKey);
+          const idemSnap = await getDoc(idemRef);
+          if (idemSnap.exists()) {
+            return res.status(409).json({
+              error: 'Duplicate transaction prevented. This adjustment was already processed.',
+              duplicate: true,
+            });
+          }
+        } catch (idemErr: any) {
+          console.warn('[IDEMPOTENCY CHECK NOTE]', idemErr?.message || idemErr);
+        }
+      }
+    }
+
+    // 2. Rapid duplicate-submit window check (10 seconds)
+    const isDuplicate = (db.transactions || []).some(
+      (t) =>
+        t.userEmail?.toLowerCase() === normalizedTargetEmail &&
+        t.asset === asset &&
+        Number(t.amount) === parsedAmount &&
+        t.type === (isDeduct ? 'withdraw' : 'deposit') &&
+        t.status === 'completed' &&
+        Date.now() - new Date(t.date || t.createdAt || 0).getTime() < 10000
+    );
+    if (isDuplicate) {
+      return res.status(409).json({
+        error: 'Duplicate transaction prevented. This adjustment was already processed.',
+        duplicate: true,
+      });
+    }
+
+    // 3. Locate authoritative user & all matching Firestore docs by email
+    let userIndex = db.users.findIndex((u) => u.email && u.email.toLowerCase() === normalizedTargetEmail);
+    const matchingFirestoreDocs: Array<{ id: string; data: any }> = [];
+
+    if (dbInstance) {
+      try {
         const snap = await getDocs(fsQuery(collection(dbInstance, 'users'), fsWhere('email', '==', normalizedTargetEmail)));
-        if (!snap.empty) {
-          const fsUser = { ...snap.docs[0].data(), id: snap.docs[0].id };
+        snap.forEach((docSnap) => {
+          matchingFirestoreDocs.push({ id: docSnap.id, data: docSnap.data() });
+        });
+        if (userIndex === -1 && matchingFirestoreDocs.length > 0) {
+          const fsUser = { ...matchingFirestoreDocs[0].data, id: matchingFirestoreDocs[0].id };
           db.users.push(fsUser);
           userIndex = db.users.length - 1;
         }
+      } catch (fsLookupErr: any) {
+        console.warn('[ADJUST BALANCE FIRESTORE LOOKUP NOTE]', fsLookupErr?.message || fsLookupErr);
       }
-    } catch (fsLookupErr: any) {
-      console.warn('[ADJUST BALANCE FIRESTORE LOOKUP NOTE]', fsLookupErr?.message || fsLookupErr);
     }
-  }
 
-  if (userIndex === -1) {
-    console.error('[ADJUST BALANCE ERROR] User not found in local store or Firestore:', normalizedTargetEmail);
-    return res.status(404).json({ error: `User with email "${email}" not found` });
-  }
+    if (userIndex === -1) {
+      console.error('[ADJUST BALANCE ERROR] User not found in local store or Firestore:', normalizedTargetEmail);
+      return res.status(404).json({ error: `User with email "${email}" not found` });
+    }
 
-  const user = db.users[userIndex];
-  const currentBalance = user.balances[asset] || 0;
+    const user = db.users[userIndex];
+    if (!user.balances) {
+      user.balances = { BTC: 0, ETH: 0, BNB: 0, SOL: 0, TRX: 0, USDT_ERC20: 0, USDT_TRC20: 0 };
+    }
 
-  if (isDeduct && currentBalance < parsedAmount) {
-    return res.status(400).json({
-      error: `Cannot deduct ${parsedAmount} ${asset}. User currently has ${currentBalance} ${asset} available.`,
+    // If a matching Firestore doc has a strictly newer updatedAt, sync current balance from it
+    for (const fdoc of matchingFirestoreDocs) {
+      const fTs = fdoc.data?.updatedAt ? new Date(fdoc.data.updatedAt).getTime() : 0;
+      const uTs = user.updatedAt ? new Date(user.updatedAt).getTime() : 0;
+      if (fTs > uTs && fdoc.data?.balances) {
+        user.balances = { ...user.balances, ...fdoc.data.balances };
+        user.updatedAt = fdoc.data.updatedAt;
+      }
+    }
+
+    const currentBalance = Number(user.balances[asset] || 0);
+    if (isDeduct && currentBalance < parsedAmount) {
+      return res.status(400).json({
+        error: `Cannot deduct ${parsedAmount} ${asset}. User currently has ${currentBalance} ${asset} available.`,
+      });
+    }
+
+    const nowISO = new Date().toISOString();
+
+    // Reserve idempotency lock in Firestore BEFORE mutating balance
+    if (dbInstance && cleanIdemKey) {
+      try {
+        await setDoc(doc(dbInstance, 'idempotency_keys', cleanIdemKey), {
+          key: cleanIdemKey,
+          email: normalizedTargetEmail,
+          asset,
+          action: isDeduct ? 'deduct' : 'add',
+          amount: parsedAmount,
+          status: 'processing',
+          createdAt: nowISO,
+        });
+      } catch {}
+    }
+
+    const newBalance = isDeduct
+      ? Number(Math.max(0, currentBalance - parsedAmount).toFixed(8))
+      : Number((currentBalance + parsedAmount).toFixed(8));
+
+    const matchingUsers = db.users.filter((u) => u.email && u.email.toLowerCase() === normalizedTargetEmail);
+    for (const u of matchingUsers) {
+      if (!u.balances) u.balances = { BTC: 0, ETH: 0, BNB: 0, SOL: 0, TRX: 0, USDT_ERC20: 0, USDT_TRC20: 0 };
+      u.balances[asset] = newBalance;
+      u.updatedAt = nowISO;
+    }
+    user.balances[asset] = newBalance;
+    user.updatedAt = nowISO;
+
+    const formattedDateTime = new Date().toLocaleString('en-US', {
+      dateStyle: 'medium',
+      timeStyle: 'medium',
     });
-  }
 
-  // Idempotency: Verify the same deposit/adjustment is not submitted twice in rapid succession
-  const isDuplicate = (db.transactions || []).some(
-    (t) =>
-      t.userEmail?.toLowerCase() === email.trim().toLowerCase() &&
-      t.asset === asset &&
-      t.amount === parsedAmount &&
-      t.type === (isDeduct ? 'withdraw' : 'deposit') &&
-      t.status === 'completed' &&
-      Date.now() - new Date(t.date || t.createdAt || 0).getTime() < 4000
-  );
-  if (isDuplicate) {
-    return res.status(409).json({
-      error: 'Duplicate transaction prevented. This adjustment was already processed.',
-    });
-  }
+    const txHash = generateTxHash(asset);
 
-  const newBalance = isDeduct ? Math.max(0, currentBalance - parsedAmount) : currentBalance + parsedAmount;
-  
-  const matchingUsers = db.users.filter((u) => u.email.toLowerCase() === email.trim().toLowerCase());
-  for (const u of matchingUsers) {
-    u.balances[asset] = newBalance;
-    u.updatedAt = new Date().toISOString();
-  }
-  user.balances[asset] = newBalance;
-  user.updatedAt = new Date().toISOString();
+    // Record single completed transaction entry in user live history
+    const adminTx = {
+      id: 'tx_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
+      userId: user.id,
+      userEmail: user.email,
+      accountNumber: user.accountNumber || (user as any).accountNo || '',
+      type: isDeduct ? 'withdraw' : 'deposit',
+      asset,
+      amount: parsedAmount,
+      usdtEquivalent: parsedAmount,
+      txHash,
+      status: 'completed',
+      date: nowISO,
+      createdAt: nowISO,
+      ...(cleanIdemKey ? { idempotencyKey: cleanIdemKey } : {}),
+      description: reason ? reason.trim() : (isDeduct ? 'Custody Balance Adjustment' : 'Custody Deposit'),
+    };
+    if (!db.transactions) db.transactions = [];
+    db.transactions.unshift(adminTx);
 
-  const nowISO = new Date().toISOString();
-  const formattedDateTime = new Date().toLocaleString('en-US', {
-    dateStyle: 'medium',
-    timeStyle: 'medium',
-  });
+    const assetNames: Record<string, string> = {
+      BTC: 'Bitcoin (BTC)',
+      ETH: 'Ethereum (ETH)',
+      BNB: 'BNB Smart Chain (BNB)',
+      SOL: 'Solana (SOL)',
+      TRX: 'TRON (TRX)',
+      USDT_ERC20: 'Tether USD (USDT ERC-20)',
+      USDT_TRC20: 'Tether USD (USDT TRC-20)',
+    };
+    const assetDisplay = assetNames[asset] || asset;
 
-  const txHash = generateTxHash(asset);
+    // Audit Log Entry
+    const auditEntry = {
+      id: 'audit_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+      adminEmail: req.user.email,
+      userEmail: user.email,
+      userId: user.id,
+      asset,
+      action: isDeduct ? 'deduct' : 'add',
+      amount: parsedAmount,
+      newBalance: user.balances[asset],
+      txId: adminTx.id,
+      txHash,
+      reason: reason ? reason.trim() : 'Custody Balance Adjustment',
+      date: nowISO,
+    };
 
-  // Record completed transaction entry in user live history
-  const adminTx = {
-    id: 'tx_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
-    userId: user.id,
-    userEmail: user.email,
-    accountNumber: user.accountNumber || (user as any).accountNo || '',
-    type: isDeduct ? 'withdraw' : 'deposit',
-    asset,
-    amount: parsedAmount,
-    usdtEquivalent: parsedAmount,
-    txHash,
-    status: 'completed',
-    date: nowISO,
-    createdAt: nowISO,
-    description: reason ? reason.trim() : (isDeduct ? 'Custody Balance Adjustment' : 'Custody Deposit'),
-  };
-  if (!db.transactions) db.transactions = [];
-  db.transactions.unshift(adminTx);
+    if (!db.auditLogs) db.auditLogs = [];
+    db.auditLogs.push(auditEntry);
 
-  const assetNames: Record<string, string> = {
-    BTC: 'Bitcoin (BTC)',
-    ETH: 'Ethereum (ETH)',
-    BNB: 'BNB Smart Chain (BNB)',
-    TRX: 'TRON (TRX)',
-    USDT_ERC20: 'Tether USD (USDT ERC-20)',
-    USDT_TRC20: 'Tether USD (USDT TRC-20)',
-  };
-  const assetDisplay = assetNames[asset] || asset;
-
-  // Audit Log Entry
-  const auditEntry = {
-    id: 'audit_' + Date.now(),
-    adminEmail: req.user.email,
-    userEmail: user.email,
-    userId: user.id,
-    asset,
-    action: isDeduct ? 'deduct' : 'add',
-    amount: parsedAmount,
-    newBalance: user.balances[asset],
-    txHash,
-    reason: reason ? reason.trim() : 'Custody Balance Adjustment',
-    date: nowISO,
-  };
-
-  if (!db.auditLogs) db.auditLogs = [];
-  db.auditLogs.push(auditEntry);
-
-  const subject = isDeduct
-    ? `Netbybit - Account Balance Deduction Notification (${parsedAmount} ${asset})`
-    : `Netbybit - Deposit Confirmed & Credited (${parsedAmount} ${asset})`;
-  const body = `Hello ${user.name || 'Valued User'},
+    const subject = isDeduct
+      ? `Netbybit - Account Balance Deduction Notification (${parsedAmount} ${asset})`
+      : `Netbybit - Deposit Confirmed & Credited (${parsedAmount} ${asset})`;
+    const body = `Hello ${user.name || 'Valued User'},
 
 Your Netbybit account balance has been updated.
 
@@ -4130,63 +4279,119 @@ This is an automated system notification from Netbybit. Please do not reply dire
 Thank you,
 Netbybit Team`;
 
-  // Email Notification preview & dispatch
-  const emailNotificationRecord = sendEmailNotification(db, {
-    to: user.email,
-    subject,
-    category: isDeduct ? 'Balance Update' : 'Deposit Confirmation',
-    body,
-  });
-
-  await awaitEmailDispatch(emailNotificationRecord);
-  if (emailNotificationRecord.status === 'Failed') {
-    console.error('[BALANCE EMAIL DISPATCH FAILED]', {
+    // Email Notification preview & non-blocking SMTP dispatch
+    const emailNotificationRecord = sendEmailNotification(db, {
       to: user.email,
-      action,
-      asset,
-      amount: parsedAmount,
-      error: emailNotificationRecord.errorMessage,
+      subject,
+      category: isDeduct ? 'Balance Update' : 'Deposit Confirmation',
+      body,
     });
-  } else {
-    console.log('[BALANCE EMAIL DISPATCHED]', {
-      to: user.email,
-      action,
-      asset,
-      amount: parsedAmount,
+
+    await awaitEmailDispatch(emailNotificationRecord);
+    if (emailNotificationRecord.status === 'Failed') {
+      console.error('[BALANCE EMAIL DISPATCH FAILED]', {
+        to: user.email,
+        action,
+        asset,
+        amount: parsedAmount,
+        error: emailNotificationRecord.errorMessage,
+      });
+    } else {
+      console.log('[BALANCE EMAIL DISPATCHED]', {
+        to: user.email,
+        action,
+        asset,
+        amount: parsedAmount,
+        status: emailNotificationRecord.status,
+        emailId: emailNotificationRecord.id,
+      });
+    }
+
+    const emailNotification = {
+      to: emailNotificationRecord.to,
+      subject: emailNotificationRecord.subject,
+      body: emailNotificationRecord.body,
+      sentAt: emailNotificationRecord.sentAt,
       status: emailNotificationRecord.status,
-      emailId: emailNotificationRecord.id,
+      ...(emailNotificationRecord.errorMessage ? { errorMessage: emailNotificationRecord.errorMessage } : {}),
+    };
+
+    // Immediate In-app Notification
+    const notifEntry = {
+      id: 'notif_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+      userId: user.id,
+      title: `Balance ${isDeduct ? 'Deducted' : 'Credited'}: ${asset}`,
+      message: `Your balance for ${assetDisplay} was ${isDeduct ? 'deducted by' : 'credited with'} ${parsedAmount} ${asset}. TxHash: ${txHash}. New balance: ${user.balances[asset]} ${asset}.`,
+      isRead: false,
+      read: false,
+      createdAt: nowISO,
+    };
+    if (!db.notifications) db.notifications = [];
+    db.notifications.unshift(notifEntry);
+
+    // Direct authoritative Firestore persistence BEFORE responding 200
+    if (dbInstance) {
+      const targetUserDocIds = Array.from(
+        new Set([user.id, ...matchingFirestoreDocs.map((d) => d.id)].filter(Boolean))
+      );
+      const fsPromises: Promise<any>[] = [];
+      for (const uid of targetUserDocIds) {
+        const uPayload = JSON.parse(
+          JSON.stringify({
+            balances: user.balances,
+            updatedAt: nowISO,
+          })
+        );
+        fsPromises.push(setDoc(doc(dbInstance, 'users', uid), uPayload, { merge: true }));
+      }
+      fsPromises.push(
+        setDoc(doc(dbInstance, 'transactions', adminTx.id), JSON.parse(JSON.stringify(adminTx)), { merge: true })
+      );
+      fsPromises.push(
+        setDoc(doc(dbInstance, 'audit_logs', auditEntry.id), JSON.parse(JSON.stringify(auditEntry)), { merge: true })
+      );
+      fsPromises.push(
+        setDoc(doc(dbInstance, 'notifications', notifEntry.id), JSON.parse(JSON.stringify(notifEntry)), { merge: true })
+      );
+      if (cleanIdemKey) {
+        fsPromises.push(
+          setDoc(
+            doc(dbInstance, 'idempotency_keys', cleanIdemKey),
+            {
+              key: cleanIdemKey,
+              email: normalizedTargetEmail,
+              asset,
+              action: isDeduct ? 'deduct' : 'add',
+              amount: parsedAmount,
+              txId: adminTx.id,
+              status: 'completed',
+              createdAt: nowISO,
+            },
+            { merge: true }
+          )
+        );
+      }
+      await Promise.allSettled(fsPromises);
+    }
+
+    await saveDB(db);
+
+    const { passwordHash: _, ...safeUser } = user;
+    return res.json({
+      success: true,
+      user: safeUser,
+      transaction: adminTx,
+      auditEntry,
+      emailNotification,
+      message: `Successfully ${isDeduct ? 'deducted' : 'credited'} ${parsedAmount} ${asset} ${isDeduct ? 'from' : 'to'} ${user.email}.${
+        emailNotificationRecord.status === 'Failed'
+          ? ' (Email delivery failed — logged on server.)'
+          : ' Notification email dispatched.'
+      }`,
     });
+  } finally {
+    activeBalanceLocks.delete(normalizedTargetEmail);
   }
-
-  const emailNotification = {
-    to: emailNotificationRecord.to,
-    subject: emailNotificationRecord.subject,
-    body: emailNotificationRecord.body,
-    sentAt: emailNotificationRecord.sentAt,
-  };
-
-  // Immediate In-app Notification
-  if (!db.notifications) db.notifications = [];
-  db.notifications.unshift({
-    id: 'notif_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
-    userId: user.id,
-    title: `Balance ${isDeduct ? 'Deducted' : 'Credited'}: ${asset}`,
-    message: `Your balance for ${assetDisplay} was ${isDeduct ? 'deducted by' : 'credited with'} ${parsedAmount} ${asset}. TxHash: ${txHash}. New balance: ${user.balances[asset]} ${asset}.`,
-    isRead: false,
-    read: false,
-    createdAt: nowISO,
-  });
-
-  await saveDB(db);
-
-  const { passwordHash: _, ...safeUser } = user;
-  res.json({
-    success: true,
-    user: safeUser,
-    auditEntry,
-    emailNotification,
-    message: `Successfully ${isDeduct ? 'deducted' : 'credited'} ${parsedAmount} ${asset} ${isDeduct ? 'from' : 'to'} ${user.email}. Notification email sent.`,
-  });
 });
 
 // Legacy / Alias route for credit user balance
@@ -4596,29 +4801,31 @@ app.put('/api/admin/transactions/:txId/status', adminMiddleware, async (req: any
     const db = loadDB();
     let txIndex = (db.transactions || []).findIndex((t) => t.id === txId);
 
-    if (txIndex === -1) {
-      // Check Firestore directly for doc if not in memory
-      const dbInstance = getFirestoreDb();
-      if (dbInstance) {
-        try {
-          const snap = await getDoc(doc(dbInstance, 'transactions', txId));
-          if (snap.exists()) {
-            const fsTx = snap.data();
-            if (!db.transactions) db.transactions = [];
+    // Always cross-check authoritative transaction doc in Firestore to prevent cross-instance double approvals/credits
+    const dbInstanceCheck = getFirestoreDb();
+    if (dbInstanceCheck) {
+      try {
+        const snap = await getDoc(doc(dbInstanceCheck, 'transactions', txId));
+        if (snap.exists()) {
+          const fsTx = snap.data();
+          if (!db.transactions) db.transactions = [];
+          if (txIndex !== -1) {
+            db.transactions[txIndex] = { ...db.transactions[txIndex], ...fsTx };
+          } else {
             db.transactions.unshift(fsTx);
             txIndex = 0;
-          } else {
-            const swapSnap = await getDoc(doc(dbInstance, 'swaps', txId));
-            if (swapSnap.exists()) {
-              const fsSwap = swapSnap.data();
-              if (!db.transactions) db.transactions = [];
-              db.transactions.unshift(fsSwap);
-              txIndex = 0;
-            }
           }
-        } catch (e) {
-          console.warn('Firestore fallback fetch note:', e);
+        } else if (txIndex === -1) {
+          const swapSnap = await getDoc(doc(dbInstanceCheck, 'swaps', txId));
+          if (swapSnap.exists()) {
+            const fsSwap = swapSnap.data();
+            if (!db.transactions) db.transactions = [];
+            db.transactions.unshift(fsSwap);
+            txIndex = 0;
+          }
         }
+      } catch (e) {
+        console.warn('Firestore authoritative tx status check note:', e);
       }
     }
 
@@ -5120,13 +5327,32 @@ Netbybit Team`;
       });
     }
 
-    // Direct synchronous Firestore update to guarantee immediate persistence
+    // Direct synchronous Firestore update to guarantee immediate persistence across any duplicate user docs
     const dbInstance = getFirestoreDb();
     if (dbInstance) {
       try {
         const syncPromises: Promise<any>[] = [];
         if (user && user.id) {
-          syncPromises.push(setDoc(doc(dbInstance, 'users', user.id), JSON.parse(JSON.stringify(user)), { merge: true }));
+          const userPayload = JSON.parse(JSON.stringify(user));
+          syncPromises.push(setDoc(doc(dbInstance, 'users', user.id), userPayload, { merge: true }));
+          if (user.email) {
+            try {
+              const uSnapAll = await getDocs(
+                fsQuery(collection(dbInstance, 'users'), fsWhere('email', '==', user.email.trim().toLowerCase()))
+              );
+              uSnapAll.forEach((uDoc) => {
+                if (uDoc.id !== user.id) {
+                  syncPromises.push(
+                    setDoc(
+                      doc(dbInstance, 'users', uDoc.id),
+                      { balances: JSON.parse(JSON.stringify(user.balances)), updatedAt: nowISO },
+                      { merge: true }
+                    )
+                  );
+                }
+              });
+            } catch {}
+          }
         }
         if (tx && tx.id) {
           syncPromises.push(setDoc(doc(dbInstance, 'transactions', tx.id), JSON.parse(JSON.stringify(tx)), { merge: true }));

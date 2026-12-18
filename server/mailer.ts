@@ -117,9 +117,9 @@ export function getSmtpTransporter(forceRefresh = false): {
           user: config.authUser,
           pass: config.authPass,
         },
-        connectionTimeout: 4000,
-        greetingTimeout: 4000,
-        socketTimeout: 6000,
+        connectionTimeout: 3500,
+        greetingTimeout: 3500,
+        socketTimeout: 5000,
       });
       cachedConfigKey = configKey;
     } catch (err: any) {

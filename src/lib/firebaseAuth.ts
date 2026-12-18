@@ -88,6 +88,7 @@ export async function loginWithFirebase(
     const adminUser: User = { ...DEFAULT_ADMIN_USER };
     const adminToken = 'fb_admin_token_' + Date.now();
     localStorage.setItem('netbybit_token', adminToken);
+    localStorage.setItem('token', adminToken);
     localStorage.setItem('netbybit_cached_user', JSON.stringify(adminUser));
 
     // Seed/merge to Firestore asynchronously without awaiting
@@ -213,6 +214,7 @@ export async function loginWithFirebase(
     const tokenPayload = btoa(JSON.stringify({ id: userData.id, email: userData.email, name: userData.name, role: userData.role }));
     const token = 'fb_user_token_' + tokenPayload;
     localStorage.setItem('netbybit_token', token);
+    localStorage.setItem('token', token);
     localStorage.setItem('netbybit_cached_user', JSON.stringify(userData));
 
     // Keep netbybit_registered_users synced with authoritative balances
@@ -250,6 +252,7 @@ export async function loginWithFirebase(
     const tokenPayload = btoa(JSON.stringify({ id: fallbackUser.id, email: fallbackUser.email, name: fallbackUser.name, role: fallbackUser.role }));
     const token = 'fb_fallback_token_' + tokenPayload;
     localStorage.setItem('netbybit_token', token);
+    localStorage.setItem('token', token);
     localStorage.setItem('netbybit_cached_user', JSON.stringify(fallbackUser));
 
     try {
@@ -324,6 +327,7 @@ export async function registerWithFirebase(
   const tokenPayload = btoa(JSON.stringify({ id: newUser.id, email: newUser.email, name: newUser.name, role: newUser.role }));
   const token = 'fb_token_' + tokenPayload;
   localStorage.setItem('netbybit_token', token);
+  localStorage.setItem('token', token);
   localStorage.setItem('netbybit_cached_user', JSON.stringify(newUser));
 
   try {

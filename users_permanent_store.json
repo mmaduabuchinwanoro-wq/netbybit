@@ -1,20 +1,23 @@
 [
   {
-    "id": "usr_admin_primary",
-    "updatedAt": "2026-12-18T13:05:46.937Z",
+    "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150",
+    "createdAt": "2026-08-04T13:00:23.189Z",
     "email": "help.netbybit@hotmail.com",
-    "twoFactorSecret": "2XPYXPIFEDCUD55M",
-    "username": "netbybit_admin",
     "withdrawalAddresses": {
-      "ETH": "0x400773d018e8ad3575458b5e8b11ff55078451c9",
-      "TRX": "TYKh3ktyqwNMUYoo89UrMbdqjV3CUKWQ8M",
-      "SOL": "7XwK3nJ5pM4q2yZ8vW9R1t6Y3u0I2o8P4s5D6f7G8h9J",
-      "BTC": "1Fy9Up78qVeawXCLnAqcnRJrvjiXLJF21d",
-      "USDT_TRC20": "TYKh3ktyqwNMUYoo89UrMbdqjV3CUKWQ8M",
       "USDT_ERC20": "0x400773d018e8ad3575458b5e8b11ff55078451c9",
-      "BNB": "0x400773d018e8ad3575458b5e8b11ff55078451c9"
+      "USDT_TRC20": "TYKh3ktyqwNMUYoo89UrMbdqjV3CUKWQ8M",
+      "ETH": "0x400773d018e8ad3575458b5e8b11ff55078451c9",
+      "BNB": "0x400773d018e8ad3575458b5e8b11ff55078451c9",
+      "BTC": "1Fy9Up78qVeawXCLnAqcnRJrvjiXLJF21d",
+      "TRX": "TYKh3ktyqwNMUYoo89UrMbdqjV3CUKWQ8M",
+      "SOL": "7XwK3nJ5pM4q2yZ8vW9R1t6Y3u0I2o8P4s5D6f7G8h9J"
     },
+    "preferredCurrency": "USD",
+    "id": "usr_admin_primary",
     "twoFactorEnabled": true,
+    "passwordHash": "$2b$10$4/E059AC/cYq5hFQXMh9GecumLDAG8M0iSgvGQARcBpSFNKwj8j36",
+    "name": "Platform Administrator",
+    "twoFactorSecret": "2XPYXPIFEDCUD55M",
     "balances": {
       "BTC": 1.25,
       "ETH": 15.5,
@@ -24,29 +27,31 @@
       "USDT_ERC20": 25000,
       "USDT_TRC20": 15000
     },
-    "role": "admin",
-    "pendingTwoFactorSecret": "2XPYXPIFEDCUD55M",
-    "createdAt": "2026-08-04T13:00:23.189Z",
-    "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150",
-    "status": "active",
+    "updatedAt": "2026-12-18T13:33:55.244Z",
     "emailVerified": false,
-    "preferredCurrency": "USD",
-    "passwordHash": "$2b$10$4/E059AC/cYq5hFQXMh9GecumLDAG8M0iSgvGQARcBpSFNKwj8j36",
-    "name": "Platform Administrator"
+    "role": "admin",
+    "username": "netbybit_admin",
+    "pendingTwoFactorSecret": "2XPYXPIFEDCUD55M",
+    "status": "active"
   },
   {
-    "name": "Demo Trader",
-    "email": "trader@netbybit.com",
+    "createdAt": "2026-08-04T13:00:23.340Z",
+    "role": "user",
+    "status": "active",
+    "id": "usr_demo_trader_1",
     "withdrawalAddresses": {
-      "TRX": "",
+      "USDT_ERC20": "",
       "USDT_TRC20": "",
       "SOL": "",
-      "USDT_ERC20": "",
-      "BNB": "",
+      "TRX": "",
+      "ETH": "",
       "BTC": "",
-      "ETH": ""
+      "BNB": ""
     },
-    "status": "active",
+    "email": "trader@netbybit.com",
+    "name": "Demo Trader",
+    "avatar": "",
+    "updatedAt": "2026-12-18T13:33:55.244Z",
     "balances": {
       "BTC": 0.5,
       "ETH": 2,
@@ -56,32 +61,14 @@
       "USDT_ERC20": 2500,
       "USDT_TRC20": 2500
     },
-    "avatar": "",
-    "id": "usr_demo_trader_1",
-    "passwordHash": "$2b$10$Vt2HntPKdUgakzOs.u3pYe4s5ni5ikNZEmarQZGvdPgQXAkYUhFJi",
-    "updatedAt": "2026-12-18T13:06:03.321Z",
-    "createdAt": "2026-08-04T13:00:23.340Z",
     "emailVerified": false,
-    "role": "user",
-    "username": "trader"
+    "username": "trader",
+    "passwordHash": "$2b$10$Vt2HntPKdUgakzOs.u3pYe4s5ni5ikNZEmarQZGvdPgQXAkYUhFJi"
   },
   {
-    "id": "usr_1785848427257_rqr81",
-    "role": "user",
     "email": "testuser99@gmail.com",
-    "verificationCode": "826447",
-    "emailVerified": false,
-    "avatar": "",
-    "withdrawalAddresses": {
-      "USDT_ERC20": "",
-      "ETH": "",
-      "USDT_TRC20": "",
-      "TRX": "",
-      "SOL": "",
-      "BNB": "",
-      "BTC": ""
-    },
     "passwordHash": "$2b$10$fQgds1NJ.O6oJLzw7U9wnew0KPIwFMIsl/QTVjhr9KxVArzzxYZKy",
+    "username": "testuser99",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -91,63 +78,69 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "status": "active",
-    "name": "Test User",
-    "createdAt": "2026-08-04T13:00:27.257Z",
-    "updatedAt": "2026-12-18T13:06:03.316Z",
-    "username": "testuser99"
-  },
-  {
-    "name": "Test User",
-    "resetCode": null,
-    "passwordHash": "$2b$10$oJtILk.vqgrFudiUB//iPeULAq4wEKiGRFkapwMr0ugR9L31cPGr6",
     "withdrawalAddresses": {
+      "USDT_TRC20": "",
+      "USDT_ERC20": "",
       "ETH": "",
       "BNB": "",
       "BTC": "",
-      "SOL": "",
+      "TRX": "",
+      "SOL": ""
+    },
+    "role": "user",
+    "id": "usr_1785848427257_rqr81",
+    "status": "active",
+    "updatedAt": "2026-12-18T13:33:55.241Z",
+    "emailVerified": false,
+    "avatar": "",
+    "name": "Test User",
+    "verificationCode": "826447",
+    "createdAt": "2026-08-04T13:00:27.257Z"
+  },
+  {
+    "resetCode": null,
+    "id": "usr_1786005528880_cf1gp",
+    "name": "Test User",
+    "emailVerified": false,
+    "status": "active",
+    "createdAt": "2026-08-06T08:38:48.880Z",
+    "role": "user",
+    "avatar": "",
+    "withdrawalAddresses": {
       "USDT_ERC20": "",
+      "BNB": "",
+      "BTC": "",
+      "ETH": "",
+      "SOL": "",
       "TRX": "",
       "USDT_TRC20": ""
     },
-    "status": "active",
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 0
-    },
-    "verificationCode": "911767",
     "email": "testuser2026@netbybit.com",
-    "createdAt": "2026-08-06T08:38:48.880Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "avatar": "",
-    "role": "user",
-    "emailVerified": false,
-    "id": "usr_1786005528880_cf1gp",
-    "username": "testuser2026"
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 0
+    },
+    "passwordHash": "$2b$10$oJtILk.vqgrFudiUB//iPeULAq4wEKiGRFkapwMr0ugR9L31cPGr6",
+    "verificationCode": "911767",
+    "username": "testuser2026",
+    "updatedAt": "2026-12-18T13:33:55.241Z"
   },
   {
-    "status": "active",
-    "username": "perm_user_2026",
-    "email": "testuser_permanent_2026@netbybit.com",
     "role": "user",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "createdAt": "2026-08-06T09:38:22.636Z",
-    "emailVerified": false,
-    "passwordHash": "$2b$10$5FYlMzGOilaJCur.2.8w/.FS3eX4zDmxN3U2GLbxB/YQk2VXPMs7G",
-    "id": "usr_1786009102636_7hiai",
+    "username": "perm_user_2026",
     "withdrawalAddresses": {
-      "ETH": "",
-      "TRX": "",
       "USDT_ERC20": "",
-      "BTC": "",
-      "BNB": "",
+      "SOL": "",
+      "TRX": "",
       "USDT_TRC20": "",
-      "SOL": ""
+      "BNB": "",
+      "ETH": "",
+      "BTC": ""
     },
     "balances": {
       "BTC": 0,
@@ -158,12 +151,23 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "verificationCode": "200398",
     "avatar": "",
-    "name": "Permanent User 2026"
+    "emailVerified": false,
+    "updatedAt": "2026-12-18T13:33:55.241Z",
+    "email": "testuser_permanent_2026@netbybit.com",
+    "verificationCode": "200398",
+    "status": "active",
+    "name": "Permanent User 2026",
+    "createdAt": "2026-08-06T09:38:22.636Z",
+    "id": "usr_1786009102636_7hiai",
+    "passwordHash": "$2b$10$5FYlMzGOilaJCur.2.8w/.FS3eX4zDmxN3U2GLbxB/YQk2VXPMs7G"
   },
   {
+    "role": "user",
+    "id": "usr_1786010306950_93gow",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
     "email": "monalisabilosun@gmail.com",
+    "createdAt": "2026-08-06T09:58:26.950Z",
     "balances": {
       "BTC": 0.5,
       "ETH": 2,
@@ -173,45 +177,32 @@
       "USDT_ERC20": 1500,
       "USDT_TRC20": 0
     },
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "username": "monalisa_bilosun",
-    "createdAt": "2026-08-06T09:58:26.950Z",
-    "id": "usr_1786010306950_93gow",
-    "withdrawalAddresses": {
-      "SOL": "",
-      "USDT_ERC20": "",
-      "BTC": "",
-      "BNB": "",
-      "USDT_TRC20": "",
-      "TRX": "",
-      "ETH": ""
-    },
-    "role": "user",
     "name": "Monalisa Bilosun",
     "status": "active",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "verificationCode": "792813",
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "BNB": "",
+      "ETH": "",
+      "BTC": "",
+      "SOL": "",
+      "TRX": "",
+      "USDT_TRC20": ""
+    },
+    "username": "monalisa_bilosun",
     "emailVerified": true,
-    "passwordHash": "$2b$10$7i9xmywG3ECZ2kDc9ZxxFOYrypclNTP.HOJ0RI4dUtGRSnt0oacgi"
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "passwordHash": "$2b$10$7i9xmywG3ECZ2kDc9ZxxFOYrypclNTP.HOJ0RI4dUtGRSnt0oacgi",
+    "verificationCode": "792813"
   },
   {
-    "verificationCode": "892970",
-    "username": "testuser_1786012487008",
-    "passwordHash": "$2b$10$7EFyySSom666nqESiGNhzebeG0OKXrcGkW4fH2IN1ngftHvUUIQRG",
-    "name": "Test User Persistence",
-    "emailVerified": false,
-    "withdrawalAddresses": {
-      "USDT_TRC20": "",
-      "ETH": "",
-      "USDT_ERC20": "",
-      "TRX": "",
-      "BTC": "",
-      "BNB": "",
-      "SOL": ""
-    },
-    "status": "active",
+    "createdAt": "2026-08-06T10:34:47.179Z",
     "email": "testuser_1786012487008@netbybit.com",
     "role": "user",
+    "emailVerified": false,
+    "avatar": "",
+    "passwordHash": "$2b$10$7EFyySSom666nqESiGNhzebeG0OKXrcGkW4fH2IN1ngftHvUUIQRG",
+    "verificationCode": "892970",
+    "updatedAt": "2026-12-18T13:33:55.241Z",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -221,33 +212,35 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "avatar": "",
+    "username": "testuser_1786012487008",
+    "status": "active",
     "id": "usr_1786012487179_xk2ep",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "createdAt": "2026-08-06T10:34:47.179Z"
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "USDT_TRC20": "",
+      "SOL": "",
+      "TRX": "",
+      "BNB": "",
+      "BTC": "",
+      "ETH": ""
+    },
+    "name": "Test User Persistence"
   },
   {
+    "avatar": "",
+    "email": "registered_user_1786028808289@netbybit.com",
+    "role": "user",
+    "updatedAt": "2026-12-18T13:33:55.241Z",
+    "id": "usr_1786028808454_ts8l7",
     "withdrawalAddresses": {
-      "TRX": "",
+      "USDT_TRC20": "",
       "BTC": "",
+      "ETH": "",
       "BNB": "",
       "SOL": "",
-      "ETH": "",
-      "USDT_TRC20": "",
+      "TRX": "",
       "USDT_ERC20": ""
     },
-    "avatar": "",
-    "emailVerified": false,
-    "role": "user",
-    "email": "registered_user_1786028808289@netbybit.com",
-    "createdAt": "2026-08-06T15:06:48.455Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "username": "registered_user_1786028808289",
-    "verificationCode": "537578",
-    "status": "active",
-    "passwordHash": "$2b$10$WQnWlAbWEpW6jBtpajd9vOfNRJBFOsuGOPw1xLpAzxFaOuXqcpWfy",
-    "name": "Registered User Test",
-    "id": "usr_1786028808454_ts8l7",
     "balances": {
       "BTC": 0.75,
       "ETH": 0,
@@ -256,41 +249,32 @@
       "TRX": 0,
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
-    }
+    },
+    "createdAt": "2026-08-06T15:06:48.455Z",
+    "emailVerified": false,
+    "verificationCode": "537578",
+    "passwordHash": "$2b$10$WQnWlAbWEpW6jBtpajd9vOfNRJBFOsuGOPw1xLpAzxFaOuXqcpWfy",
+    "name": "Registered User Test",
+    "status": "active",
+    "username": "registered_user_1786028808289"
   },
   {
+    "updatedAt": "2026-12-18T13:33:55.242Z",
     "withdrawalAddresses": {
       "USDT_ERC20": "",
+      "ETH": "",
       "BNB": "",
       "BTC": "",
       "SOL": "",
       "TRX": "",
-      "USDT_TRC20": "",
-      "ETH": ""
+      "USDT_TRC20": ""
     },
-    "createdAt": "2026-08-07T09:05:36.342Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "emailVerified": false,
-    "balances": {
-      "BTC": 1.5,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 0
-    },
+    "id": "usr_1786093536342_4ombw",
+    "name": "Jane Customer",
     "email": "customer_1786093536171@netbybit.com",
     "avatar": "",
-    "role": "user",
-    "status": "active",
-    "passwordHash": "$2b$10$BLgCv/0okv0EjDbvC9S6LuAondblRM8NvjZdQYfylUfSPvl7HXxVe",
     "verificationCode": "864573",
-    "id": "usr_1786093536342_4ombw",
-    "username": "customer_1786093536171",
-    "name": "Jane Customer"
-  },
-  {
+    "createdAt": "2026-08-07T09:05:36.342Z",
     "balances": {
       "BTC": 1.5,
       "ETH": 0,
@@ -300,50 +284,46 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "passwordHash": "$2b$10$gn0iO57uiNJUrpCOGzvdPeKpq0EeVd81EqDkwcxfwjFh.te7CZ3SW",
-    "role": "user",
-    "avatar": "",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "createdAt": "2026-08-07T15:40:45.963Z",
-    "emailVerified": false,
-    "name": "Jane Customer",
-    "withdrawalAddresses": {
-      "SOL": "",
-      "BNB": "",
-      "BTC": "",
-      "USDT_ERC20": "",
-      "USDT_TRC20": "",
-      "TRX": "",
-      "ETH": ""
-    },
-    "username": "customer_1786117245802",
     "status": "active",
-    "email": "customer_1786117245802@netbybit.com",
-    "id": "usr_1786117245963_j0sn4",
-    "verificationCode": "478401"
+    "username": "customer_1786093536171",
+    "passwordHash": "$2b$10$BLgCv/0okv0EjDbvC9S6LuAondblRM8NvjZdQYfylUfSPvl7HXxVe",
+    "emailVerified": false,
+    "role": "user"
   },
   {
-    "status": "active",
-    "id": "usr_1786117565146_j72xl",
-    "createdAt": "2026-08-07T15:46:05.146Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "name": "Test User",
-    "username": "testuser_1786117564960",
-    "withdrawalAddresses": {
-      "ETH": "",
-      "BTC": "",
-      "BNB": "",
-      "USDT_ERC20": "",
-      "SOL": "",
-      "USDT_TRC20": "",
-      "TRX": ""
-    },
-    "email": "testuser_1786117564960@netbybit.com",
-    "passwordHash": "$2b$10$okqjAK2oB/2oMoAXheyVXeF.dpGXjEkDubPALfXejmkU09NQk6Vp.",
-    "emailVerified": false,
-    "role": "user",
-    "verificationCode": "345098",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
     "avatar": "",
+    "emailVerified": false,
+    "balances": {
+      "BTC": 1.5,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 0
+    },
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "ETH": "",
+      "BNB": "",
+      "BTC": "",
+      "USDT_TRC20": "",
+      "TRX": "",
+      "SOL": ""
+    },
+    "verificationCode": "478401",
+    "role": "user",
+    "username": "customer_1786117245802",
+    "createdAt": "2026-08-07T15:40:45.963Z",
+    "passwordHash": "$2b$10$gn0iO57uiNJUrpCOGzvdPeKpq0EeVd81EqDkwcxfwjFh.te7CZ3SW",
+    "email": "customer_1786117245802@netbybit.com",
+    "id": "usr_1786117245963_j0sn4",
+    "name": "Jane Customer",
+    "status": "active"
+  },
+  {
+    "updatedAt": "2026-12-18T13:33:55.242Z",
     "balances": {
       "BTC": 0,
       "ETH": 1,
@@ -352,24 +332,39 @@
       "TRX": 0,
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
+    },
+    "avatar": "",
+    "username": "testuser_1786117564960",
+    "passwordHash": "$2b$10$okqjAK2oB/2oMoAXheyVXeF.dpGXjEkDubPALfXejmkU09NQk6Vp.",
+    "role": "user",
+    "verificationCode": "345098",
+    "name": "Test User",
+    "email": "testuser_1786117564960@netbybit.com",
+    "status": "active",
+    "emailVerified": false,
+    "createdAt": "2026-08-07T15:46:05.146Z",
+    "id": "usr_1786117565146_j72xl",
+    "withdrawalAddresses": {
+      "USDT_TRC20": "",
+      "TRX": "",
+      "SOL": "",
+      "BTC": "",
+      "ETH": "",
+      "BNB": "",
+      "USDT_ERC20": ""
     }
   },
   {
-    "username": "testuser_1786117573784",
-    "role": "user",
-    "createdAt": "2026-08-07T15:46:13.914Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "status": "active",
+    "id": "usr_1786117573914_8erw0",
     "withdrawalAddresses": {
-      "ETH": "",
-      "SOL": "",
-      "USDT_TRC20": "",
-      "BNB": "",
-      "BTC": "",
       "USDT_ERC20": "",
-      "TRX": ""
+      "USDT_TRC20": "",
+      "SOL": "",
+      "TRX": "",
+      "BTC": "",
+      "BNB": "",
+      "ETH": ""
     },
-    "passwordHash": "$2b$10$J.iyVELtJeKUDB0ezz396.uIcgyzDqm0xqCq2iCbPgtb6R3NK.BNa",
     "balances": {
       "BTC": 0.0015,
       "ETH": 1,
@@ -379,15 +374,25 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "avatar": "",
-    "id": "usr_1786117573914_8erw0",
-    "verificationCode": "171946",
-    "email": "testuser_1786117573784@netbybit.com",
+    "role": "user",
+    "createdAt": "2026-08-07T15:46:13.914Z",
+    "status": "active",
+    "username": "testuser_1786117573784",
     "name": "Test User",
-    "emailVerified": false
+    "verificationCode": "171946",
+    "avatar": "",
+    "emailVerified": false,
+    "email": "testuser_1786117573784@netbybit.com",
+    "passwordHash": "$2b$10$J.iyVELtJeKUDB0ezz396.uIcgyzDqm0xqCq2iCbPgtb6R3NK.BNa",
+    "updatedAt": "2026-12-18T13:33:55.242Z"
   },
   {
+    "emailVerified": false,
+    "createdAt": "2026-08-07T15:55:20.561Z",
+    "email": "e2e_user_1786118120379@netbybit.com",
     "avatar": "",
+    "name": "E2E User",
+    "status": "active",
     "balances": {
       "BTC": 0.0075,
       "ETH": 1,
@@ -397,63 +402,26 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "name": "E2E User",
-    "createdAt": "2026-08-07T15:55:20.561Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "passwordHash": "$2b$10$xtLgg2a16ZvCMEnuJsxGPejn3GJN900qM5oazIysHIRn2KwT79E0m",
     "role": "user",
-    "verificationCode": "324903",
-    "id": "usr_1786118120561_8yra9",
-    "email": "e2e_user_1786118120379@netbybit.com",
+    "withdrawalAddresses": {
+      "USDT_TRC20": "",
+      "USDT_ERC20": "",
+      "BTC": "",
+      "ETH": "",
+      "BNB": "",
+      "SOL": "",
+      "TRX": ""
+    },
     "username": "e2e_user_1786118120379",
-    "withdrawalAddresses": {
-      "USDT_TRC20": "",
-      "ETH": "",
-      "USDT_ERC20": "",
-      "TRX": "",
-      "BNB": "",
-      "BTC": "",
-      "SOL": ""
-    },
-    "status": "active",
-    "emailVerified": false
+    "id": "usr_1786118120561_8yra9",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "verificationCode": "324903",
+    "passwordHash": "$2b$10$xtLgg2a16ZvCMEnuJsxGPejn3GJN900qM5oazIysHIRn2KwT79E0m"
   },
   {
-    "name": "Live User",
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 0
-    },
-    "id": "usr_1786118874425_8q5ji",
-    "verificationCode": "628004",
-    "status": "active",
-    "emailVerified": false,
-    "avatar": "",
-    "passwordHash": "$2b$10$tadcLlzNfw80rbcuNYSsKe3k6/7/6W2EDvw2VJwB9ciRNcZsId7BO",
-    "role": "user",
-    "email": "live_user_1786118874247@netbybit.com",
-    "username": "live_user_1786118874247",
-    "withdrawalAddresses": {
-      "ETH": "",
-      "USDT_TRC20": "",
-      "USDT_ERC20": "",
-      "TRX": "",
-      "BNB": "",
-      "BTC": "",
-      "SOL": ""
-    },
     "createdAt": "2026-08-07T16:07:54.425Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z"
-  },
-  {
-    "role": "user",
-    "verificationCode": "566082",
-    "avatar": "",
+    "emailVerified": false,
+    "username": "live_user_1786118874247",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -463,38 +431,73 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
+    "role": "user",
     "withdrawalAddresses": {
       "USDT_TRC20": "",
-      "ETH": "",
       "USDT_ERC20": "",
+      "SOL": "",
       "TRX": "",
       "BNB": "",
-      "BTC": "",
-      "SOL": ""
+      "ETH": "",
+      "BTC": ""
     },
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "createdAt": "2026-08-07T16:23:55.726Z",
-    "id": "usr_1786119835726_pcgvl",
-    "username": "persisted_user_1786119835563",
-    "name": "Persistence Test User",
     "status": "active",
-    "passwordHash": "$2b$10$n52HI9I2vt75rEbRbTNYpOrWhBoOJvmdR7qGZkAI6RZBgPWfjWnEG",
+    "avatar": "",
+    "email": "live_user_1786118874247@netbybit.com",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "passwordHash": "$2b$10$tadcLlzNfw80rbcuNYSsKe3k6/7/6W2EDvw2VJwB9ciRNcZsId7BO",
+    "verificationCode": "628004",
+    "id": "usr_1786118874425_8q5ji",
+    "name": "Live User"
+  },
+  {
+    "name": "Persistence Test User",
+    "avatar": "",
+    "createdAt": "2026-08-07T16:23:55.726Z",
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "TRX": "",
+      "SOL": "",
+      "ETH": "",
+      "BNB": "",
+      "BTC": "",
+      "USDT_TRC20": ""
+    },
+    "username": "persisted_user_1786119835563",
+    "verificationCode": "566082",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 0
+    },
     "emailVerified": false,
+    "id": "usr_1786119835726_pcgvl",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "passwordHash": "$2b$10$n52HI9I2vt75rEbRbTNYpOrWhBoOJvmdR7qGZkAI6RZBgPWfjWnEG",
+    "role": "user",
+    "status": "active",
     "email": "persisted_user_1786119835563@netbybit.com"
   },
   {
-    "avatar": "",
-    "passwordHash": "$2b$10$O849HA3BmIoyeejTZOJAUuNjFZqK4BwwU3VxdFlC1/UkAK4kSWvHi",
-    "withdrawalAddresses": {
-      "ETH": "",
-      "SOL": "",
-      "BNB": "",
-      "BTC": "",
-      "USDT_TRC20": "",
-      "USDT_ERC20": "",
-      "TRX": ""
-    },
+    "name": "Firestore Test User",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "status": "active",
+    "id": "usr_1786120852003_h9zd4",
     "verificationCode": "551179",
+    "email": "firestore_user_1786120850567@netbybit.com",
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "USDT_TRC20": "",
+      "ETH": "",
+      "BTC": "",
+      "BNB": "",
+      "TRX": "",
+      "SOL": ""
+    },
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -504,30 +507,15 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "role": "user",
-    "id": "usr_1786120852003_h9zd4",
-    "email": "firestore_user_1786120850567@netbybit.com",
-    "name": "Firestore Test User",
-    "username": "firestore_user_1786120850567",
     "emailVerified": false,
-    "status": "active",
+    "passwordHash": "$2b$10$O849HA3BmIoyeejTZOJAUuNjFZqK4BwwU3VxdFlC1/UkAK4kSWvHi",
     "createdAt": "2026-08-07T16:40:52.003Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z"
+    "username": "firestore_user_1786120850567",
+    "avatar": "",
+    "role": "user"
   },
   {
-    "avatar": "",
-    "withdrawalAddresses": {
-      "TRX": "",
-      "BNB": "",
-      "BTC": "",
-      "SOL": "",
-      "USDT_TRC20": "",
-      "ETH": "",
-      "USDT_ERC20": ""
-    },
-    "name": "Firestore Verified User",
-    "passwordHash": "$2b$10$3Xe7OKBJhlrpycEBD3ku9.ymPO6gS44V3uAyqKEfWsRRNsIUFF.iS",
-    "email": "netbybit_firebase_1786121707021@example.com",
+    "id": "usr_1786121708955_1i6r1",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -537,27 +525,33 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "createdAt": "2026-08-07T16:55:08.955Z",
-    "id": "usr_1786121708955_1i6r1",
-    "role": "user",
-    "emailVerified": false,
-    "username": "netbybit_firebase_1786121707021",
+    "name": "Firestore Verified User",
+    "verificationCode": "388026",
     "status": "active",
-    "verificationCode": "388026"
+    "createdAt": "2026-08-07T16:55:08.955Z",
+    "username": "netbybit_firebase_1786121707021",
+    "role": "user",
+    "avatar": "",
+    "emailVerified": false,
+    "email": "netbybit_firebase_1786121707021@example.com",
+    "passwordHash": "$2b$10$3Xe7OKBJhlrpycEBD3ku9.ymPO6gS44V3uAyqKEfWsRRNsIUFF.iS",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "withdrawalAddresses": {
+      "USDT_TRC20": "",
+      "TRX": "",
+      "SOL": "",
+      "USDT_ERC20": "",
+      "ETH": "",
+      "BTC": "",
+      "BNB": ""
+    }
   },
   {
     "id": "usr_1786122171779_hnnjr",
-    "withdrawalAddresses": {
-      "TRX": "",
-      "BNB": "",
-      "BTC": "",
-      "SOL": "",
-      "USDT_TRC20": "",
-      "ETH": "",
-      "USDT_ERC20": ""
-    },
-    "verificationCode": "297237",
+    "passwordHash": "$2b$10$7n/x9zzxS6HnIbM1kBuHIe.7NYxNpBEnenoxaxWD6raBjn9zJZwgG",
+    "createdAt": "2026-08-07T17:02:51.779Z",
+    "username": "Diego312",
+    "preferredCurrency": "USD",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -567,67 +561,44 @@
       "USDT_ERC20": 1000000,
       "USDT_TRC20": 0
     },
+    "verificationCode": "297237",
     "status": "active",
-    "emailVerified": false,
     "name": "Diego  Daniel",
-    "avatar": "",
-    "preferredCurrency": "USD",
-    "createdAt": "2026-08-07T17:02:51.779Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
     "email": "diegodaniel@gmail.com",
-    "username": "Diego312",
-    "passwordHash": "$2b$10$7n/x9zzxS6HnIbM1kBuHIe.7NYxNpBEnenoxaxWD6raBjn9zJZwgG",
-    "role": "user"
-  },
-  {
-    "createdAt": "2026-08-07T17:31:35.972Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 0
-    },
-    "verificationCode": "226961",
-    "id": "usr_1786123895972_vonur",
     "avatar": "",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
     "emailVerified": false,
     "role": "user",
-    "username": "netbybit_admin_test_1786123893850",
-    "passwordHash": "$2b$10$wQ4V54qJkmmdoxYGbL4XWObnqIfwxdBSmZNwzICcHmHmsch3fhOey",
-    "name": "Admin Test User",
-    "status": "active",
     "withdrawalAddresses": {
-      "ETH": "",
-      "TRX": "",
       "USDT_TRC20": "",
-      "USDT_ERC20": "",
-      "BNB": "",
+      "TRX": "",
+      "SOL": "",
       "BTC": "",
-      "SOL": ""
-    },
-    "email": "netbybit_admin_test_1786123893850@example.com"
+      "ETH": "",
+      "BNB": "",
+      "USDT_ERC20": ""
+    }
   },
   {
-    "verificationCode": "513876",
-    "username": "admin_tester_1786123947321",
-    "id": "usr_1786123948744_1q6gk",
-    "name": "Admin Tester",
-    "createdAt": "2026-08-07T17:32:28.744Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
+    "email": "netbybit_admin_test_1786123893850@example.com",
+    "id": "usr_1786123895972_vonur",
+    "role": "user",
     "status": "active",
     "withdrawalAddresses": {
       "SOL": "",
-      "BNB": "",
-      "BTC": "",
       "TRX": "",
+      "ETH": "",
+      "BTC": "",
+      "BNB": "",
       "USDT_TRC20": "",
-      "USDT_ERC20": "",
-      "ETH": ""
+      "USDT_ERC20": ""
     },
+    "verificationCode": "226961",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "passwordHash": "$2b$10$wQ4V54qJkmmdoxYGbL4XWObnqIfwxdBSmZNwzICcHmHmsch3fhOey",
+    "avatar": "",
+    "username": "netbybit_admin_test_1786123893850",
+    "createdAt": "2026-08-07T17:31:35.972Z",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -637,17 +608,58 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "avatar": "",
-    "role": "user",
-    "passwordHash": "$2b$10$SSHbtjOH9tqOumoImEa1R.ETSUMyNZ8dgbOjA1EIC2fZKV1LpYW2W",
-    "email": "admin_tester_1786123947321@example.com",
-    "emailVerified": false
+    "emailVerified": false,
+    "name": "Admin Test User"
   },
   {
+    "id": "usr_1786123948744_1q6gk",
+    "name": "Admin Tester",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 0
+    },
+    "passwordHash": "$2b$10$SSHbtjOH9tqOumoImEa1R.ETSUMyNZ8dgbOjA1EIC2fZKV1LpYW2W",
+    "email": "admin_tester_1786123947321@example.com",
+    "createdAt": "2026-08-07T17:32:28.744Z",
+    "withdrawalAddresses": {
+      "SOL": "",
+      "TRX": "",
+      "BNB": "",
+      "ETH": "",
+      "BTC": "",
+      "USDT_TRC20": "",
+      "USDT_ERC20": ""
+    },
+    "username": "admin_tester_1786123947321",
+    "avatar": "",
+    "emailVerified": false,
     "status": "active",
-    "name": "Monalisa bilosun",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
+    "verificationCode": "513876",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "role": "user"
+  },
+  {
     "createdAt": "2026-08-07T17:43:20.548Z",
+    "updatedAt": "2026-12-18T13:33:55.244Z",
+    "role": "user",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "withdrawalAddresses": {
+      "TRX": "",
+      "SOL": "",
+      "BNB": "",
+      "ETH": "",
+      "BTC": "",
+      "USDT_ERC20": "",
+      "USDT_TRC20": ""
+    },
+    "name": "Monalisa bilosun",
+    "status": "active",
+    "id": "usr_1786124600548_2jden",
     "balances": {
       "BTC": 0,
       "ETH": 0.4,
@@ -657,23 +669,11 @@
       "USDT_ERC20": 5000000,
       "USDT_TRC20": 500000
     },
-    "passwordHash": "$2b$10$/kgT7YsWsiiIHgB0jNQwQ.g40jKIpIJF2J9X.VWjclnpjdvhQiqbC",
-    "id": "usr_1786124600548_2jden",
-    "emailVerified": false,
-    "role": "user",
-    "verificationCode": "421849",
     "email": "diegodaniel4401@gmail.com",
-    "avatar": "",
     "username": "lisa12",
-    "withdrawalAddresses": {
-      "TRX": "",
-      "BTC": "",
-      "BNB": "",
-      "SOL": "",
-      "USDT_TRC20": "",
-      "ETH": "",
-      "USDT_ERC20": ""
-    }
+    "verificationCode": "421849",
+    "emailVerified": false,
+    "passwordHash": "$2b$10$/kgT7YsWsiiIHgB0jNQwQ.g40jKIpIJF2J9X.VWjclnpjdvhQiqbC"
   },
   {
     "balances": {
@@ -685,32 +685,48 @@
       "USDT_ERC20": 500000,
       "USDT_TRC20": 500000
     },
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "createdAt": "2026-08-07T20:23:37.196Z",
+    "name": "Uwaoma",
     "id": "usr_1786134217196_8l1gc",
     "username": "uwaoma 12",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
     "role": "user",
+    "status": "active",
     "email": "uwaomachi@gmail.com",
     "withdrawalAddresses": {
+      "USDT_TRC20": "",
+      "BNB": "",
+      "BTC": "",
+      "ETH": "Lllfetgdd",
+      "SOL": "",
       "TRX": "",
+      "USDT_ERC20": ""
+    },
+    "emailVerified": false,
+    "passwordHash": "$2b$10$GLawlkkEahMLasab.i8Pd.pQ3DWyUzTvJjANUePeTNEI9b7kE3Xhy",
+    "verificationCode": "944286",
+    "updatedAt": "2026-12-18T13:33:55.242Z"
+  },
+  {
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "emailVerified": false,
+    "email": "dominicemma36@gmail.com",
+    "role": "user",
+    "passwordHash": "$2b$10$WMwX1bZ9cajQanR2AjH5ue39z//dLfGpdO0WUABlHQIDhieHlfU.O",
+    "verificationCode": "233724",
+    "status": "active",
+    "name": "Dominic",
+    "createdAt": "2026-08-07T20:52:33.678Z",
+    "avatar": "",
+    "withdrawalAddresses": {
       "USDT_ERC20": "",
+      "ETH": "",
       "BNB": "",
       "BTC": "",
       "USDT_TRC20": "",
-      "SOL": "",
-      "ETH": "Lllfetgdd"
+      "TRX": "",
+      "SOL": ""
     },
-    "name": "Uwaoma",
-    "status": "active",
-    "createdAt": "2026-08-07T20:23:37.196Z",
-    "passwordHash": "$2b$10$GLawlkkEahMLasab.i8Pd.pQ3DWyUzTvJjANUePeTNEI9b7kE3Xhy",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "emailVerified": false,
-    "verificationCode": "944286"
-  },
-  {
-    "passwordHash": "$2b$10$WMwX1bZ9cajQanR2AjH5ue39z//dLfGpdO0WUABlHQIDhieHlfU.O",
-    "avatar": "",
-    "name": "Dominic",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -721,29 +737,10 @@
       "USDT_TRC20": 0
     },
     "id": "usr_1786135953678_34g08",
-    "email": "dominicemma36@gmail.com",
-    "emailVerified": false,
-    "status": "active",
-    "withdrawalAddresses": {
-      "USDT_TRC20": "",
-      "ETH": "",
-      "USDT_ERC20": "",
-      "SOL": "",
-      "BTC": "",
-      "BNB": "",
-      "TRX": ""
-    },
-    "role": "user",
-    "verificationCode": "233724",
-    "createdAt": "2026-08-07T20:52:33.678Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
     "username": "Emma"
   },
   {
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "name": "Diego  Daniel",
-    "username": "Wteher",
-    "email": "diego@gmail.com",
+    "id": "usr_1786210165569_ogfpb",
     "balances": {
       "BTC": 0,
       "ETH": 0.5,
@@ -753,35 +750,48 @@
       "USDT_ERC20": 50000,
       "USDT_TRC20": 1100000
     },
-    "status": "active",
     "role": "user",
-    "id": "usr_1786210165569_ogfpb",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "username": "Wteher",
+    "email": "diego@gmail.com",
     "withdrawalAddresses": {
       "SOL": "",
-      "BTC": "",
-      "BNB": "",
       "TRX": "",
-      "USDT_TRC20": "",
+      "BNB": "",
       "ETH": "",
+      "BTC": "",
+      "USDT_TRC20": "",
       "USDT_ERC20": ""
     },
+    "status": "active",
     "createdAt": "2026-08-08T17:29:25.569Z",
+    "name": "Diego  Daniel",
     "emailVerified": false,
-    "verificationCode": "810054",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
     "passwordHash": "$2b$10$7jgHnmGs3n9wx2HyhsP0kOh7PmCXfeN1bOWRNofIAs5BTwG/DjjcG",
+    "verificationCode": "810054",
     "preferredCurrency": "USD"
   },
   {
-    "username": "Diego",
-    "emailVerified": false,
-    "avatar": "",
+    "verificationCode": "690669",
     "createdAt": "2026-08-09T15:53:54.638Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "email": "diego11@gmail.com",
-    "role": "user",
     "id": "usr_1786290834638_aj2oo",
-    "passwordHash": "$2b$10$CQa.M7CYGYB2X731MZGwhu80KS4Bwid87ZjTCKXYVsD9zko3.Fr6a",
+    "role": "user",
+    "emailVerified": false,
+    "withdrawalAddresses": {
+      "TRX": "",
+      "SOL": "",
+      "BNB": "",
+      "ETH": "",
+      "BTC": "",
+      "USDT_ERC20": "",
+      "USDT_TRC20": ""
+    },
+    "status": "active",
+    "avatar": "",
+    "name": "Diego  Daniel",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "email": "diego11@gmail.com",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -791,137 +801,122 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "verificationCode": "690669",
+    "passwordHash": "$2b$10$CQa.M7CYGYB2X731MZGwhu80KS4Bwid87ZjTCKXYVsD9zko3.Fr6a",
+    "username": "Diego"
+  },
+  {
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 0
+    },
+    "avatar": "",
+    "email": "thomsonkrooks@gmail.com",
+    "username": "thomsonkrooks@gmail.com",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "id": "usr_1786313971037_lcgyg",
+    "role": "user",
+    "emailVerified": false,
+    "name": "Thomson Krooks",
     "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "SOL": "",
       "TRX": "",
+      "USDT_TRC20": "",
       "BNB": "",
       "BTC": "",
-      "SOL": "",
-      "USDT_ERC20": "",
-      "ETH": "",
-      "USDT_TRC20": ""
+      "ETH": ""
     },
-    "name": "Diego  Daniel",
+    "createdAt": "2026-08-09T22:19:31.037Z",
+    "verificationCode": "133717",
+    "passwordHash": "$2b$10$zKciwtZYiDz1hwiz6BexAOS9ML1A8E0F0qFyxZX72lru/sN00TG9i",
     "status": "active"
   },
   {
-    "passwordHash": "$2b$10$zKciwtZYiDz1hwiz6BexAOS9ML1A8E0F0qFyxZX72lru/sN00TG9i",
-    "verificationCode": "133717",
-    "username": "thomsonkrooks@gmail.com",
+    "email": "chike100856@gmail.com",
+    "role": "user",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "passwordHash": "$2b$10$Y8idCeAe/ZTiVjwl9anp1ejk5CjLKaTiITbLqGG0Gr8K5RckDf0UW",
+    "username": "chike412",
+    "id": "usr_1786452361263_v3vvq",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 0
+    },
+    "status": "active",
     "avatar": "",
+    "createdAt": "2026-08-11T12:46:01.263Z",
     "withdrawalAddresses": {
-      "BTC": "",
-      "BNB": "",
-      "SOL": "",
-      "TRX": "",
       "USDT_TRC20": "",
+      "TRX": "",
+      "SOL": "",
+      "BNB": "",
       "ETH": "",
+      "BTC": "",
       "USDT_ERC20": ""
     },
-    "id": "usr_1786313971037_lcgyg",
+    "verificationCode": "677423",
     "emailVerified": false,
-    "role": "user",
-    "email": "thomsonkrooks@gmail.com",
-    "status": "active",
-    "createdAt": "2026-08-09T22:19:31.037Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "name": "Thomson Krooks",
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 0
-    }
+    "name": "Chike kizito"
   },
   {
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "createdAt": "2026-08-11T12:46:01.263Z",
-    "id": "usr_1786452361263_v3vvq",
-    "passwordHash": "$2b$10$Y8idCeAe/ZTiVjwl9anp1ejk5CjLKaTiITbLqGG0Gr8K5RckDf0UW",
-    "name": "Chike kizito",
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 0
-    },
-    "avatar": "",
-    "status": "active",
-    "emailVerified": false,
-    "email": "chike100856@gmail.com",
+    "role": "user",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
     "withdrawalAddresses": {
-      "ETH": "",
-      "SOL": "",
-      "USDT_TRC20": "",
-      "BNB": "",
-      "BTC": "",
       "USDT_ERC20": "",
-      "TRX": ""
+      "USDT_TRC20": "",
+      "SOL": "",
+      "TRX": "",
+      "BTC": "",
+      "ETH": "",
+      "BNB": ""
     },
-    "role": "user",
-    "username": "chike412",
-    "verificationCode": "677423"
-  },
-  {
+    "id": "usr_1786468081102_gj6ie",
+    "avatar": "",
     "verificationCode": "276184",
-    "withdrawalAddresses": {
-      "ETH": "",
-      "BTC": "",
-      "BNB": "",
-      "USDT_TRC20": "",
-      "SOL": "",
-      "USDT_ERC20": "",
-      "TRX": ""
-    },
-    "avatar": "",
-    "createdAt": "2026-08-11T17:08:01.102Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "name": "Diego  Daniel",
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 0
-    },
-    "email": "man@gmail.com",
-    "emailVerified": false,
     "status": "active",
     "passwordHash": "$2b$10$r7/ONgWwkbXR.ie/sUBt.uqRuupFbveKuJPEeBNoPjxVQA/oAHFOC",
-    "role": "user",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 0
+    },
     "username": "Dieg123",
-    "id": "usr_1786468081102_gj6ie"
+    "createdAt": "2026-08-11T17:08:01.102Z",
+    "email": "man@gmail.com",
+    "name": "Diego  Daniel",
+    "emailVerified": false
   },
   {
+    "createdAt": "2026-08-16T10:03:52.340Z",
+    "name": "jonhericking",
     "withdrawalAddresses": {
       "SOL": "",
-      "BNB": "",
-      "BTC": "",
       "TRX": "",
-      "USDT_TRC20": "",
+      "USDT_ERC20": "",
+      "BTC": "",
       "ETH": "",
-      "USDT_ERC20": ""
+      "BNB": "",
+      "USDT_TRC20": ""
     },
-    "role": "user",
-    "email": "jonhericking@gmail.com",
-    "id": "usr_1786874632340",
-    "is2FAEnabled": false,
-    "twoFactorEnabled": false,
     "status": "active",
-    "username": "jonhericking",
-    "name": "jonhericking",
-    "createdAt": "2026-08-16T10:03:52.340Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "emailVerified": false,
     "preferredCurrency": "USD",
+    "id": "usr_1786874632340",
+    "username": "jonhericking",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
     "balances": {
       "BTC": 0.12,
       "ETH": 1.5,
@@ -930,28 +925,31 @@
       "TRX": 2500,
       "USDT_ERC20": 1000,
       "USDT_TRC20": 1000
-    }
+    },
+    "email": "jonhericking@gmail.com",
+    "is2FAEnabled": false,
+    "twoFactorEnabled": false,
+    "role": "user",
+    "emailVerified": false
   },
   {
-    "createdAt": "2026-08-25T17:57:55.775Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "status": "active",
-    "name": "Air Marshal Stephen Gareth Chappell",
-    "withdrawalAddresses": {
-      "USDT_ERC20": "",
-      "ETH": "",
-      "USDT_TRC20": "",
-      "TRX": "",
-      "BTC": "1Fy9Up78qVeawXCLnAqcnRJrvjiXLJF21d",
-      "BNB": "",
-      "SOL": ""
-    },
+    "role": "user",
     "id": "usr_1787680674939",
     "email": "stephengarethchappell15@gmail.com",
+    "status": "active",
     "emailVerified": false,
     "username": "stephengarethchappell1",
-    "role": "user",
     "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "name": "Air Marshal Stephen Gareth Chappell",
+    "withdrawalAddresses": {
+      "BNB": "",
+      "ETH": "",
+      "BTC": "1Fy9Up78qVeawXCLnAqcnRJrvjiXLJF21d",
+      "USDT_ERC20": "",
+      "SOL": "",
+      "TRX": "",
+      "USDT_TRC20": ""
+    },
     "balances": {
       "BTC": 6,
       "ETH": 0.2,
@@ -960,14 +958,12 @@
       "TRX": 0,
       "USDT_ERC20": 0,
       "USDT_TRC20": 999900
-    }
+    },
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "createdAt": "2026-08-25T17:57:55.775Z"
   },
   {
-    "createdAt": "2026-08-26T09:04:23.408Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "id": "usr_1787735063408_352rk",
-    "passwordHash": "$2b$10$4BlwS0QWBZvVp7U23fOl.eV3fqRbYFSYw.F6KyK4n6ZDcO0.fb6ou",
-    "name": "Test Trader",
+    "verificationCode": "335278",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -976,57 +972,80 @@
       "TRX": 0,
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
-    },
-    "avatar": "",
-    "status": "active",
-    "emailVerified": false,
-    "email": "testuser_1787735061364@example.com",
-    "role": "user",
-    "withdrawalAddresses": {
-      "USDT_TRC20": "",
-      "ETH": "",
-      "USDT_ERC20": "",
-      "BTC": "",
-      "BNB": "",
-      "SOL": "",
-      "TRX": ""
     },
     "username": "trader_1787735061364",
-    "verificationCode": "335278"
-  },
-  {
-    "emailVerified": false,
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 0
-    },
-    "email": "trader_1787735084462@netbybit.test",
+    "status": "active",
+    "email": "testuser_1787735061364@example.com",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
     "role": "user",
-    "verificationCode": "779429",
+    "passwordHash": "$2b$10$4BlwS0QWBZvVp7U23fOl.eV3fqRbYFSYw.F6KyK4n6ZDcO0.fb6ou",
+    "emailVerified": false,
+    "name": "Test Trader",
+    "id": "usr_1787735063408_352rk",
+    "createdAt": "2026-08-26T09:04:23.408Z",
+    "avatar": "",
     "withdrawalAddresses": {
+      "BTC": "",
+      "BNB": "",
+      "ETH": "",
       "USDT_ERC20": "",
       "TRX": "",
       "SOL": "",
-      "BTC": "",
-      "USDT_TRC20": "",
-      "BNB": "",
-      "ETH": ""
-    },
-    "avatar": "",
-    "status": "active",
-    "username": "alex_1787735084462",
-    "id": "usr_1787735086406_hhq4l",
-    "passwordHash": "$2b$10$ugednvGsmN0OFyYNtp3S/eX8uedLcHXZkJl/Vj5gpmC78ZcLRwwQ6",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "createdAt": "2026-08-26T09:04:46.406Z",
-    "name": "Alex Trader"
+      "USDT_TRC20": ""
+    }
   },
   {
+    "avatar": "",
+    "emailVerified": false,
+    "role": "user",
+    "username": "alex_1787735084462",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 0
+    },
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "SOL": "",
+      "TRX": "",
+      "BTC": "",
+      "ETH": "",
+      "BNB": "",
+      "USDT_TRC20": ""
+    },
+    "createdAt": "2026-08-26T09:04:46.406Z",
+    "name": "Alex Trader",
+    "email": "trader_1787735084462@netbybit.test",
+    "id": "usr_1787735086406_hhq4l",
+    "verificationCode": "779429",
+    "passwordHash": "$2b$10$ugednvGsmN0OFyYNtp3S/eX8uedLcHXZkJl/Vj5gpmC78ZcLRwwQ6",
+    "status": "active",
+    "updatedAt": "2026-12-18T13:33:55.242Z"
+  },
+  {
+    "status": "active",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "emailVerified": false,
+    "passwordHash": "$2b$10$QsuHGTRU/kBFxkazHqr9B.lNjuZnekpyQhBwHps/6nRUvJeDUM0rG",
+    "id": "usr_1787735119319_ysloq",
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "ETH": "",
+      "BNB": "",
+      "BTC": "",
+      "TRX": "",
+      "SOL": "",
+      "USDT_TRC20": ""
+    },
+    "verificationCode": "854205",
+    "email": "trader_demo_1787735117436@netbybit.test",
+    "name": "Demo Trader",
+    "createdAt": "2026-08-26T09:05:19.319Z",
+    "role": "user",
     "balances": {
       "BTC": 1.2,
       "ETH": 0,
@@ -1036,38 +1055,31 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 10000
     },
-    "verificationCode": "854205",
-    "avatar": "",
-    "name": "Demo Trader",
-    "email": "trader_demo_1787735117436@netbybit.test",
-    "id": "usr_1787735119319_ysloq",
     "username": "trader_1787735117436",
-    "passwordHash": "$2b$10$QsuHGTRU/kBFxkazHqr9B.lNjuZnekpyQhBwHps/6nRUvJeDUM0rG",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "createdAt": "2026-08-26T09:05:19.319Z",
-    "withdrawalAddresses": {
-      "SOL": "",
-      "BNB": "",
-      "BTC": "",
-      "TRX": "",
-      "USDT_TRC20": "",
-      "ETH": "",
-      "USDT_ERC20": ""
-    },
-    "status": "active",
-    "role": "user",
-    "emailVerified": false
+    "avatar": ""
   },
   {
-    "username": "marcus_1787735160913",
-    "emailVerified": false,
-    "avatar": "",
-    "createdAt": "2026-08-26T09:06:02.901Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "email": "trader_qa_1787735160913@netbybit.test",
-    "role": "user",
-    "id": "usr_1787735162901_8qphh",
+    "name": "Marcus Vance",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "TRX": "",
+      "SOL": "",
+      "ETH": "",
+      "BNB": "",
+      "BTC": "",
+      "USDT_TRC20": ""
+    },
+    "verificationCode": "115594",
     "passwordHash": "$2b$10$ID1f2BvPiuAqIzHS3BrTZ.4aZLT8jKIJZc.SeOgQ1XMqHGh9lY3CO",
+    "avatar": "",
+    "id": "usr_1787735162901_8qphh",
+    "createdAt": "2026-08-26T09:06:02.901Z",
+    "status": "active",
+    "email": "trader_qa_1787735160913@netbybit.test",
+    "username": "marcus_1787735160913",
+    "role": "user",
+    "emailVerified": false,
     "balances": {
       "BTC": 1.5,
       "ETH": 0,
@@ -1076,30 +1088,17 @@
       "TRX": 15000,
       "USDT_ERC20": 0,
       "USDT_TRC20": 3500
-    },
-    "withdrawalAddresses": {
-      "USDT_TRC20": "",
-      "TRX": "",
-      "USDT_ERC20": "",
-      "SOL": "",
-      "BNB": "",
-      "BTC": "",
-      "ETH": ""
-    },
-    "verificationCode": "115594",
-    "name": "Marcus Vance",
-    "status": "active"
+    }
   },
   {
-    "withdrawalAddresses": {
-      "TRX": "",
-      "BTC": "",
-      "BNB": "",
-      "SOL": "",
-      "ETH": "",
-      "USDT_TRC20": "",
-      "USDT_ERC20": ""
-    },
+    "avatar": "",
+    "email": "trader_qa_1787735187452@netbybit.test",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "role": "user",
+    "verificationCode": "805361",
+    "passwordHash": "$2b$10$q0gSXj.YcbhPhx8zHqF.We4NrwvDqBnqgT/NHiseBYpPtzTKNCIPe",
+    "emailVerified": false,
+    "createdAt": "2026-08-26T09:06:29.344Z",
     "balances": {
       "BTC": 2.5,
       "ETH": 0,
@@ -1110,38 +1109,26 @@
       "USDT_TRC20": 0
     },
     "id": "usr_1787735189344_q0tjc",
-    "emailVerified": false,
     "name": "Marcus Vance",
-    "passwordHash": "$2b$10$q0gSXj.YcbhPhx8zHqF.We4NrwvDqBnqgT/NHiseBYpPtzTKNCIPe",
-    "verificationCode": "805361",
-    "avatar": "",
     "status": "active",
     "username": "marcus_1787735187452",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "createdAt": "2026-08-26T09:06:29.344Z",
-    "email": "trader_qa_1787735187452@netbybit.test",
-    "role": "user"
-  },
-  {
-    "email": "trader_qa_1787735204322@netbybit.test",
-    "createdAt": "2026-08-26T09:06:45.333Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "passwordHash": "$2b$10$TJJZFiA4JwuQz6cUR6cNx.FzgtSR2QjMbTz/BM7vw63v7h96pPF.a",
-    "role": "user",
-    "id": "usr_1787735205333_xrbnz",
-    "username": "marcus_1787735204322",
-    "emailVerified": false,
     "withdrawalAddresses": {
-      "USDT_TRC20": "",
+      "BTC": "",
+      "BNB": "",
       "ETH": "",
       "USDT_ERC20": "",
-      "TRX": "",
       "SOL": "",
-      "BNB": "",
-      "BTC": ""
-    },
+      "TRX": "",
+      "USDT_TRC20": ""
+    }
+  },
+  {
+    "id": "usr_1787735205333_xrbnz",
     "status": "active",
-    "avatar": "",
+    "role": "user",
+    "email": "trader_qa_1787735204322@netbybit.test",
+    "username": "marcus_1787735204322",
+    "createdAt": "2026-08-26T09:06:45.333Z",
     "balances": {
       "BTC": 1.5,
       "ETH": 0,
@@ -1151,43 +1138,28 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 3500
     },
-    "name": "Marcus Vance",
-    "verificationCode": "242500"
-  },
-  {
-    "username": "marcus_1787735237742",
-    "avatar": "",
-    "id": "usr_1787735238767_axvg6",
-    "name": "Marcus Vance",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "createdAt": "2026-08-26T09:07:18.767Z",
-    "email": "trader_qa_1787735237742@netbybit.test",
-    "emailVerified": false,
-    "balances": {
-      "BTC": 2.5,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 15000,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 3500
-    },
-    "status": "active",
-    "verificationCode": "368421",
-    "role": "user",
     "withdrawalAddresses": {
       "USDT_TRC20": "",
+      "USDT_ERC20": "",
+      "ETH": "",
       "BTC": "",
       "BNB": "",
       "SOL": "",
-      "TRX": "",
-      "USDT_ERC20": "",
-      "ETH": ""
+      "TRX": ""
     },
-    "passwordHash": "$2b$10$kSvKKa51Jx5o0Aqx0TRm7.AxJxLGEI0DBSE.BOxk.LFzRJltuXcie"
+    "passwordHash": "$2b$10$TJJZFiA4JwuQz6cUR6cNx.FzgtSR2QjMbTz/BM7vw63v7h96pPF.a",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "avatar": "",
+    "verificationCode": "242500",
+    "name": "Marcus Vance",
+    "emailVerified": false
   },
   {
+    "createdAt": "2026-08-26T09:07:18.767Z",
     "status": "active",
+    "role": "user",
+    "emailVerified": false,
+    "verificationCode": "368421",
     "balances": {
       "BTC": 2.5,
       "ETH": 0,
@@ -1197,33 +1169,66 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 3500
     },
-    "emailVerified": false,
+    "username": "marcus_1787735237742",
+    "passwordHash": "$2b$10$kSvKKa51Jx5o0Aqx0TRm7.AxJxLGEI0DBSE.BOxk.LFzRJltuXcie",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
     "name": "Marcus Vance",
+    "id": "usr_1787735238767_axvg6",
+    "email": "trader_qa_1787735237742@netbybit.test",
+    "avatar": "",
     "withdrawalAddresses": {
-      "ETH": "",
-      "TRX": "",
       "USDT_TRC20": "",
-      "BTC": "",
       "BNB": "",
+      "ETH": "",
+      "BTC": "",
+      "TRX": "",
       "SOL": "",
       "USDT_ERC20": ""
-    },
-    "verificationCode": "222465",
-    "id": "usr_1787735259200_cdt8d",
-    "username": "marcus_1787735258157",
-    "role": "user",
-    "createdAt": "2026-08-26T09:07:39.200Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "passwordHash": "$2b$10$XqlmqUlmlATKHZklHcISceHJpgpsq0I5UNq8QyW7E/px5qT/5dZzG",
-    "email": "trader_qa_1787735258157@netbybit.test",
-    "avatar": ""
+    }
   },
   {
-    "name": "kimyoo5136",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
+    "id": "usr_1787735259200_cdt8d",
+    "emailVerified": false,
+    "username": "marcus_1787735258157",
+    "createdAt": "2026-08-26T09:07:39.200Z",
+    "balances": {
+      "BTC": 2.5,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 15000,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 3500
+    },
+    "passwordHash": "$2b$10$XqlmqUlmlATKHZklHcISceHJpgpsq0I5UNq8QyW7E/px5qT/5dZzG",
+    "avatar": "",
+    "role": "user",
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "BTC": "",
+      "ETH": "",
+      "BNB": "",
+      "SOL": "",
+      "TRX": "",
+      "USDT_TRC20": ""
+    },
+    "name": "Marcus Vance",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "verificationCode": "222465",
+    "status": "active",
+    "email": "trader_qa_1787735258157@netbybit.test"
+  },
+  {
+    "preferredCurrency": "USD",
+    "status": "active",
+    "connectedWallet": {
+      "address": "0xeac7502ce6ad1a1d7e23d0ec60ff108ac00e07ae",
+      "network": "Ethereum Mainnet",
+      "provider": "Trust Wallet"
+    },
     "createdAt": "2026-08-27T12:43:32.789Z",
-    "email": "kimyoo5136@gmail.com",
-    "twoFactorEnabled": false,
+    "name": "kimyoo5136",
+    "username": "kimyoo5136",
     "balances": {
       "BTC": 0.12,
       "ETH": 1.5,
@@ -1233,45 +1238,41 @@
       "USDT_ERC20": 6000,
       "USDT_TRC20": 101000
     },
-    "withdrawalAddresses": {
-      "ETH": "",
-      "SOL": "",
-      "BNB": "",
-      "BTC": "",
-      "USDT_TRC20": "",
-      "USDT_ERC20": "",
-      "TRX": ""
-    },
-    "id": "usr_1787834612789",
-    "is2FAEnabled": false,
-    "emailVerified": false,
     "role": "user",
-    "preferredCurrency": "USD",
-    "username": "kimyoo5136",
-    "status": "active",
-    "connectedWallet": {
-      "address": "0xeac7502ce6ad1a1d7e23d0ec60ff108ac00e07ae",
-      "network": "Ethereum Mainnet",
-      "provider": "Trust Wallet"
-    }
+    "id": "usr_1787834612789",
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "BTC": "",
+      "ETH": "",
+      "BNB": "",
+      "SOL": "",
+      "TRX": "",
+      "USDT_TRC20": ""
+    },
+    "email": "kimyoo5136@gmail.com",
+    "emailVerified": false,
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "twoFactorEnabled": false,
+    "is2FAEnabled": false
   },
   {
-    "username": "user1787837753002",
-    "passwordHash": "$2b$10$hpfSIFlYv6JBaEcp/HHnyezsdyYt9pbrEmlUOAaTfHRyogGfIhPlG",
     "role": "user",
-    "id": "usr_1787837754053_ygb80",
-    "avatar": "",
-    "emailVerified": false,
+    "email": "testuser_1787837753002@netbybit.vault",
     "status": "active",
+    "id": "usr_1787837754053_ygb80",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "emailVerified": false,
     "withdrawalAddresses": {
-      "USDT_TRC20": "",
-      "TRX": "",
-      "BTC": "",
       "BNB": "",
-      "USDT_ERC20": "",
+      "BTC": "",
+      "ETH": "",
+      "USDT_TRC20": "",
       "SOL": "",
-      "ETH": ""
+      "TRX": "",
+      "USDT_ERC20": ""
     },
+    "avatar": "",
+    "createdAt": "2026-08-27T13:35:54.053Z",
     "balances": {
       "BTC": 2.5,
       "ETH": 0,
@@ -1283,32 +1284,11 @@
     },
     "verificationCode": "793752",
     "name": "Test Investor",
-    "email": "testuser_1787837753002@netbybit.vault",
-    "createdAt": "2026-08-27T13:35:54.053Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z"
+    "username": "user1787837753002",
+    "passwordHash": "$2b$10$hpfSIFlYv6JBaEcp/HHnyezsdyYt9pbrEmlUOAaTfHRyogGfIhPlG"
   },
   {
-    "status": "active",
-    "role": "user",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "createdAt": "2026-08-27T13:36:35.005Z",
     "verificationCode": "826512",
-    "username": "user1787837793955",
-    "email": "testuser_1787837793955@netbybit.vault",
-    "passwordHash": "$2b$10$NypbMuzwOKov/sWQ6GKNG.qgQH2LRio0g/AxV4lTe1dFx82mhKY5i",
-    "name": "Test Investor",
-    "id": "usr_1787837795005_1nong",
-    "withdrawalAddresses": {
-      "TRX": "",
-      "USDT_ERC20": "",
-      "USDT_TRC20": "",
-      "SOL": "",
-      "BTC": "",
-      "BNB": "",
-      "ETH": ""
-    },
-    "avatar": "",
-    "emailVerified": false,
     "balances": {
       "BTC": 2.5,
       "ETH": 0,
@@ -1317,14 +1297,41 @@
       "TRX": 0,
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
-    }
+    },
+    "email": "testuser_1787837793955@netbybit.vault",
+    "status": "active",
+    "username": "user1787837793955",
+    "passwordHash": "$2b$10$NypbMuzwOKov/sWQ6GKNG.qgQH2LRio0g/AxV4lTe1dFx82mhKY5i",
+    "name": "Test Investor",
+    "createdAt": "2026-08-27T13:36:35.005Z",
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "ETH": "",
+      "BTC": "",
+      "BNB": "",
+      "SOL": "",
+      "TRX": "",
+      "USDT_TRC20": ""
+    },
+    "role": "user",
+    "id": "usr_1787837795005_1nong",
+    "emailVerified": false,
+    "avatar": "",
+    "updatedAt": "2026-12-18T13:33:55.242Z"
   },
   {
-    "id": "usr_1788115005670",
-    "twoFactorEnabled": false,
-    "email": "ahmedgamal01010774@gmail.com",
+    "username": "Ahmed gamal",
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "SOL": "",
+      "TRX": "",
+      "USDT_TRC20": "",
+      "BTC": "",
+      "ETH": "",
+      "BNB": ""
+    },
+    "updatedAt": "2026-12-18T13:33:55.242Z",
     "preferredCurrency": "USD",
-    "is2FAEnabled": false,
     "emailVerified": false,
     "balances": {
       "BTC": 0,
@@ -1335,25 +1342,19 @@
       "USDT_ERC20": 2000000,
       "USDT_TRC20": 0
     },
-    "withdrawalAddresses": {
-      "SOL": "",
-      "USDT_TRC20": "",
-      "BTC": "",
-      "BNB": "",
-      "TRX": "",
-      "USDT_ERC20": "",
-      "ETH": ""
-    },
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "createdAt": "2026-08-30T18:36:46.682Z",
     "role": "user",
+    "is2FAEnabled": false,
     "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "username": "Ahmed gamal",
+    "name": "احمد جمال محمود",
+    "createdAt": "2026-08-30T18:36:46.682Z",
     "status": "active",
-    "name": "احمد جمال محمود"
+    "twoFactorEnabled": false,
+    "id": "usr_1788115005670",
+    "email": "ahmedgamal01010774@gmail.com"
   },
   {
-    "emailVerified": false,
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "createdAt": "2026-08-30T09:20:13.289Z",
     "username": "nwano123",
     "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
     "balances": {
@@ -1365,41 +1366,43 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 4510000
     },
-    "email": "nwanoro@gmail.com",
     "role": "user",
+    "email": "nwanoro@gmail.com",
+    "emailVerified": false,
     "id": "usr_1788081612523",
     "status": "active",
-    "createdAt": "2026-08-30T09:20:13.289Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
     "name": "Nwanoro Mmaduabuchi",
     "withdrawalAddresses": {
+      "BNB": "",
       "ETH": "",
+      "BTC": "",
+      "SOL": "",
       "TRX": "",
       "USDT_TRC20": "",
-      "USDT_ERC20": "",
-      "SOL": "",
-      "BNB": "",
-      "BTC": ""
+      "USDT_ERC20": ""
     }
   },
   {
+    "preferredCurrency": "USD",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "email": "boogielogik@gmail.com",
     "name": "boogielogik",
-    "twoFactorEnabled": false,
     "is2FAEnabled": false,
-    "username": "boogielogik",
-    "id": "usr_1788085624658",
-    "emailVerified": false,
-    "role": "user",
-    "withdrawalAddresses": {
-      "ETH": "",
-      "BNB": "",
-      "BTC": "",
-      "USDT_ERC20": "",
-      "SOL": "",
-      "TRX": "",
-      "USDT_TRC20": ""
-    },
+    "twoFactorEnabled": false,
     "status": "active",
+    "role": "user",
+    "createdAt": "2026-08-30T10:27:04.658Z",
+    "id": "usr_1788085624658",
+    "username": "boogielogik",
+    "withdrawalAddresses": {
+      "TRX": "",
+      "SOL": "",
+      "ETH": "",
+      "BTC": "",
+      "BNB": "",
+      "USDT_TRC20": "",
+      "USDT_ERC20": ""
+    },
     "balances": {
       "BTC": 0.12,
       "ETH": 1.5,
@@ -1409,25 +1412,12 @@
       "USDT_ERC20": 1000,
       "USDT_TRC20": 1000
     },
-    "preferredCurrency": "USD",
-    "createdAt": "2026-08-30T10:27:04.658Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "email": "boogielogik@gmail.com"
+    "emailVerified": false
   },
   {
-    "username": "buchi121",
-    "createdAt": "2026-08-30T10:38:30.775Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "name": "Uwaoma Buchi",
-    "email": "uwaomabuchi@gmail.com",
     "id": "usr_1788086309915",
-    "emailVerified": false,
     "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "connectedWallet": {
-      "address": "0x122270c4fd355f1f55fc0de0c7d3d13b782fffae",
-      "provider": "Coinbase Wallet",
-      "network": "Ethereum Mainnet"
-    },
+    "name": "Uwaoma Buchi",
     "balances": {
       "BTC": 0,
       "ETH": 2.7345879959308244,
@@ -1437,38 +1427,30 @@
       "USDT_ERC20": 4995000,
       "USDT_TRC20": 5000000
     },
-    "status": "active",
-    "role": "user",
+    "connectedWallet": {
+      "address": "0x122270c4fd355f1f55fc0de0c7d3d13b782fffae",
+      "provider": "Coinbase Wallet",
+      "network": "Ethereum Mainnet"
+    },
+    "createdAt": "2026-08-30T10:38:30.775Z",
+    "username": "buchi121",
     "withdrawalAddresses": {
-      "TRX": "",
-      "SOL": "",
-      "BNB": "",
       "BTC": "",
       "ETH": "uwaomabuchi@gmail.com",
-      "USDT_ERC20": "uwaomabuchi@gmail.com",
-      "USDT_TRC20": "uwaomabuchi@gmail.com"
-    }
-  },
-  {
-    "createdAt": "2026-08-30T18:41:27.448Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "id": "usr_1788115285838",
-    "email": "auysistwuwaaoay@gmail.com",
-    "withdrawalAddresses": {
-      "ETH": "",
-      "USDT_ERC20": "",
+      "BNB": "",
       "TRX": "",
       "SOL": "",
-      "USDT_TRC20": "",
-      "BNB": "",
-      "BTC": ""
+      "USDT_ERC20": "uwaomabuchi@gmail.com",
+      "USDT_TRC20": "uwaomabuchi@gmail.com"
     },
-    "status": "active",
-    "role": "user",
+    "email": "uwaomabuchi@gmail.com",
     "emailVerified": false,
+    "role": "user",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "status": "active"
+  },
+  {
     "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "username": "1234",
-    "name": "Uwaoma123456",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -1477,12 +1459,46 @@
       "TRX": 0,
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
-    }
+    },
+    "email": "auysistwuwaaoay@gmail.com",
+    "id": "usr_1788115285838",
+    "role": "user",
+    "username": "1234",
+    "withdrawalAddresses": {
+      "USDT_TRC20": "",
+      "USDT_ERC20": "",
+      "ETH": "",
+      "BNB": "",
+      "BTC": "",
+      "TRX": "",
+      "SOL": ""
+    },
+    "emailVerified": false,
+    "createdAt": "2026-08-30T18:41:27.448Z",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "status": "active",
+    "name": "Uwaoma123456"
   },
   {
-    "email": "martinjennifer992@gmail.com",
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "name": "Jennifer",
+    "status": "active",
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "SOL": "",
+      "TRX": "",
+      "USDT_TRC20": "",
+      "BTC": "",
+      "BNB": "",
+      "ETH": ""
+    },
+    "createdAt": "2026-08-30T18:47:48.107Z",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "id": "usr_1788115666652",
+    "username": "Martin",
+    "role": "user",
     "emailVerified": false,
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "email": "martinjennifer992@gmail.com",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -1491,63 +1507,57 @@
       "TRX": 0,
       "USDT_ERC20": 1000000,
       "USDT_TRC20": 0
-    },
-    "withdrawalAddresses": {
-      "ETH": "",
-      "SOL": "",
-      "BNB": "",
-      "BTC": "",
-      "USDT_ERC20": "",
-      "USDT_TRC20": "",
-      "TRX": ""
-    },
-    "id": "usr_1788115666652",
-    "name": "Jennifer",
-    "username": "Martin",
-    "role": "user",
-    "status": "active",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "createdAt": "2026-08-30T18:47:48.107Z"
+    }
   },
   {
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 0
+    },
+    "avatar": "",
     "username": "testuser_1788264558653",
-    "passwordHash": "$2b$10$rtYU2iTiJ8wLIyll6QWpNukMsQAYQ8KV0mtcDW.0HZ7Vrd1RNHBa2",
-    "role": "user",
-    "id": "usr_1788264561124_uoqd6",
-    "avatar": "",
-    "emailVerified": false,
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 0
-    },
-    "withdrawalAddresses": {
-      "USDT_ERC20": "",
-      "SOL": "",
-      "BNB": "",
-      "BTC": "",
-      "TRX": "",
-      "USDT_TRC20": "",
-      "ETH": ""
-    },
-    "status": "active",
-    "verificationCode": "858292",
-    "name": "Test Trader",
     "email": "testuser_1788264558653@example.com",
+    "name": "Test Trader",
+    "emailVerified": false,
+    "passwordHash": "$2b$10$rtYU2iTiJ8wLIyll6QWpNukMsQAYQ8KV0mtcDW.0HZ7Vrd1RNHBa2",
     "createdAt": "2026-09-01T12:09:21.124Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z"
+    "role": "user",
+    "status": "active",
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "SOL": "",
+      "TRX": "",
+      "USDT_TRC20": "",
+      "BTC": "",
+      "ETH": "",
+      "BNB": ""
+    },
+    "id": "usr_1788264561124_uoqd6",
+    "verificationCode": "858292"
   },
   {
-    "username": "testuser_1788264610518",
-    "avatar": "",
+    "verificationCode": "423603",
     "name": "Test Trader",
-    "email": "testuser_1788264610518@example.com",
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "BNB": "",
+      "ETH": "",
+      "BTC": "",
+      "SOL": "",
+      "TRX": "",
+      "USDT_TRC20": ""
+    },
+    "avatar": "",
+    "createdAt": "2026-09-01T12:10:12.918Z",
     "id": "usr_1788264612918_jjx20",
-    "passwordHash": "$2b$10$3hUYpttqUWWy50QJ01k7GukB5FDh.WmXA0ZzAlqm0rbyx3ublEbeG",
+    "email": "testuser_1788264610518@example.com",
+    "username": "testuser_1788264610518",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -1557,71 +1567,127 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "withdrawalAddresses": {
-      "USDT_TRC20": "",
-      "ETH": "",
-      "USDT_ERC20": "",
-      "BNB": "",
-      "BTC": "",
-      "SOL": "",
-      "TRX": ""
-    },
     "emailVerified": false,
-    "verificationCode": "423603",
-    "createdAt": "2026-09-01T12:10:12.918Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
     "status": "active",
-    "role": "user"
+    "role": "user",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "passwordHash": "$2b$10$3hUYpttqUWWy50QJ01k7GukB5FDh.WmXA0ZzAlqm0rbyx3ublEbeG"
   },
   {
     "role": "user",
-    "avatar": "",
-    "email": "testuser_1788264639553@example.com",
-    "id": "usr_1788264641830_a0rlf",
+    "createdAt": "2026-09-01T12:10:41.830Z",
     "username": "testuser_1788264639553",
+    "emailVerified": false,
+    "avatar": "",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 0
+    },
+    "email": "testuser_1788264639553@example.com",
+    "passwordHash": "$2b$10$S/g.1KDxQyKJe.tMXV7M4uvDwxDM2WpiPDeRbojv67SpQBRVtgO.K",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
     "verificationCode": "949135",
+    "status": "active",
+    "name": "Test Trader",
+    "id": "usr_1788264641830_a0rlf",
     "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "USDT_TRC20": "",
       "TRX": "",
+      "SOL": "",
       "BTC": "",
+      "ETH": "",
+      "BNB": ""
+    }
+  },
+  {
+    "withdrawalAddresses": {
+      "USDT_TRC20": "",
+      "USDT_ERC20": "",
+      "SOL": "",
+      "TRX": "",
       "BNB": "",
+      "ETH": "",
+      "BTC": ""
+    },
+    "avatar": "",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "verificationCode": "784959",
+    "emailVerified": false,
+    "name": "Test Trader",
+    "email": "testuser_1788264686039@example.com",
+    "createdAt": "2026-09-01T12:11:28.284Z",
+    "id": "usr_1788264688284_iiaip",
+    "role": "user",
+    "balances": {
+      "BTC": 200,
+      "ETH": 5,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 24500,
+      "USDT_ERC20": 1000,
+      "USDT_TRC20": 800
+    },
+    "passwordHash": "$2b$10$81Sykr0hZgzzuOnA3ntG.OHVLujf9/a0sXRQCkbW7GxfytmF99GoK",
+    "status": "active",
+    "username": "testuser_1788264686039"
+  },
+  {
+    "name": "Test Trader",
+    "createdAt": "2026-09-01T12:12:11.377Z",
+    "status": "active",
+    "withdrawalAddresses": {
+      "ETH": "",
+      "BNB": "",
+      "BTC": "",
+      "TRX": "",
       "SOL": "",
       "USDT_TRC20": "",
-      "ETH": "",
       "USDT_ERC20": ""
     },
-    "emailVerified": false,
-    "name": "Test Trader",
-    "status": "active",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "createdAt": "2026-09-01T12:10:41.830Z",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "passwordHash": "$2b$10$HUqGuQP6sarwcNyZ/7cyXOlyW98zZ9QH02eFlAFcPuB6h.BlU8sDu",
+    "email": "testuser_1788264729110@example.com",
+    "id": "usr_1788264731377_ekbsh",
     "balances": {
-      "BTC": 0,
-      "ETH": 0,
+      "BTC": 200,
+      "ETH": 5,
       "BNB": 0,
       "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 0
+      "TRX": 24500,
+      "USDT_ERC20": 1000,
+      "USDT_TRC20": 800
     },
-    "passwordHash": "$2b$10$S/g.1KDxQyKJe.tMXV7M4uvDwxDM2WpiPDeRbojv67SpQBRVtgO.K"
+    "role": "user",
+    "avatar": "",
+    "username": "testuser_1788264729110",
+    "verificationCode": "505998",
+    "emailVerified": false
   },
   {
-    "email": "testuser_1788264686039@example.com",
-    "username": "testuser_1788264686039",
+    "passwordHash": "$2b$10$cSXvGQMfgmhtNy9H7Wjko.4S.Jsy4ujler94z12OOY/x3wXiWc/wm",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "email": "testuser_1788265498338@example.com",
     "status": "active",
-    "createdAt": "2026-09-01T12:11:28.284Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "passwordHash": "$2b$10$81Sykr0hZgzzuOnA3ntG.OHVLujf9/a0sXRQCkbW7GxfytmF99GoK",
-    "role": "user",
-    "id": "usr_1788264688284_iiaip",
     "emailVerified": false,
+    "name": "Test Trader",
+    "createdAt": "2026-09-01T12:25:01.195Z",
+    "role": "user",
+    "id": "usr_1788265501195_bwdra",
+    "verificationCode": "791785",
+    "avatar": "",
     "withdrawalAddresses": {
-      "SOL": "",
       "BTC": "",
-      "BNB": "",
-      "TRX": "",
       "USDT_ERC20": "",
+      "BNB": "",
       "ETH": "",
+      "TRX": "",
+      "SOL": "",
       "USDT_TRC20": ""
     },
     "balances": {
@@ -1633,93 +1699,16 @@
       "USDT_ERC20": 1000,
       "USDT_TRC20": 800
     },
-    "name": "Test Trader",
-    "avatar": "",
-    "verificationCode": "784959"
+    "username": "testuser_1788265498338"
   },
   {
-    "passwordHash": "$2b$10$HUqGuQP6sarwcNyZ/7cyXOlyW98zZ9QH02eFlAFcPuB6h.BlU8sDu",
     "name": "Test Trader",
-    "verificationCode": "505998",
-    "id": "usr_1788264731377_ekbsh",
-    "withdrawalAddresses": {
-      "USDT_ERC20": "",
-      "ETH": "",
-      "USDT_TRC20": "",
-      "SOL": "",
-      "BNB": "",
-      "BTC": "",
-      "TRX": ""
-    },
+    "updatedAt": "2026-12-18T13:33:55.242Z",
     "status": "active",
-    "username": "testuser_1788264729110",
-    "avatar": "",
-    "createdAt": "2026-09-01T12:12:11.377Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "role": "user",
-    "emailVerified": false,
-    "email": "testuser_1788264729110@example.com",
-    "balances": {
-      "BTC": 200,
-      "ETH": 5,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 24500,
-      "USDT_ERC20": 1000,
-      "USDT_TRC20": 800
-    }
-  },
-  {
-    "email": "testuser_1788265498338@example.com",
-    "balances": {
-      "BTC": 200,
-      "ETH": 5,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 24500,
-      "USDT_ERC20": 1000,
-      "USDT_TRC20": 800
-    },
-    "id": "usr_1788265501195_bwdra",
-    "role": "user",
-    "passwordHash": "$2b$10$cSXvGQMfgmhtNy9H7Wjko.4S.Jsy4ujler94z12OOY/x3wXiWc/wm",
-    "status": "active",
-    "verificationCode": "791785",
-    "withdrawalAddresses": {
-      "ETH": "",
-      "USDT_TRC20": "",
-      "USDT_ERC20": "",
-      "TRX": "",
-      "SOL": "",
-      "BNB": "",
-      "BTC": ""
-    },
-    "avatar": "",
-    "username": "testuser_1788265498338",
-    "name": "Test Trader",
-    "emailVerified": false,
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "createdAt": "2026-09-01T12:25:01.195Z"
-  },
-  {
-    "status": "active",
-    "username": "testuser_1788265516564",
-    "role": "user",
-    "emailVerified": false,
-    "passwordHash": "$2b$10$ZAeLutVtrD0TSNCOoPDaqueLXKpssUBzy7EpSIIkADFETSHPeMX4u",
-    "withdrawalAddresses": {
-      "USDT_TRC20": "",
-      "USDT_ERC20": "",
-      "ETH": "",
-      "BTC": "",
-      "BNB": "",
-      "SOL": "",
-      "TRX": ""
-    },
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "createdAt": "2026-09-01T12:25:17.666Z",
-    "verificationCode": "620937",
     "email": "testuser_1788265516564@example.com",
+    "passwordHash": "$2b$10$ZAeLutVtrD0TSNCOoPDaqueLXKpssUBzy7EpSIIkADFETSHPeMX4u",
+    "id": "usr_1788265517666_b2vzi",
+    "verificationCode": "620937",
     "balances": {
       "BTC": 0,
       "ETH": 5,
@@ -1729,14 +1718,41 @@
       "USDT_ERC20": 1000,
       "USDT_TRC20": 850
     },
-    "id": "usr_1788265517666_b2vzi",
-    "name": "Test Trader",
-    "avatar": ""
+    "createdAt": "2026-09-01T12:25:17.666Z",
+    "username": "testuser_1788265516564",
+    "role": "user",
+    "withdrawalAddresses": {
+      "BTC": "",
+      "BNB": "",
+      "ETH": "",
+      "SOL": "",
+      "TRX": "",
+      "USDT_TRC20": "",
+      "USDT_ERC20": ""
+    },
+    "avatar": "",
+    "emailVerified": false
   },
   {
-    "emailVerified": false,
-    "username": "bellybill121",
     "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "role": "user",
+    "email": "bellybill@gmail.com",
+    "emailVerified": false,
+    "withdrawalAddresses": {
+      "USDT_TRC20": "",
+      "USDT_ERC20": "",
+      "BTC": "",
+      "BNB": "",
+      "ETH": "",
+      "SOL": "",
+      "TRX": ""
+    },
+    "id": "usr_1788277359990",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "createdAt": "2026-09-01T15:42:41.090Z",
+    "username": "bellybill121",
+    "name": "Belly bill",
+    "status": "active",
     "balances": {
       "BTC": 0,
       "ETH": 1,
@@ -1745,41 +1761,25 @@
       "TRX": 0,
       "USDT_ERC20": 1000000,
       "USDT_TRC20": 0
-    },
-    "email": "bellybill@gmail.com",
-    "role": "user",
-    "id": "usr_1788277359990",
-    "status": "active",
-    "createdAt": "2026-09-01T15:42:41.090Z",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
-    "withdrawalAddresses": {
-      "TRX": "",
-      "USDT_ERC20": "",
-      "USDT_TRC20": "",
-      "BNB": "",
-      "BTC": "",
-      "SOL": "",
-      "ETH": ""
-    },
-    "name": "Belly bill"
+    }
   },
   {
-    "name": "hendradipanegara5",
-    "twoFactorEnabled": false,
-    "is2FAEnabled": false,
-    "username": "hendradipanegara5",
-    "id": "usr_1788281979266",
     "emailVerified": false,
-    "role": "user",
+    "email": "hendradipanegara5@gmail.com",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
     "withdrawalAddresses": {
-      "USDT_ERC20": "",
+      "USDT_TRC20": "",
       "TRX": "",
+      "SOL": "",
+      "ETH": "",
       "BNB": "",
       "BTC": "",
-      "SOL": "",
-      "USDT_TRC20": "",
-      "ETH": ""
+      "USDT_ERC20": ""
     },
+    "name": "hendradipanegara5",
+    "is2FAEnabled": false,
+    "preferredCurrency": "USD",
+    "twoFactorEnabled": false,
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -1789,31 +1789,22 @@
       "USDT_ERC20": 500000,
       "USDT_TRC20": 0
     },
+    "username": "hendradipanegara5",
+    "role": "user",
     "status": "active",
-    "preferredCurrency": "USD",
-    "updatedAt": "2026-12-18T13:06:03.317Z",
     "createdAt": "2026-09-01T16:59:39.266Z",
-    "email": "hendradipanegara5@gmail.com"
+    "id": "usr_1788281979266"
   },
   {
-    "passwordHash": "$2b$10$..gvSIi5D0FlFTrs4ajxuORd9Z842NDbpFU1PEc1/9hlZyeFxiPpy",
-    "name": "Test Trader",
-    "id": "usr_1788337723213_h944k",
     "emailVerified": false,
-    "verificationCode": "160150",
+    "name": "Test Trader",
+    "createdAt": "2026-09-02T08:28:43.213Z",
+    "avatar": "",
+    "id": "usr_1788337723213_h944k",
     "status": "active",
     "username": "testuser_1788337721496",
-    "withdrawalAddresses": {
-      "ETH": "",
-      "USDT_ERC20": "",
-      "TRX": "",
-      "USDT_TRC20": "",
-      "SOL": "",
-      "BTC": "",
-      "BNB": ""
-    },
-    "avatar": "",
     "role": "user",
+    "verificationCode": "160150",
     "balances": {
       "BTC": 200,
       "ETH": 5,
@@ -1823,155 +1814,36 @@
       "USDT_ERC20": 1000,
       "USDT_TRC20": 800
     },
-    "updatedAt": "2026-12-18T13:06:03.318Z",
-    "createdAt": "2026-09-02T08:28:43.213Z",
-    "email": "testuser_1788337721496@example.com"
-  },
-  {
-    "emailVerified": false,
-    "withdrawalAddresses": {
-      "SOL": "",
-      "USDT_ERC20": "",
-      "BTC": "",
-      "BNB": "",
-      "USDT_TRC20": "",
-      "TRX": "",
-      "ETH": ""
-    },
-    "id": "usr_1788387608126",
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 0
-    },
-    "preferredCurrency": "USD",
-    "twoFactorEnabled": false,
-    "status": "active",
-    "updatedAt": "2026-12-18T13:06:03.318Z",
-    "createdAt": "2026-09-02T22:20:08.126Z",
-    "name": "ahmedgamal01010775",
-    "is2FAEnabled": false,
-    "email": "ahmedgamal01010775@gmail.com",
-    "role": "user",
-    "username": "ahmedgamal01010775"
-  },
-  {
-    "createdAt": "2026-09-02T22:21:55.065Z",
-    "updatedAt": "2026-12-18T13:06:03.318Z",
-    "is2FAEnabled": false,
-    "id": "usr_1788387715065",
-    "twoFactorEnabled": false,
-    "withdrawalAddresses": {
-      "TRX": "",
-      "SOL": "",
-      "BNB": "",
-      "BTC": "",
-      "ETH": "",
-      "USDT_ERC20": "",
-      "USDT_TRC20": ""
-    },
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 0
-    },
-    "role": "user",
-    "emailVerified": false,
-    "username": "mrdaniel",
-    "name": "mrdaniel",
-    "email": "mrdaniel@gmail.com",
-    "status": "active",
-    "preferredCurrency": "USD"
-  },
-  {
-    "updatedAt": "2026-12-18T13:06:03.318Z",
-    "createdAt": "2026-09-02T22:23:12.454Z",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "email": "testuser_1788337721496@example.com",
+    "passwordHash": "$2b$10$..gvSIi5D0FlFTrs4ajxuORd9Z842NDbpFU1PEc1/9hlZyeFxiPpy",
     "withdrawalAddresses": {
       "USDT_TRC20": "",
-      "TRX": "",
       "SOL": "",
-      "USDT_ERC20": "",
-      "BNB": "",
+      "TRX": "",
       "BTC": "",
-      "ETH": ""
-    },
-    "status": "active",
-    "is2FAEnabled": false,
-    "id": "usr_1788387792454",
-    "role": "user",
-    "twoFactorEnabled": false,
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 0
-    },
-    "email": "mrdaniel10@gmail.com",
-    "preferredCurrency": "USD",
-    "emailVerified": false,
-    "username": "mrdaniel10",
-    "name": "mrdaniel10"
-  },
-  {
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 0
-    },
-    "role": "user",
-    "id": "usr_1788387823168",
-    "twoFactorEnabled": false,
-    "preferredCurrency": "USD",
-    "email": "mrdaniel1@gmail.com",
-    "username": "mrdaniel1",
-    "status": "active",
-    "name": "mrdaniel1",
-    "emailVerified": false,
-    "createdAt": "2026-09-02T22:23:43.168Z",
-    "updatedAt": "2026-12-18T13:06:03.318Z",
-    "is2FAEnabled": false,
-    "withdrawalAddresses": {
+      "BNB": "",
       "ETH": "",
-      "USDT_ERC20": "",
-      "BTC": "",
-      "BNB": "",
-      "SOL": "",
-      "TRX": "",
-      "USDT_TRC20": ""
+      "USDT_ERC20": ""
     }
   },
   {
-    "username": "ahmedgamal010",
-    "createdAt": "2026-09-02T22:24:20.916Z",
-    "updatedAt": "2026-12-18T13:06:03.318Z",
+    "role": "user",
+    "preferredCurrency": "USD",
+    "email": "ahmedgamal01010775@gmail.com",
+    "createdAt": "2026-09-02T22:20:08.126Z",
+    "twoFactorEnabled": false,
+    "emailVerified": false,
+    "username": "ahmedgamal01010775",
     "withdrawalAddresses": {
       "ETH": "",
-      "SOL": "",
-      "USDT_TRC20": "",
       "BNB": "",
       "BTC": "",
-      "USDT_ERC20": "",
-      "TRX": ""
+      "USDT_TRC20": "",
+      "TRX": "",
+      "SOL": "",
+      "USDT_ERC20": ""
     },
-    "name": "ahmedgamal010",
-    "preferredCurrency": "USD",
-    "twoFactorEnabled": false,
-    "email": "ahmedgamal010@gmail.com",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -1981,32 +1853,94 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "status": "active",
     "is2FAEnabled": false,
-    "emailVerified": false,
-    "role": "user",
-    "id": "usr_1788387860916"
+    "status": "active",
+    "name": "ahmedgamal01010775",
+    "id": "usr_1788387608126",
+    "updatedAt": "2026-12-18T13:33:55.242Z"
   },
   {
-    "email": "mrdaniel11@gmail.com",
     "withdrawalAddresses": {
-      "ETH": "",
-      "USDT_TRC20": "",
+      "USDT_ERC20": "",
+      "SOL": "",
       "TRX": "",
+      "USDT_TRC20": "",
+      "BNB": "",
+      "BTC": "",
+      "ETH": ""
+    },
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "emailVerified": false,
+    "twoFactorEnabled": false,
+    "name": "mrdaniel",
+    "email": "mrdaniel@gmail.com",
+    "createdAt": "2026-09-02T22:21:55.065Z",
+    "id": "usr_1788387715065",
+    "role": "user",
+    "is2FAEnabled": false,
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 0
+    },
+    "preferredCurrency": "USD",
+    "status": "active",
+    "username": "mrdaniel"
+  },
+  {
+    "name": "mrdaniel10",
+    "id": "usr_1788387792454",
+    "twoFactorEnabled": false,
+    "email": "mrdaniel10@gmail.com",
+    "status": "active",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 0
+    },
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "username": "mrdaniel10",
+    "emailVerified": false,
+    "is2FAEnabled": false,
+    "role": "user",
+    "createdAt": "2026-09-02T22:23:12.454Z",
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
       "BTC": "",
       "BNB": "",
+      "ETH": "",
+      "TRX": "",
+      "SOL": "",
+      "USDT_TRC20": ""
+    },
+    "preferredCurrency": "USD"
+  },
+  {
+    "name": "mrdaniel1",
+    "preferredCurrency": "USD",
+    "id": "usr_1788387823168",
+    "emailVerified": false,
+    "email": "mrdaniel1@gmail.com",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "username": "mrdaniel1",
+    "withdrawalAddresses": {
+      "USDT_TRC20": "",
+      "BNB": "",
+      "ETH": "",
+      "BTC": "",
+      "TRX": "",
       "USDT_ERC20": "",
       "SOL": ""
     },
-    "username": "mrdaniel11",
-    "name": "mrdaniel11",
-    "emailVerified": false,
-    "updatedAt": "2026-12-18T13:06:03.318Z",
-    "createdAt": "2026-09-02T22:25:13.182Z",
-    "is2FAEnabled": false,
-    "id": "usr_1788387913182",
     "status": "active",
-    "preferredCurrency": "USD",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -2016,22 +1950,29 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "twoFactorEnabled": false,
-    "role": "user"
+    "role": "user",
+    "createdAt": "2026-09-02T22:23:43.168Z",
+    "is2FAEnabled": false,
+    "twoFactorEnabled": false
   },
   {
+    "role": "user",
+    "emailVerified": false,
+    "id": "usr_1788387860916",
+    "email": "ahmedgamal010@gmail.com",
+    "is2FAEnabled": false,
+    "updatedAt": "2026-12-18T13:33:55.242Z",
     "withdrawalAddresses": {
       "TRX": "",
+      "SOL": "",
       "BNB": "",
       "BTC": "",
-      "SOL": "",
       "ETH": "",
       "USDT_TRC20": "",
       "USDT_ERC20": ""
     },
     "twoFactorEnabled": false,
-    "updatedAt": "2026-12-18T13:06:03.318Z",
-    "createdAt": "2026-09-02T22:26:11.212Z",
+    "status": "active",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -2041,38 +1982,54 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "id": "usr_1788387971212",
-    "name": "mrdaniel01",
-    "status": "active",
-    "username": "mrdaniel01",
+    "name": "ahmedgamal010",
     "preferredCurrency": "USD",
-    "is2FAEnabled": false,
-    "email": "mrdaniel01@gmail.com",
-    "role": "user",
-    "emailVerified": false
+    "createdAt": "2026-09-02T22:24:20.916Z",
+    "username": "ahmedgamal010"
   },
   {
-    "updatedAt": "2026-12-18T13:06:03.318Z",
-    "createdAt": "2026-09-02T22:27:32.857Z",
-    "email": "mrdaniel123@gmail.com",
-    "twoFactorEnabled": false,
-    "role": "user",
-    "preferredCurrency": "USD",
-    "username": "mrdaniel123",
-    "status": "active",
-    "is2FAEnabled": false,
-    "id": "usr_1788388052857",
-    "emailVerified": false,
+    "name": "mrdaniel11",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 0
+    },
     "withdrawalAddresses": {
+      "USDT_TRC20": "",
+      "TRX": "",
+      "SOL": "",
+      "ETH": "",
       "BNB": "",
       "BTC": "",
-      "SOL": "",
-      "TRX": "",
-      "USDT_ERC20": "",
-      "USDT_TRC20": "",
-      "ETH": ""
+      "USDT_ERC20": ""
     },
-    "name": "mrdaniel123",
+    "is2FAEnabled": false,
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "username": "mrdaniel11",
+    "twoFactorEnabled": false,
+    "status": "active",
+    "id": "usr_1788387913182",
+    "email": "mrdaniel11@gmail.com",
+    "createdAt": "2026-09-02T22:25:13.182Z",
+    "emailVerified": false,
+    "role": "user",
+    "preferredCurrency": "USD"
+  },
+  {
+    "withdrawalAddresses": {
+      "USDT_TRC20": "",
+      "USDT_ERC20": "",
+      "ETH": "",
+      "BTC": "",
+      "BNB": "",
+      "SOL": "",
+      "TRX": ""
+    },
+    "twoFactorEnabled": false,
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -2081,11 +2038,57 @@
       "TRX": 0,
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
-    }
+    },
+    "username": "mrdaniel01",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "role": "user",
+    "email": "mrdaniel01@gmail.com",
+    "name": "mrdaniel01",
+    "preferredCurrency": "USD",
+    "status": "active",
+    "is2FAEnabled": false,
+    "createdAt": "2026-09-02T22:26:11.212Z",
+    "emailVerified": false,
+    "id": "usr_1788387971212"
   },
   {
+    "preferredCurrency": "USD",
+    "twoFactorEnabled": false,
+    "name": "mrdaniel123",
+    "emailVerified": false,
+    "is2FAEnabled": false,
+    "createdAt": "2026-09-02T22:27:32.857Z",
+    "id": "usr_1788388052857",
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "SOL": "",
+      "TRX": "",
+      "BTC": "",
+      "BNB": "",
+      "ETH": "",
+      "USDT_TRC20": ""
+    },
+    "status": "active",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 0
+    },
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "username": "mrdaniel123",
+    "email": "mrdaniel123@gmail.com",
+    "role": "user"
+  },
+  {
+    "name": "Mugisha Joel",
     "username": "malimejoel84",
     "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "createdAt": "2026-09-03T11:19:38.929Z",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -2095,25 +2098,37 @@
       "USDT_ERC20": 500000,
       "USDT_TRC20": 0
     },
-    "name": "Mugisha Joel",
-    "emailVerified": false,
-    "role": "user",
-    "email": "malimejoel84@gmail.com",
-    "id": "usr_1788434377238",
-    "updatedAt": "2026-12-18T13:06:03.318Z",
-    "createdAt": "2026-09-03T11:19:38.929Z",
-    "status": "active",
     "withdrawalAddresses": {
-      "USDT_ERC20": "",
-      "TRX": "",
+      "ETH": "",
       "BNB": "",
       "BTC": "",
-      "USDT_TRC20": "",
+      "TRX": "",
       "SOL": "",
-      "ETH": ""
-    }
+      "USDT_TRC20": "",
+      "USDT_ERC20": ""
+    },
+    "emailVerified": false,
+    "email": "malimejoel84@gmail.com",
+    "id": "usr_1788434377238",
+    "role": "user",
+    "status": "active"
   },
   {
+    "preferredCurrency": "INR",
+    "status": "active",
+    "name": "Rajan rai",
+    "emailVerified": false,
+    "updatedAt": "2026-12-18T13:33:55.242Z",
+    "withdrawalAddresses": {
+      "USDT_TRC20": "",
+      "USDT_ERC20": "",
+      "SOL": "",
+      "TRX": "",
+      "BTC": "",
+      "BNB": "",
+      "ETH": ""
+    },
+    "email": "navin.kothare9@gmail.com",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -2123,35 +2138,20 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 1000000
     },
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "updatedAt": "2026-12-18T13:06:03.319Z",
-    "createdAt": "2026-09-05T14:51:09.566Z",
-    "name": "Rajan rai",
-    "withdrawalAddresses": {
-      "TRX": "",
-      "USDT_ERC20": "",
-      "USDT_TRC20": "",
-      "BNB": "",
-      "BTC": "",
-      "SOL": "",
-      "ETH": ""
-    },
-    "emailVerified": false,
-    "preferredCurrency": "INR",
-    "email": "navin.kothare9@gmail.com",
-    "username": "navin.kothare9@gmail.com",
     "id": "usr_1788619868566",
+    "username": "navin.kothare9@gmail.com",
+    "createdAt": "2026-09-05T14:51:09.566Z",
     "role": "user",
-    "status": "active"
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150"
   },
   {
-    "createdAt": "2026-09-05T14:58:00.064Z",
-    "updatedAt": "2026-12-18T13:06:03.319Z",
+    "twoFactorEnabled": false,
+    "name": "ifunanya",
     "status": "active",
+    "createdAt": "2026-09-05T14:58:00.064Z",
     "preferredCurrency": "USD",
-    "emailVerified": false,
+    "username": "ifunanya",
     "email": "ifunanya@gmail.com",
-    "is2FAEnabled": false,
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -2161,39 +2161,31 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "name": "ifunanya",
-    "twoFactorEnabled": false,
-    "id": "usr_1788620280064",
-    "username": "ifunanya",
+    "is2FAEnabled": false,
     "withdrawalAddresses": {
-      "ETH": "",
       "USDT_TRC20": "",
-      "TRX": "",
+      "ETH": "",
       "BNB": "",
       "BTC": "",
-      "USDT_ERC20": "",
-      "SOL": ""
+      "TRX": "",
+      "SOL": "",
+      "USDT_ERC20": ""
     },
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "id": "usr_1788620280064",
+    "emailVerified": false,
     "role": "user"
   },
   {
-    "withdrawalAddresses": {
-      "USDT_ERC20": "0x4ff06f5CCdee22F80F4FB080057B8C8eF285E256",
-      "TRX": "",
-      "SOL": "",
-      "BTC": "",
-      "BNB": "",
-      "USDT_TRC20": "",
-      "ETH": ""
-    },
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
     "id": "usr_1788904607145",
-    "emailVerified": false,
-    "updatedAt": "2026-12-18T13:06:03.319Z",
-    "createdAt": "2026-09-08T21:56:48.245Z",
-    "email": "wj154039@gmail.com",
     "status": "active",
+    "role": "user",
+    "emailVerified": false,
     "name": "Williams",
+    "email": "wj154039@gmail.com",
+    "username": "Williams",
+    "createdAt": "2026-09-08T21:56:48.245Z",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
     "balances": {
       "BTC": 0,
       "ETH": 1,
@@ -2203,14 +2195,25 @@
       "USDT_ERC20": 1000000,
       "USDT_TRC20": 0
     },
-    "username": "Williams",
-    "role": "user"
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "withdrawalAddresses": {
+      "USDT_ERC20": "0x4ff06f5CCdee22F80F4FB080057B8C8eF285E256",
+      "SOL": "",
+      "TRX": "",
+      "ETH": "",
+      "BTC": "",
+      "BNB": "",
+      "USDT_TRC20": ""
+    }
   },
   {
     "emailVerified": false,
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "name": "Leon Kock",
-    "email": "leonkock18@gmail.com",
+    "id": "usr_1789032862634",
+    "createdAt": "2026-09-10T09:34:23.289Z",
+    "status": "active",
+    "role": "user",
+    "preferredCurrency": "EUR",
+    "username": "Lmasterxd",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -2220,28 +2223,38 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 1000000
     },
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "name": "Leon Kock",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
     "withdrawalAddresses": {
-      "BNB": "",
-      "BTC": "",
-      "USDT_ERC20": "",
-      "SOL": "",
       "TRX": "TZ3PZbXhfbZ61oatMjYX79X2jqgi3mHHn5",
-      "USDT_TRC20": "",
-      "ETH": ""
+      "SOL": "",
+      "BTC": "",
+      "BNB": "",
+      "ETH": "",
+      "USDT_ERC20": "",
+      "USDT_TRC20": ""
     },
-    "id": "usr_1789032862634",
-    "role": "user",
-    "username": "Lmasterxd",
-    "createdAt": "2026-09-10T09:34:23.289Z",
-    "updatedAt": "2026-12-18T13:06:03.319Z",
-    "status": "active",
-    "preferredCurrency": "EUR"
+    "email": "leonkock18@gmail.com"
   },
   {
+    "role": "user",
     "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "emailVerified": false,
-    "username": "AdamXKing",
+    "email": "chrifa2014dalhoumi@gmail.com",
+    "id": "usr_1789045485414",
     "name": "Ammouri Alaa",
+    "username": "AdamXKing",
+    "withdrawalAddresses": {
+      "USDT_TRC20": "",
+      "BTC": "",
+      "BNB": "",
+      "ETH": "",
+      "SOL": "",
+      "TRX": "",
+      "USDT_ERC20": ""
+    },
+    "emailVerified": false,
+    "status": "active",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -2251,60 +2264,25 @@
       "USDT_ERC20": 1000000,
       "USDT_TRC20": 0
     },
-    "email": "chrifa2014dalhoumi@gmail.com",
-    "status": "active",
-    "role": "user",
-    "id": "usr_1789045485414",
     "createdAt": "2026-09-10T13:04:46.039Z",
-    "updatedAt": "2026-12-18T13:06:03.319Z",
-    "withdrawalAddresses": {
-      "ETH": "",
-      "USDT_ERC20": "",
-      "TRX": "",
-      "BTC": "",
-      "BNB": "",
-      "SOL": "",
-      "USDT_TRC20": ""
-    }
+    "updatedAt": "2026-12-18T13:33:55.243Z"
   },
   {
-    "passwordHash": "$2b$10$m1CYQgCokHFcziSNxjJvGucLW6XAAFMJrI8AFHwF/UsNGdt8UW5s2",
-    "id": "usr_1789052173623_27ynd",
-    "username": "tester_1789052171346",
-    "emailVerified": false,
-    "updatedAt": "2026-12-18T13:06:03.319Z",
-    "createdAt": "2026-09-10T14:56:13.623Z",
-    "status": "active",
-    "role": "user",
-    "verificationCode": "591548",
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 1000,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 100
-    },
     "avatar": "",
-    "name": "Regression Tester",
     "email": "test_swap_reg_1789052171346@netbybit-test.internal",
+    "role": "user",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "id": "usr_1789052173623_27ynd",
     "withdrawalAddresses": {
-      "ETH": "",
-      "USDT_ERC20": "",
-      "USDT_TRC20": "",
-      "TRX": "",
-      "BTC": "",
       "BNB": "",
-      "SOL": ""
-    }
-  },
-  {
-    "email": "test_swap_reg_1789052218348@netbybit-test.internal",
-    "name": "Regression Tester",
-    "avatar": "",
-    "emailVerified": false,
-    "passwordHash": "$2b$10$RfvKxzr5caq57LXZ1AruX.k5L38wbJ3hhI4X2iKjwaJOuUXV202Ti",
+      "ETH": "",
+      "BTC": "",
+      "SOL": "",
+      "TRX": "",
+      "USDT_ERC20": "",
+      "USDT_TRC20": ""
+    },
+    "createdAt": "2026-09-10T14:56:13.623Z",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -2314,25 +2292,62 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 100
     },
-    "updatedAt": "2026-12-18T13:06:03.319Z",
-    "createdAt": "2026-09-10T14:57:00.667Z",
-    "role": "user",
+    "emailVerified": false,
+    "verificationCode": "591548",
+    "passwordHash": "$2b$10$m1CYQgCokHFcziSNxjJvGucLW6XAAFMJrI8AFHwF/UsNGdt8UW5s2",
+    "name": "Regression Tester",
     "status": "active",
-    "verificationCode": "739364",
+    "username": "tester_1789052171346"
+  },
+  {
     "id": "usr_1789052220667_ijlxj",
+    "avatar": "",
+    "verificationCode": "739364",
+    "name": "Regression Tester",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 1000,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 100
+    },
+    "passwordHash": "$2b$10$RfvKxzr5caq57LXZ1AruX.k5L38wbJ3hhI4X2iKjwaJOuUXV202Ti",
+    "createdAt": "2026-09-10T14:57:00.667Z",
     "username": "tester_1789052218349",
     "withdrawalAddresses": {
       "USDT_ERC20": "",
-      "TRX": "",
-      "SOL": "",
-      "BNB": "",
-      "BTC": "",
       "USDT_TRC20": "",
+      "SOL": "",
+      "TRX": "",
+      "BTC": "",
+      "BNB": "",
       "ETH": ""
-    }
+    },
+    "email": "test_swap_reg_1789052218348@netbybit-test.internal",
+    "emailVerified": false,
+    "role": "user",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "status": "active"
   },
   {
+    "avatar": "",
     "name": "Regression Tester",
+    "verificationCode": "904089",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "withdrawalAddresses": {
+      "USDT_TRC20": "",
+      "USDT_ERC20": "",
+      "BNB": "",
+      "BTC": "",
+      "ETH": "",
+      "SOL": "",
+      "TRX": ""
+    },
+    "emailVerified": false,
+    "passwordHash": "$2b$10$NkMmSL49tf4lYBbGu.qCg.fL9691MTnxB485yPps5QAAu2w4ncXSe",
+    "id": "usr_1789052247531_vjlp9",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -2342,77 +2357,51 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 100
     },
-    "avatar": "",
-    "passwordHash": "$2b$10$NkMmSL49tf4lYBbGu.qCg.fL9691MTnxB485yPps5QAAu2w4ncXSe",
-    "emailVerified": false,
-    "id": "usr_1789052247531_vjlp9",
-    "role": "user",
-    "withdrawalAddresses": {
-      "TRX": "",
-      "BNB": "",
-      "BTC": "",
-      "SOL": "",
-      "USDT_TRC20": "",
-      "ETH": "",
-      "USDT_ERC20": ""
-    },
+    "createdAt": "2026-09-10T14:57:27.531Z",
     "status": "active",
     "email": "test_swap_reg_1789052245215@netbybit-test.internal",
-    "username": "tester_1789052245216",
-    "createdAt": "2026-09-10T14:57:27.531Z",
-    "updatedAt": "2026-12-18T13:06:03.319Z",
-    "verificationCode": "904089"
+    "role": "user",
+    "username": "tester_1789052245216"
   },
   {
-    "username": "tester_1789052309121",
+    "emailVerified": false,
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 9750,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 50
+    },
     "role": "user",
-    "updatedAt": "2026-12-18T13:06:03.319Z",
-    "createdAt": "2026-09-10T14:58:31.475Z",
+    "username": "tester_1789052309121",
     "status": "active",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "id": "usr_1789052311475_6kn7o",
     "withdrawalAddresses": {
-      "BTC": "",
       "BNB": "",
-      "SOL": "",
-      "TRX": "",
-      "USDT_TRC20": "",
+      "ETH": "",
+      "BTC": "",
       "USDT_ERC20": "",
-      "ETH": ""
+      "TRX": "",
+      "SOL": "",
+      "USDT_TRC20": ""
     },
     "passwordHash": "$2b$10$SwZmvuuGAtiX0DakSYuccOyMdFQL0EaC9OLgToQtxRig8NJi88Yu6",
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 9750,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 50
-    },
-    "id": "usr_1789052311475_6kn7o",
-    "avatar": "",
-    "verificationCode": "341455",
     "email": "test_swap_reg_1789052309121@netbybit-test.internal",
+    "createdAt": "2026-09-10T14:58:31.475Z",
     "name": "Regression Tester",
-    "emailVerified": false
+    "avatar": "",
+    "verificationCode": "341455"
   },
   {
-    "withdrawalAddresses": {
-      "BNB": "",
-      "BTC": "",
-      "USDT_TRC20": "",
-      "SOL": "",
-      "TRX": "",
-      "USDT_ERC20": "",
-      "ETH": ""
-    },
+    "verificationCode": "664198",
+    "createdAt": "2026-09-10T14:59:16.397Z",
+    "emailVerified": false,
+    "role": "user",
     "username": "tester_1789052354299",
     "email": "test_swap_reg_1789052354299@netbybit-test.internal",
-    "verificationCode": "664198",
-    "passwordHash": "$2b$10$uffEiDiz8DmQmRZdTkZm4eaIaF/rg0ykaR9VLGkwTJB6eKbTNv6OW",
-    "avatar": "",
-    "name": "Regression Tester",
-    "createdAt": "2026-09-10T14:59:16.397Z",
-    "updatedAt": "2026-12-18T13:06:03.319Z",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -2422,14 +2411,28 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 50
     },
+    "avatar": "",
     "id": "usr_1789052356397_pcgmy",
     "status": "active",
-    "emailVerified": false,
-    "role": "user"
+    "name": "Regression Tester",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "USDT_TRC20": "",
+      "ETH": "",
+      "BTC": "",
+      "BNB": "",
+      "SOL": "",
+      "TRX": ""
+    },
+    "passwordHash": "$2b$10$uffEiDiz8DmQmRZdTkZm4eaIaF/rg0ykaR9VLGkwTJB6eKbTNv6OW"
   },
   {
-    "emailVerified": false,
-    "id": "usr_1789139346441",
+    "username": "stebruno77",
+    "createdAt": "2026-09-11T15:09:06.948Z",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "role": "user",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -2439,85 +2442,64 @@
       "USDT_ERC20": 1000000,
       "USDT_TRC20": 0
     },
-    "createdAt": "2026-09-11T15:09:06.948Z",
-    "updatedAt": "2026-12-18T13:06:03.319Z",
-    "username": "stebruno77",
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "name": "Bruno ste marie",
-    "status": "active",
+    "id": "usr_1789139346441",
     "email": "stebruno77@gmail.com",
+    "emailVerified": false,
+    "status": "active",
     "withdrawalAddresses": {
-      "ETH": "",
-      "USDT_TRC20": "",
       "USDT_ERC20": "",
-      "TRX": "",
+      "USDT_TRC20": "",
+      "ETH": "",
       "BTC": "",
       "BNB": "",
+      "SOL": "",
+      "TRX": ""
+    },
+    "name": "Bruno ste marie"
+  },
+  {
+    "emailVerified": false,
+    "name": "Test User 2",
+    "email": "testwallet2@example.com",
+    "withdrawalAddresses": {},
+    "status": "active",
+    "username": "testwallet2",
+    "createdAt": "2026-09-11T16:04:35.258Z",
+    "updatedAt": "2026-12-18T13:33:55.244Z",
+    "id": "usr_test_wallet_2",
+    "connectedWallet": null,
+    "role": "user",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 0
+    }
+  },
+  {
+    "withdrawalAddresses": {
+      "USDT_TRC20": "",
+      "ETH": "",
+      "BNB": "",
+      "BTC": "",
+      "USDT_ERC20": "",
+      "TRX": "",
       "SOL": ""
     },
-    "role": "user"
-  },
-  {
-    "connectedWallet": null,
-    "emailVerified": false,
-    "role": "user",
-    "email": "testwallet2@example.com",
-    "status": "active",
-    "name": "Test User 2",
-    "createdAt": "2026-09-11T16:04:35.258Z",
-    "updatedAt": "2026-12-18T13:06:03.321Z",
-    "id": "usr_test_wallet_2",
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 0
-    },
-    "withdrawalAddresses": {},
-    "username": "testwallet2"
-  },
-  {
-    "status": "active",
-    "withdrawalAddresses": {
-      "BNB": "",
-      "BTC": "",
-      "USDT_TRC20": "",
-      "SOL": "",
-      "USDT_ERC20": "",
-      "TRX": "",
-      "ETH": ""
-    },
-    "emailVerified": false,
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 0
-    },
-    "name": "mmaduabuchinwanoro",
-    "twoFactorEnabled": false,
-    "is2FAEnabled": false,
-    "updatedAt": "2026-12-18T13:06:03.319Z",
-    "createdAt": "2026-09-11T16:04:51.243Z",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
     "email": "mmaduabuchinwanoro@gmail.com",
-    "username": "mmaduabuchinwanoro",
     "id": "usr_1789142691243",
+    "twoFactorEnabled": false,
     "role": "user",
-    "preferredCurrency": "USD"
-  },
-  {
-    "emailVerified": false,
-    "role": "user",
-    "updatedAt": "2026-12-18T13:06:03.319Z",
-    "createdAt": "2026-09-11T16:11:41.823Z",
-    "id": "usr_1789143101823_tes5q",
-    "avatar": "",
+    "preferredCurrency": "USD",
+    "name": "mmaduabuchinwanoro",
+    "status": "active",
+    "createdAt": "2026-09-11T16:04:51.243Z",
+    "username": "mmaduabuchinwanoro",
+    "is2FAEnabled": false,
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -2527,26 +2509,24 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "status": "active",
+    "emailVerified": false
+  },
+  {
+    "avatar": "",
     "withdrawalAddresses": {
-      "TRX": "",
       "USDT_TRC20": "",
       "USDT_ERC20": "",
-      "BTC": "",
-      "BNB": "",
+      "TRX": "",
       "SOL": "",
-      "ETH": ""
+      "ETH": "",
+      "BNB": "",
+      "BTC": ""
     },
-    "verificationCode": "991012",
-    "name": "Temporary Verification User",
+    "createdAt": "2026-09-11T16:11:41.823Z",
     "email": "temp_test_wallet_check_99@example.com",
-    "passwordHash": "$2b$10$1wV6xdLajup83HwZX2LzbeKwrupzlRp0wXtw6w2MVcn9n9.Pmazc6",
-    "username": "temp_test_wallet_check_99"
-  },
-  {
-    "connectedWallet": null,
     "emailVerified": false,
-    "passwordHash": "$2b$10$YmhW7RKwWy21m7OxY71jy.rFONVqFLsHI4vryzLXhE31S/Mg3e9je",
+    "name": "Temporary Verification User",
+    "verificationCode": "991012",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -2556,46 +2536,34 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "avatar": "",
+    "username": "temp_test_wallet_check_99",
+    "role": "user",
+    "passwordHash": "$2b$10$1wV6xdLajup83HwZX2LzbeKwrupzlRp0wXtw6w2MVcn9n9.Pmazc6",
+    "status": "active",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "id": "usr_1789143101823_tes5q"
+  },
+  {
+    "status": "active",
+    "verificationCode": "358107",
+    "createdAt": "2026-09-11T16:13:11.388Z",
     "name": "Temporary Verification User",
-    "email": "test_temp_1789143188946@example.com",
+    "id": "usr_1789143191388_cuthn",
+    "passwordHash": "$2b$10$YmhW7RKwWy21m7OxY71jy.rFONVqFLsHI4vryzLXhE31S/Mg3e9je",
     "withdrawalAddresses": {
+      "SOL": "",
       "TRX": "",
       "BTC": "",
-      "BNB": "",
-      "SOL": "",
-      "USDT_TRC20": "",
       "ETH": "",
+      "BNB": "",
+      "USDT_TRC20": "",
       "USDT_ERC20": ""
     },
+    "updatedAt": "2026-12-18T13:33:55.243Z",
     "username": "test_temp_1789143188946",
-    "status": "active",
-    "role": "user",
-    "updatedAt": "2026-12-18T13:06:03.319Z",
-    "createdAt": "2026-09-11T16:13:11.388Z",
-    "verificationCode": "358107",
-    "id": "usr_1789143191388_cuthn"
-  },
-  {
-    "email": "test_temp_1789143221759@example.com",
-    "verificationCode": "873357",
-    "withdrawalAddresses": {
-      "BNB": "",
-      "BTC": "",
-      "SOL": "",
-      "USDT_TRC20": "",
-      "USDT_ERC20": "",
-      "TRX": "",
-      "ETH": ""
-    },
-    "name": "Temporary Verification User",
     "emailVerified": false,
-    "username": "test_temp_1789143221759",
-    "id": "usr_1789143223990_9szjz",
-    "status": "active",
-    "passwordHash": "$2b$10$dybWb4mrIjD8ET9afH7Q5OGkd8t9IeH9MyUxMCgOuG3l098Ft/K0e",
-    "updatedAt": "2026-12-18T13:06:03.319Z",
-    "createdAt": "2026-09-11T16:13:43.990Z",
+    "connectedWallet": null,
+    "email": "test_temp_1789143188946@example.com",
     "avatar": "",
     "balances": {
       "BTC": 0,
@@ -2609,13 +2577,24 @@
     "role": "user"
   },
   {
-    "username": "test_temp_verify_1789143254696",
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "USDT_TRC20": "",
+      "TRX": "",
+      "SOL": "",
+      "BNB": "",
+      "ETH": "",
+      "BTC": ""
+    },
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "role": "user",
+    "email": "test_temp_1789143221759@example.com",
+    "emailVerified": false,
     "status": "active",
-    "email": "test_temp_verify_1789143254696@example.com",
-    "id": "usr_1789143256938_mdyt6",
-    "name": "Temporary Verification User",
-    "verificationCode": "569591",
-    "passwordHash": "$2b$10$kFdgE8GnjRTfk/7qMdVAf.syX/hyUblh8Y7Q.ynIwrlt2UCGv6TBC",
+    "id": "usr_1789143223990_9szjz",
+    "verificationCode": "873357",
+    "passwordHash": "$2b$10$dybWb4mrIjD8ET9afH7Q5OGkd8t9IeH9MyUxMCgOuG3l098Ft/K0e",
+    "createdAt": "2026-09-11T16:13:43.990Z",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -2625,21 +2604,42 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "updatedAt": "2026-12-18T13:06:03.319Z",
-    "createdAt": "2026-09-11T16:14:16.938Z",
-    "role": "user",
-    "emailVerified": false,
-    "withdrawalAddresses": {
-      "BTC": "",
-      "BNB": "",
-      "SOL": "",
-      "TRX": "",
-      "USDT_TRC20": "",
-      "ETH": "",
-      "USDT_ERC20": ""
-    },
+    "username": "test_temp_1789143221759",
     "avatar": "",
-    "connectedWallet": null
+    "name": "Temporary Verification User"
+  },
+  {
+    "email": "test_temp_verify_1789143254696@example.com",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 0
+    },
+    "connectedWallet": null,
+    "username": "test_temp_verify_1789143254696",
+    "withdrawalAddresses": {
+      "BNB": "",
+      "BTC": "",
+      "ETH": "",
+      "USDT_ERC20": "",
+      "TRX": "",
+      "SOL": "",
+      "USDT_TRC20": ""
+    },
+    "role": "user",
+    "id": "usr_1789143256938_mdyt6",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "avatar": "",
+    "passwordHash": "$2b$10$kFdgE8GnjRTfk/7qMdVAf.syX/hyUblh8Y7Q.ynIwrlt2UCGv6TBC",
+    "emailVerified": false,
+    "status": "active",
+    "verificationCode": "569591",
+    "createdAt": "2026-09-11T16:14:16.938Z",
+    "name": "Temporary Verification User"
   },
   {
     "balances": {
@@ -2651,46 +2651,34 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 500000
     },
+    "role": "user",
     "createdAt": "2026-09-11T19:15:21.015Z",
-    "updatedAt": "2026-12-18T13:06:03.319Z",
+    "id": "usr_1789154120223",
+    "username": "jimnguyen",
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "SOL": "",
+      "TRX": "",
+      "BNB": "",
+      "ETH": "",
+      "BTC": "",
+      "USDT_TRC20": "TSB5syccQ6pKMnVquFGqGYAoRDntMwntF1"
+    },
+    "emailVerified": false,
+    "status": "active",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "email": "nguyentean99@gmail.com",
     "connectedWallet": {
       "provider": "Trust Wallet",
       "connectedAt": "2026-09-11T22:25:09.413Z",
       "address": "0xc6abb75bb3c1d917c39a049e791b85d0a3f3da27",
       "network": "Ethereum Mainnet"
     },
-    "status": "active",
-    "name": "nguyen duy tien",
-    "username": "jimnguyen",
-    "withdrawalAddresses": {
-      "BTC": "",
-      "BNB": "",
-      "USDT_TRC20": "TSB5syccQ6pKMnVquFGqGYAoRDntMwntF1",
-      "SOL": "",
-      "TRX": "",
-      "USDT_ERC20": "",
-      "ETH": ""
-    },
-    "id": "usr_1789154120223",
-    "emailVerified": false,
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "email": "nguyentean99@gmail.com",
-    "role": "user"
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "name": "nguyen duy tien"
   },
   {
     "status": "active",
-    "createdAt": "2026-09-13T10:05:50.327Z",
-    "updatedAt": "2026-12-18T13:06:03.319Z",
-    "username": "strelingsupa",
-    "withdrawalAddresses": {
-      "BNB": "",
-      "BTC": "",
-      "SOL": "",
-      "TRX": "",
-      "USDT_TRC20": "",
-      "USDT_ERC20": "",
-      "ETH": ""
-    },
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -2701,13 +2689,32 @@
       "USDT_TRC20": 0
     },
     "role": "user",
-    "email": "strelingsupa@gmail.com",
-    "emailVerified": false,
-    "id": "usr_1789293948563",
+    "username": "strelingsupa",
+    "createdAt": "2026-09-13T10:05:50.327Z",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "USDT_TRC20": "",
+      "BNB": "",
+      "ETH": "",
+      "BTC": "",
+      "TRX": "",
+      "SOL": ""
+    },
     "name": "Alex Jimbo Camati",
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150"
+    "emailVerified": false,
+    "email": "strelingsupa@gmail.com",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "id": "usr_1789293948563"
   },
   {
+    "id": "usr_1789329907882",
+    "role": "user",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "email": "profgregoryvastatzidisdsc@hotmail.com",
+    "createdAt": "2026-09-13T20:05:08.466Z",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "name": "Grigorios Vastatzidis",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -2717,29 +2724,23 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "username": "ProfGregoryVastatzidisDSc@hotmail.com",
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "createdAt": "2026-09-13T20:05:08.466Z",
-    "updatedAt": "2026-12-18T13:06:03.319Z",
-    "email": "profgregoryvastatzidisdsc@hotmail.com",
-    "id": "usr_1789329907882",
-    "role": "user",
     "status": "active",
-    "name": "Grigorios Vastatzidis",
+    "username": "ProfGregoryVastatzidisDSc@hotmail.com",
     "withdrawalAddresses": {
-      "USDT_ERC20": "",
-      "USDT_TRC20": "",
+      "BTC": "",
       "ETH": "",
       "BNB": "",
-      "BTC": "",
+      "TRX": "",
       "SOL": "",
-      "TRX": ""
+      "USDT_ERC20": "",
+      "USDT_TRC20": ""
     },
     "emailVerified": false
   },
   {
-    "role": "user",
-    "username": "Kakapa",
+    "name": "Khemi Stephen Molebatsi",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "createdAt": "2026-09-14T04:48:03.662Z",
     "status": "active",
     "balances": {
       "BTC": 0,
@@ -2750,54 +2751,54 @@
       "USDT_ERC20": 1000000,
       "USDT_TRC20": 0
     },
-    "name": "Khemi Stephen Molebatsi",
-    "emailVerified": false,
+    "username": "Kakapa",
     "withdrawalAddresses": {
-      "SOL": "",
-      "BTC": "",
       "BNB": "",
-      "TRX": "",
-      "USDT_TRC20": "",
+      "BTC": "",
       "ETH": "",
-      "USDT_ERC20": ""
+      "TRX": "",
+      "SOL": "",
+      "USDT_ERC20": "",
+      "USDT_TRC20": ""
     },
-    "email": "smolebatsi45@gmail.com",
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
     "id": "usr_1789361282498",
-    "updatedAt": "2026-12-18T13:06:03.319Z",
-    "createdAt": "2026-09-14T04:48:03.662Z"
+    "emailVerified": false,
+    "role": "user",
+    "email": "smolebatsi45@gmail.com",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150"
   },
   {
+    "username": "jeancifundera@gmail.com",
+    "role": "user",
+    "email": "jeancifundera@gmail.com",
+    "status": "active",
+    "emailVerified": false,
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 1000000,
+      "USDT_TRC20": 0
+    },
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "ETH": "",
+      "BNB": "",
+      "BTC": "",
+      "TRX": "",
+      "SOL": "",
+      "USDT_TRC20": ""
+    },
     "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
     "name": "Jean Cifundera",
-    "role": "user",
-    "emailVerified": false,
-    "email": "jeancifundera@gmail.com",
-    "withdrawalAddresses": {
-      "ETH": "",
-      "TRX": "",
-      "USDT_ERC20": "",
-      "USDT_TRC20": "",
-      "SOL": "",
-      "BTC": "",
-      "BNB": ""
-    },
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 1000000,
-      "USDT_TRC20": 0
-    },
-    "username": "jeancifundera@gmail.com",
-    "id": "usr_1789654888904",
-    "status": "active",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
     "createdAt": "2026-09-17T14:21:30.248Z",
-    "updatedAt": "2026-12-18T13:06:03.319Z"
+    "id": "usr_1789654888904"
   },
   {
+    "updatedAt": "2026-12-18T13:33:55.243Z",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -2807,50 +2808,47 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "name": "Otto Schaefer",
+    "emailVerified": false,
+    "username": "Schnoddel",
+    "email": "u.beratungschaefer@email.de",
     "connectedWallet": {
       "provider": "Trust Wallet",
       "connectedAt": "2026-09-19T10:57:13.108Z",
       "network": "Ethereum Mainnet",
       "address": "0xc1496c55e0b50b534f154b23cb4de3276eef03de"
     },
-    "emailVerified": false,
-    "withdrawalAddresses": {
-      "ETH": "",
-      "TRX": "",
-      "USDT_TRC20": "",
-      "BTC": "",
-      "BNB": "",
-      "USDT_ERC20": "0x6fD8583B053AFa0429348C5c356DeE738d8f73D0",
-      "SOL": ""
-    },
-    "email": "u.beratungschaefer@email.de",
-    "username": "Schnoddel",
-    "role": "user",
-    "updatedAt": "2026-12-18T13:06:03.319Z",
-    "createdAt": "2026-09-19T00:32:39.005Z",
-    "id": "usr_1789777957338",
-    "status": "active"
-  },
-  {
-    "id": "usr_1790068609458",
-    "emailVerified": false,
-    "withdrawalAddresses": {
-      "SOL": "",
-      "BTC": "",
-      "BNB": "",
-      "TRX": "",
-      "USDT_TRC20": "",
-      "ETH": "",
-      "USDT_ERC20": ""
-    },
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "email": "josip.py@gmail.com",
-    "createdAt": "2026-09-22T09:16:50.141Z",
-    "updatedAt": "2026-12-18T13:06:03.319Z",
     "status": "active",
     "role": "user",
+    "createdAt": "2026-09-19T00:32:39.005Z",
+    "name": "Otto Schaefer",
+    "id": "usr_1789777957338",
+    "withdrawalAddresses": {
+      "BNB": "",
+      "BTC": "",
+      "ETH": "",
+      "SOL": "",
+      "TRX": "",
+      "USDT_TRC20": "",
+      "USDT_ERC20": "0x6fD8583B053AFa0429348C5c356DeE738d8f73D0"
+    },
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150"
+  },
+  {
+    "status": "active",
+    "createdAt": "2026-09-22T09:16:50.141Z",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "name": "Jsoip Khan",
+    "emailVerified": false,
+    "username": "Jsosip",
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "BTC": "",
+      "BNB": "",
+      "ETH": "",
+      "USDT_TRC20": "",
+      "SOL": "",
+      "TRX": ""
+    },
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -2860,15 +2858,28 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "username": "Jsosip",
-    "name": "Jsoip Khan"
+    "email": "josip.py@gmail.com",
+    "id": "usr_1790068609458",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "role": "user"
   },
   {
+    "createdAt": "2026-09-22T10:34:52.793Z",
+    "avatar": "",
+    "withdrawalAddresses": {
+      "BTC": "",
+      "BNB": "",
+      "ETH": "",
+      "USDT_ERC20": "",
+      "SOL": "",
+      "TRX": "",
+      "USDT_TRC20": ""
+    },
+    "role": "user",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
     "name": "Test Trader",
-    "status": "active",
     "email": "testuser_1790073290055@example.com",
-    "passwordHash": "$2b$10$LJyvygx4KGhr6HmiepmdHePYbb9XLX.6avSZrdSmRO15fPzref0/u",
-    "emailVerified": false,
+    "status": "active",
     "balances": {
       "BTC": 200,
       "ETH": 5,
@@ -2878,29 +2889,17 @@
       "USDT_ERC20": 1000,
       "USDT_TRC20": 800
     },
-    "role": "user",
-    "id": "usr_1790073292793_pe93j",
-    "avatar": "",
-    "createdAt": "2026-09-22T10:34:52.793Z",
-    "updatedAt": "2026-12-18T13:06:03.319Z",
-    "withdrawalAddresses": {
-      "ETH": "",
-      "USDT_ERC20": "",
-      "BTC": "",
-      "BNB": "",
-      "SOL": "",
-      "TRX": "",
-      "USDT_TRC20": ""
-    },
+    "verificationCode": "500098",
+    "passwordHash": "$2b$10$LJyvygx4KGhr6HmiepmdHePYbb9XLX.6avSZrdSmRO15fPzref0/u",
     "username": "testuser_1790073290055",
-    "verificationCode": "500098"
+    "emailVerified": false,
+    "id": "usr_1790073292793_pe93j"
   },
   {
-    "preferredCurrency": "USD",
-    "emailVerified": false,
-    "role": "user",
+    "name": "carlosbee",
+    "createdAt": "2026-09-22T10:52:55.395Z",
     "email": "carlosbee@gmail.com",
-    "is2FAEnabled": false,
+    "preferredCurrency": "USD",
     "balances": {
       "BTC": 0.968,
       "ETH": 1.00220267,
@@ -2910,49 +2909,77 @@
       "USDT_ERC20": 1000000,
       "USDT_TRC20": 0
     },
-    "id": "usr_1790074375395",
-    "createdAt": "2026-09-22T10:52:55.395Z",
-    "updatedAt": "2026-12-18T13:06:03.319Z",
-    "status": "active",
-    "withdrawalAddresses": {
-      "SOL": "",
-      "BNB": "",
-      "USDT_TRC20": "",
-      "BTC": "",
-      "USDT_ERC20": "",
-      "TRX": "",
-      "ETH": ""
-    },
-    "name": "carlosbee",
+    "emailVerified": false,
+    "updatedAt": "2026-12-18T13:33:55.243Z",
     "username": "carlosbee",
-    "twoFactorEnabled": false
+    "twoFactorEnabled": false,
+    "id": "usr_1790074375395",
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "ETH": "",
+      "BNB": "",
+      "BTC": "",
+      "TRX": "",
+      "SOL": "",
+      "USDT_TRC20": ""
+    },
+    "role": "user",
+    "is2FAEnabled": false,
+    "status": "active"
   },
   {
-    "createdAt": "2026-09-22T15:05:41.010Z",
-    "updatedAt": "2026-12-18T13:06:03.319Z",
-    "name": "Ben John",
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "withdrawalAddresses": {
-      "TRX": "",
-      "USDT_ERC20": "0xB6800Ce156A6DDfb5ab41fE65504088e4b98030e",
-      "BNB": "",
-      "BTC": "",
-      "USDT_TRC20": "",
-      "SOL": "",
-      "ETH": ""
+    "username": "Ben",
+    "status": "active",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 0
     },
-    "id": "usr_1790089539537",
-    "email": "bertigool@yahoo.com",
     "connectedWallet": {
       "provider": "Trust Wallet",
       "network": "Ethereum Mainnet",
       "address": "0x01c7b7996a841450560a20b0a10fa692544c8d17",
       "connectedAt": "2026-09-22T17:50:32.920Z"
     },
-    "username": "Ben",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "name": "Ben John",
+    "email": "bertigool@yahoo.com",
     "role": "user",
+    "withdrawalAddresses": {
+      "BTC": "",
+      "BNB": "",
+      "ETH": "",
+      "SOL": "",
+      "TRX": "",
+      "USDT_ERC20": "0xB6800Ce156A6DDfb5ab41fE65504088e4b98030e",
+      "USDT_TRC20": ""
+    },
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "createdAt": "2026-09-22T15:05:41.010Z",
     "emailVerified": false,
+    "id": "usr_1790089539537"
+  },
+  {
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "id": "usr_1790098461657",
+    "role": "user",
+    "email": "jlans6747@gmail.com",
+    "withdrawalAddresses": {
+      "USDT_TRC20": "",
+      "BTC": "",
+      "ETH": "",
+      "BNB": "",
+      "TRX": "",
+      "SOL": "",
+      "USDT_ERC20": ""
+    },
     "status": "active",
+    "username": "jlans6747@gmail.com",
+    "preferredCurrency": "USD",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -2961,10 +2988,78 @@
       "TRX": 0,
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
+    },
+    "name": "صالح عجلان",
+    "createdAt": "2026-09-22T17:34:26.990Z",
+    "emailVerified": false,
+    "updatedAt": "2026-12-18T13:33:55.243Z"
+  },
+  {
+    "createdAt": "2026-09-22T17:40:06.826Z",
+    "preferredCurrency": "USD",
+    "status": "active",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 1000000,
+      "USDT_TRC20": 0
+    },
+    "name": "Muhammad Abdel Latif Muhammad",
+    "username": "aaasssqqqeeewwwr@gmail.com",
+    "twoFactorEnabled": false,
+    "email": "aaasssqqqeeewwwr@gmail.com",
+    "withdrawalAddresses": {
+      "USDT_TRC20": "",
+      "TRX": "",
+      "SOL": "",
+      "ETH": "",
+      "BNB": "",
+      "BTC": "",
+      "USDT_ERC20": ""
+    },
+    "role": "user",
+    "is2FAEnabled": false,
+    "id": "usr_1790098800502",
+    "emailVerified": false,
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150"
+  },
+  {
+    "status": "active",
+    "name": "Nahli Mohammed",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "createdAt": "2026-10-03T23:14:06.887Z",
+    "emailVerified": false,
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 1000000,
+      "USDT_TRC20": 0
+    },
+    "id": "usr_1791069246341",
+    "email": "mednahli7@gmail.com",
+    "username": "mednahli7",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "role": "user",
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "TRX": "",
+      "SOL": "",
+      "BTC": "",
+      "ETH": "",
+      "BNB": "",
+      "USDT_TRC20": ""
     }
   },
   {
-    "username": "jlans6747@gmail.com",
+    "twoFactorEnabled": false,
+    "emailVerified": false,
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -2974,235 +3069,126 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "preferredCurrency": "USD",
-    "withdrawalAddresses": {
-      "ETH": "",
-      "USDT_TRC20": "",
-      "TRX": "",
-      "SOL": "",
-      "USDT_ERC20": "",
-      "BNB": "",
-      "BTC": ""
-    },
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "createdAt": "2026-09-22T17:34:26.990Z",
-    "name": "صالح عجلان",
-    "id": "usr_1790098461657",
-    "email": "jlans6747@gmail.com",
-    "status": "active",
-    "role": "user",
-    "updatedAt": "2026-12-18T13:06:03.320Z",
-    "emailVerified": false
-  },
-  {
-    "id": "usr_1790098800502",
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 1000000,
-      "USDT_TRC20": 0
-    },
-    "status": "active",
-    "name": "Muhammad Abdel Latif Muhammad",
-    "username": "aaasssqqqeeewwwr@gmail.com",
-    "role": "user",
-    "twoFactorEnabled": false,
-    "withdrawalAddresses": {
-      "TRX": "",
-      "USDT_ERC20": "",
-      "USDT_TRC20": "",
-      "BTC": "",
-      "BNB": "",
-      "SOL": "",
-      "ETH": ""
-    },
+    "username": "mehdinahli6",
+    "email": "mehdinahli6@gmail.com",
+    "name": "mehdinahli6",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
     "is2FAEnabled": false,
-    "createdAt": "2026-09-22T17:40:06.826Z",
-    "preferredCurrency": "USD",
-    "email": "aaasssqqqeeewwwr@gmail.com",
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "emailVerified": false,
-    "updatedAt": "2026-12-18T13:06:03.320Z"
-  },
-  {
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 1000000,
-      "USDT_TRC20": 0
-    },
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "email": "mednahli7@gmail.com",
-    "emailVerified": false,
-    "username": "mednahli7",
-    "id": "usr_1791069246341",
-    "updatedAt": "2026-12-18T13:06:03.320Z",
-    "createdAt": "2026-10-03T23:14:06.887Z",
+    "id": "usr_1791107572846",
+    "status": "active",
+    "createdAt": "2026-10-04T09:52:52.846Z",
     "withdrawalAddresses": {
-      "USDT_TRC20": "",
       "USDT_ERC20": "",
+      "BTC": "",
+      "BNB": "",
+      "USDT_TRC20": "",
       "ETH": "",
       "SOL": "",
-      "BNB": "",
-      "BTC": "",
       "TRX": ""
     },
-    "name": "Nahli Mohammed",
+    "role": "user",
+    "preferredCurrency": "USD"
+  },
+  {
+    "id": "usr_1791117746572",
+    "name": "diegotudoemumsonegocio",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 2000000,
+      "USDT_TRC20": 0
+    },
+    "withdrawalAddresses": {
+      "USDT_TRC20": "",
+      "TRX": "",
+      "SOL": "",
+      "BNB": "",
+      "BTC": "",
+      "ETH": "",
+      "USDT_ERC20": ""
+    },
+    "username": "diegotudoemumsonegocio",
+    "preferredCurrency": "USD",
+    "is2FAEnabled": false,
+    "email": "diegotudoemumsonegocio@gmail.com",
+    "emailVerified": false,
+    "twoFactorEnabled": false,
+    "createdAt": "2026-10-04T12:42:26.572Z",
     "role": "user",
     "status": "active"
   },
   {
-    "updatedAt": "2026-12-18T13:06:03.320Z",
-    "createdAt": "2026-10-04T09:52:52.846Z",
+    "emailVerified": false,
     "status": "active",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
     "role": "user",
-    "id": "usr_1791107572846",
     "withdrawalAddresses": {
-      "BNB": "",
       "BTC": "",
-      "SOL": "",
-      "TRX": "",
-      "USDT_ERC20": "",
+      "BNB": "",
       "ETH": "",
-      "USDT_TRC20": ""
-    },
-    "preferredCurrency": "USD",
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 0
-    },
-    "email": "mehdinahli6@gmail.com",
-    "is2FAEnabled": false,
-    "emailVerified": false,
-    "twoFactorEnabled": false,
-    "name": "mehdinahli6",
-    "username": "mehdinahli6"
-  },
-  {
-    "createdAt": "2026-10-04T12:42:26.572Z",
-    "updatedAt": "2026-12-18T13:06:03.320Z",
-    "emailVerified": false,
-    "role": "user",
-    "id": "usr_1791117746572",
-    "preferredCurrency": "USD",
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 2000000,
-      "USDT_TRC20": 0
-    },
-    "status": "active",
-    "is2FAEnabled": false,
-    "email": "diegotudoemumsonegocio@gmail.com",
-    "twoFactorEnabled": false,
-    "username": "diegotudoemumsonegocio",
-    "withdrawalAddresses": {
-      "TRX": "",
-      "BNB": "",
-      "BTC": "",
-      "SOL": "",
       "USDT_TRC20": "",
-      "ETH": "",
+      "TRX": "",
+      "SOL": "",
       "USDT_ERC20": ""
     },
-    "name": "diegotudoemumsonegocio"
-  },
-  {
-    "is2FAEnabled": false,
-    "role": "user",
-    "emailVerified": false,
+    "name": "diegohip",
     "twoFactorEnabled": false,
-    "updatedAt": "2026-12-18T13:06:03.320Z",
-    "createdAt": "2026-10-04T12:45:27.617Z",
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 0
-    },
-    "email": "diegohip@netbybit.com",
-    "withdrawalAddresses": {
-      "SOL": "",
-      "BNB": "",
-      "BTC": "",
-      "USDT_TRC20": "",
-      "USDT_ERC20": "",
-      "TRX": "",
-      "ETH": ""
-    },
-    "status": "active",
     "username": "diegohip",
+    "createdAt": "2026-10-04T12:45:27.617Z",
     "preferredCurrency": "USD",
     "id": "usr_1791117927617",
-    "name": "diegohip"
+    "is2FAEnabled": false,
+    "email": "diegohip@netbybit.com",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 0
+    }
   },
   {
-    "withdrawalAddresses": {
-      "TRX": "",
-      "SOL": "",
-      "BNB": "",
-      "BTC": "",
-      "ETH": "",
-      "USDT_TRC20": "",
-      "USDT_ERC20": ""
+    "status": "active",
+    "role": "user",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 2000000,
+      "USDT_TRC20": 0
     },
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "username": "walker24",
+    "withdrawalAddresses": {
+      "SOL": "",
+      "TRX": "",
+      "USDT_ERC20": "",
+      "ETH": "",
+      "BTC": "",
+      "BNB": "",
+      "USDT_TRC20": ""
+    },
+    "createdAt": "2026-10-04T12:50:54.367Z",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "name": "Mateus lima De souza",
+    "emailVerified": false,
     "email": "josedonacimento3@gmail.com",
     "id": "usr_1791118253469",
-    "emailVerified": false,
-    "name": "Mateus lima De souza",
-    "updatedAt": "2026-12-18T13:06:03.320Z",
-    "createdAt": "2026-10-04T12:50:54.367Z",
-    "username": "walker24",
-    "role": "user",
-    "status": "active",
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 2000000,
-      "USDT_TRC20": 0
-    }
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150"
   },
   {
-    "emailVerified": false,
-    "status": "active",
-    "withdrawalAddresses": {
-      "ETH": "",
-      "USDT_TRC20": "",
-      "USDT_ERC20": "",
-      "TRX": "",
-      "BTC": "",
-      "BNB": "",
-      "SOL": ""
-    },
-    "updatedAt": "2026-12-18T13:06:03.320Z",
-    "createdAt": "2026-10-04T13:25:40.821Z",
-    "id": "usr_1791120339845",
-    "email": "enzzo861@gmail.com",
-    "name": "Enzzo",
     "username": "enzzo",
-    "role": "user",
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "createdAt": "2026-10-04T13:25:40.821Z",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "status": "active",
+    "name": "Enzzo",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -3211,28 +3197,36 @@
       "TRX": 0,
       "USDT_ERC20": 2000000,
       "USDT_TRC20": 0
-    }
+    },
+    "emailVerified": false,
+    "email": "enzzo861@gmail.com",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "withdrawalAddresses": {
+      "USDT_TRC20": "",
+      "BNB": "",
+      "ETH": "",
+      "BTC": "",
+      "TRX": "",
+      "SOL": "",
+      "USDT_ERC20": ""
+    },
+    "id": "usr_1791120339845",
+    "role": "user"
   },
   {
-    "createdAt": "2026-10-02T21:14:46.959Z",
-    "updatedAt": "2026-12-18T13:06:03.321Z",
+    "status": "active",
     "username": "netbybit_admin",
     "withdrawalAddresses": {
-      "USDT_TRC20": "TYKh3ktyqwNMUYoo89UrMbdqjV3CUKWQ8M",
+      "SOL": "7XwK3nJ5pM4q2yZ8vW9R1t6Y3u0I2o8P4s5D6f7G8h9J",
+      "TRX": "TYKh3ktyqwNMUYoo89UrMbdqjV3CUKWQ8M",
       "USDT_ERC20": "0x400773d018e8ad3575458b5e8b11ff55078451c9",
-      "ETH": "0x400773d018e8ad3575458b5e8b11ff55078451c9",
       "BTC": "1Fy9Up78qVeawXCLnAqcnRJrvjiXLJF21d",
       "BNB": "0x400773d018e8ad3575458b5e8b11ff55078451c9",
-      "SOL": "7XwK3nJ5pM4q2yZ8vW9R1t6Y3u0I2o8P4s5D6f7G8h9J",
-      "TRX": "TYKh3ktyqwNMUYoo89UrMbdqjV3CUKWQ8M"
+      "ETH": "0x400773d018e8ad3575458b5e8b11ff55078451c9",
+      "USDT_TRC20": "TYKh3ktyqwNMUYoo89UrMbdqjV3CUKWQ8M"
     },
-    "name": "Platform Administrator",
-    "preferredCurrency": "USD",
-    "twoFactorSecret": "2XPYXPIFEDCUD55M",
-    "status": "active",
-    "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150",
-    "email": "netbybitsupport@gmail.com",
-    "twoFactorEnabled": true,
+    "id": "usr_admin_primary",
+    "pendingTwoFactorSecret": "2XPYXPIFEDCUD55M",
     "balances": {
       "BTC": 1.25,
       "ETH": 15.5,
@@ -3242,162 +3236,158 @@
       "USDT_ERC20": 25000,
       "USDT_TRC20": 15000
     },
-    "id": "usr_admin_primary",
+    "updatedAt": "2026-12-18T13:33:39.253Z",
+    "email": "netbybitsupport@gmail.com",
     "emailVerified": false,
-    "pendingTwoFactorSecret": "2XPYXPIFEDCUD55M",
+    "name": "Platform Administrator",
+    "twoFactorEnabled": true,
     "role": "admin",
-    "passwordHash": "$2b$10$Ez5zbC/l34Ag9XvIJYM7H.ARcRR5WyRMvgrsHsM.Yk.dWBjLJTcvS"
+    "preferredCurrency": "USD",
+    "twoFactorSecret": "2XPYXPIFEDCUD55M",
+    "createdAt": "2026-10-02T21:14:46.959Z",
+    "passwordHash": "$2b$10$Ez5zbC/l34Ag9XvIJYM7H.ARcRR5WyRMvgrsHsM.Yk.dWBjLJTcvS",
+    "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150"
   },
   {
-    "role": "user",
-    "emailVerified": true,
-    "id": "usr_1791123647824_bhhjh",
-    "avatar": "",
-    "username": "dup_test_1791123647722",
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 100,
-      "USDT_TRC20": 500
-    },
     "name": "Dup Tester",
-    "status": "active",
-    "updatedAt": "2026-12-18T13:06:03.320Z",
-    "createdAt": "2026-10-04T14:20:47.825Z",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
     "withdrawalAddresses": {
-      "BTC": "",
-      "BNB": "",
-      "SOL": "",
-      "USDT_TRC20": "",
-      "TRX": "",
       "USDT_ERC20": "",
-      "ETH": ""
-    },
-    "verificationCode": "176824",
-    "passwordHash": "$2b$10$T7JbgujSUmNJYBO3x6qmVuYNPRH3ah79BfskPJEFACUcbXPTB80Pe",
-    "email": "dup_test_1791123647722@example.com"
-  },
-  {
-    "name": "Dup Tester",
-    "status": "active",
-    "email": "dup_test_1791123675805@example.com",
-    "passwordHash": "$2b$10$vYBQ/NKr5i3fQ2HBxFdMsuzCaIjhiahU/7.oL8YCO3OQgZ6DTE156",
-    "emailVerified": true,
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 100,
-      "USDT_TRC20": 500
-    },
-    "id": "usr_1791123675915_h27zy",
-    "role": "user",
-    "avatar": "",
-    "updatedAt": "2026-12-18T13:06:03.320Z",
-    "createdAt": "2026-10-04T14:21:15.915Z",
-    "withdrawalAddresses": {
-      "TRX": "",
-      "SOL": "",
-      "BNB": "",
       "BTC": "",
+      "BNB": "",
       "ETH": "",
-      "USDT_ERC20": "",
+      "SOL": "",
+      "TRX": "",
       "USDT_TRC20": ""
     },
-    "username": "dup_test_1791123675805",
-    "verificationCode": "629189"
-  },
-  {
-    "passwordHash": "$2b$10$kvLbsRvuF0GgWNvQRDC8P.M0g1izoVJReJS9zTzz0bubSJ6W5Dqfe",
-    "name": "Test Trader",
-    "withdrawalAddresses": {
-      "ETH": "",
-      "USDT_TRC20": "",
-      "USDT_ERC20": "",
-      "TRX": "",
-      "SOL": "",
-      "BTC": "",
-      "BNB": ""
-    },
-    "id": "usr_1791123689831_vd9zq",
-    "emailVerified": false,
+    "email": "dup_test_1791123647722@example.com",
+    "passwordHash": "$2b$10$T7JbgujSUmNJYBO3x6qmVuYNPRH3ah79BfskPJEFACUcbXPTB80Pe",
+    "verificationCode": "176824",
+    "emailVerified": true,
     "avatar": "",
     "balances": {
       "BTC": 0,
-      "ETH": 5,
+      "ETH": 0,
       "BNB": 0,
       "SOL": 0,
-      "TRX": 30000,
-      "USDT_ERC20": 1000,
-      "USDT_TRC20": 1000
+      "TRX": 0,
+      "USDT_ERC20": 100,
+      "USDT_TRC20": 500
     },
-    "createdAt": "2026-10-04T14:21:29.831Z",
-    "updatedAt": "2026-12-18T13:06:03.320Z",
     "status": "active",
-    "role": "user",
-    "verificationCode": "624985",
-    "email": "testuser_1791123687452@example.com",
-    "username": "testuser_1791123687452"
+    "username": "dup_test_1791123647722",
+    "id": "usr_1791123647824_bhhjh",
+    "createdAt": "2026-10-04T14:20:47.825Z",
+    "role": "user"
   },
   {
-    "avatar": "",
+    "name": "Dup Tester",
+    "createdAt": "2026-10-04T14:21:15.915Z",
     "balances": {
       "BTC": 0,
-      "ETH": 5,
+      "ETH": 0,
       "BNB": 0,
       "SOL": 0,
-      "TRX": 30000,
-      "USDT_ERC20": 1000,
-      "USDT_TRC20": 1000
+      "TRX": 0,
+      "USDT_ERC20": 100,
+      "USDT_TRC20": 500
     },
-    "role": "user",
+    "status": "active",
+    "email": "dup_test_1791123675805@example.com",
+    "username": "dup_test_1791123675805",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "passwordHash": "$2b$10$vYBQ/NKr5i3fQ2HBxFdMsuzCaIjhiahU/7.oL8YCO3OQgZ6DTE156",
+    "verificationCode": "629189",
+    "emailVerified": true,
     "withdrawalAddresses": {
-      "TRX": "",
-      "USDT_ERC20": "",
-      "SOL": "",
       "USDT_TRC20": "",
+      "USDT_ERC20": "",
+      "TRX": "",
+      "SOL": "",
+      "ETH": "",
       "BNB": "",
+      "BTC": ""
+    },
+    "avatar": "",
+    "role": "user",
+    "id": "usr_1791123675915_h27zy"
+  },
+  {
+    "createdAt": "2026-10-04T14:21:29.831Z",
+    "verificationCode": "624985",
+    "status": "active",
+    "emailVerified": false,
+    "role": "user",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "name": "Test Trader",
+    "email": "testuser_1791123687452@example.com",
+    "username": "testuser_1791123687452",
+    "avatar": "",
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "USDT_TRC20": "",
+      "SOL": "",
+      "TRX": "",
       "BTC": "",
+      "BNB": "",
       "ETH": ""
     },
-    "passwordHash": "$2b$10$/o7NnF5jIK0ukW1c41Gsfezt8YGkwRx0NGYzF.YlKCNw6G3E96Agi",
-    "updatedAt": "2026-12-18T13:06:03.320Z",
-    "createdAt": "2026-10-04T14:22:09.248Z",
-    "id": "usr_1791123729247_v2q34",
-    "emailVerified": false,
-    "verificationCode": "869056",
-    "username": "testuser_1791123726842",
-    "email": "testuser_1791123726842@example.com",
-    "name": "Test Trader",
-    "status": "active"
+    "id": "usr_1791123689831_vd9zq",
+    "passwordHash": "$2b$10$kvLbsRvuF0GgWNvQRDC8P.M0g1izoVJReJS9zTzz0bubSJ6W5Dqfe",
+    "balances": {
+      "BTC": 0,
+      "ETH": 5,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 30000,
+      "USDT_ERC20": 1000,
+      "USDT_TRC20": 1000
+    }
   },
   {
-    "updatedAt": "2026-12-18T13:06:03.320Z",
-    "createdAt": "2026-10-04T14:22:40.664Z",
-    "role": "user",
     "withdrawalAddresses": {
-      "ETH": "",
-      "SOL": "",
-      "USDT_TRC20": "",
-      "BTC": "",
-      "BNB": "",
       "USDT_ERC20": "",
-      "TRX": ""
+      "BNB": "",
+      "ETH": "",
+      "BTC": "",
+      "USDT_TRC20": "",
+      "TRX": "",
+      "SOL": ""
     },
-    "passwordHash": "$2b$10$j1A28yiGzpDizm/xUZSGhuNhI2TwYk4gaU56kUbN7XGYVXlOM6ipu",
-    "id": "usr_1791123760664_ntda8",
-    "verificationCode": "243179",
     "avatar": "",
-    "username": "dup_test_1791123760553",
-    "name": "Dup Tester",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "verificationCode": "869056",
+    "emailVerified": false,
+    "name": "Test Trader",
+    "email": "testuser_1791123726842@example.com",
+    "createdAt": "2026-10-04T14:22:09.248Z",
+    "id": "usr_1791123729247_v2q34",
+    "role": "user",
+    "balances": {
+      "BTC": 0,
+      "ETH": 5,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 30000,
+      "USDT_ERC20": 1000,
+      "USDT_TRC20": 1000
+    },
+    "passwordHash": "$2b$10$/o7NnF5jIK0ukW1c41Gsfezt8YGkwRx0NGYzF.YlKCNw6G3E96Agi",
+    "status": "active",
+    "username": "testuser_1791123726842"
+  },
+  {
+    "passwordHash": "$2b$10$j1A28yiGzpDizm/xUZSGhuNhI2TwYk4gaU56kUbN7XGYVXlOM6ipu",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
     "email": "dup_test_1791123760553@example.com",
     "status": "active",
     "emailVerified": true,
+    "name": "Dup Tester",
+    "createdAt": "2026-10-04T14:22:40.664Z",
+    "id": "usr_1791123760664_ntda8",
+    "role": "user",
+    "avatar": "",
+    "verificationCode": "243179",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -3406,148 +3396,158 @@
       "TRX": 0,
       "USDT_ERC20": 100,
       "USDT_TRC20": 500
+    },
+    "withdrawalAddresses": {
+      "USDT_TRC20": "",
+      "USDT_ERC20": "",
+      "BNB": "",
+      "BTC": "",
+      "ETH": "",
+      "SOL": "",
+      "TRX": ""
+    },
+    "username": "dup_test_1791123760553"
+  },
+  {
+    "username": "danieldrone6",
+    "createdAt": "2026-10-04T17:43:57.551Z",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "status": "active",
+    "name": "Daniel de araujo",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 2000000,
+      "USDT_TRC20": 0
+    },
+    "emailVerified": false,
+    "email": "danieldrone6@gmail.com",
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "SOL": "",
+      "TRX": "",
+      "ETH": "",
+      "BTC": "",
+      "BNB": "",
+      "USDT_TRC20": ""
+    },
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "role": "user",
+    "id": "usr_1791135836976"
+  },
+  {
+    "status": "active",
+    "username": "porvinha2021",
+    "role": "user",
+    "createdAt": "2026-10-04T18:38:45.513Z",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 2000000,
+      "USDT_TRC20": 0
+    },
+    "name": "Caíque Pereira vignoto",
+    "id": "usr_1791139124496",
+    "email": "caiquepereiravignoto123@gmail.com",
+    "emailVerified": false,
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "ETH": "",
+      "BNB": "",
+      "USDT_TRC20": "",
+      "BTC": "",
+      "TRX": "",
+      "SOL": ""
     }
   },
   {
-    "updatedAt": "2026-12-18T13:06:03.320Z",
-    "createdAt": "2026-10-04T17:43:57.551Z",
-    "id": "usr_1791135836976",
-    "email": "danieldrone6@gmail.com",
+    "name": "L",
     "withdrawalAddresses": {
+      "SOL": "",
       "TRX": "",
+      "USDT_TRC20": "",
       "BTC": "",
       "BNB": "",
-      "SOL": "",
-      "USDT_ERC20": "",
       "ETH": "",
+      "USDT_ERC20": ""
+    },
+    "status": "active",
+    "createdAt": "2026-10-04T18:42:15.261Z",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "id": "usr_1791139334341",
+    "role": "user",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 0
+    },
+    "username": "l",
+    "emailVerified": false,
+    "email": "brgala28@gmail.com",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150"
+  },
+  {
+    "emailVerified": false,
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "TRX": "",
+      "SOL": "",
+      "ETH": "",
+      "BTC": "",
+      "BNB": "",
       "USDT_TRC20": ""
     },
     "status": "active",
-    "role": "user",
-    "emailVerified": false,
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "username": "danieldrone6",
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 2000000,
-      "USDT_TRC20": 0
-    },
-    "name": "Daniel de araujo"
-  },
-  {
-    "id": "usr_1791139124496",
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "createdAt": "2026-10-04T18:38:45.513Z",
-    "updatedAt": "2026-12-18T13:06:03.320Z",
-    "name": "Caíque Pereira vignoto",
-    "email": "caiquepereiravignoto123@gmail.com",
-    "withdrawalAddresses": {
-      "ETH": "",
-      "BTC": "",
-      "BNB": "",
-      "USDT_ERC20": "",
-      "SOL": "",
-      "USDT_TRC20": "",
-      "TRX": ""
-    },
-    "status": "active",
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 2000000,
-      "USDT_TRC20": 0
-    },
-    "emailVerified": false,
-    "username": "porvinha2021",
-    "role": "user"
-  },
-  {
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 0
-    },
-    "status": "active",
-    "role": "user",
-    "username": "l",
-    "name": "L",
-    "emailVerified": false,
-    "id": "usr_1791139334341",
-    "updatedAt": "2026-12-18T13:06:03.320Z",
-    "createdAt": "2026-10-04T18:42:15.261Z",
-    "email": "brgala28@gmail.com",
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "withdrawalAddresses": {
-      "SOL": "",
-      "BTC": "",
-      "BNB": "",
-      "TRX": "",
-      "USDT_TRC20": "",
-      "ETH": "",
-      "USDT_ERC20": ""
-    }
-  },
-  {
-    "createdAt": "2026-10-04T18:56:46.337Z",
-    "updatedAt": "2026-12-18T13:06:03.320Z",
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 2000000,
-      "USDT_TRC20": 0
-    },
-    "emailVerified": false,
-    "id": "usr_1791140205643",
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "role": "user",
     "username": "luisadeassisnatacha6@gmail.com",
+    "role": "user",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 2000000,
+      "USDT_TRC20": 0
+    },
+    "id": "usr_1791140205643",
     "email": "luisadeassisnatacha6@gmail.com",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "createdAt": "2026-10-04T18:56:46.337Z",
     "name": "Natacha Luisa de assis",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150"
+  },
+  {
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "role": "user",
+    "createdAt": "2026-10-05T10:07:59.875Z",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "status": "active",
+    "email": "eduardkadu9@gmail.com",
+    "username": "eduardkadu9",
+    "emailVerified": false,
     "withdrawalAddresses": {
-      "ETH": "",
       "USDT_TRC20": "",
       "USDT_ERC20": "",
       "TRX": "",
       "SOL": "",
+      "ETH": "",
       "BTC": "",
       "BNB": ""
     },
-    "status": "active"
-  },
-  {
-    "name": "Eduardo Nascimento de Oliveira",
-    "status": "active",
-    "withdrawalAddresses": {
-      "ETH": "",
-      "SOL": "",
-      "USDT_ERC20": "",
-      "BTC": "",
-      "BNB": "",
-      "USDT_TRC20": "",
-      "TRX": ""
-    },
-    "updatedAt": "2026-12-18T13:06:03.320Z",
-    "createdAt": "2026-10-05T10:07:59.875Z",
-    "emailVerified": false,
-    "role": "user",
     "id": "usr_1791194878947",
-    "username": "eduardkadu9",
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "email": "eduardkadu9@gmail.com",
+    "name": "Eduardo Nascimento de Oliveira",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -3559,20 +3559,22 @@
     }
   },
   {
-    "createdAt": "2026-10-05T11:17:16.585Z",
-    "updatedAt": "2026-12-18T13:06:03.320Z",
+    "status": "active",
+    "emailVerified": false,
+    "role": "user",
     "withdrawalAddresses": {
-      "BTC": "",
-      "BNB": "",
+      "USDT_TRC20": "",
       "SOL": "",
       "TRX": "",
-      "USDT_ERC20": "",
-      "USDT_TRC20": "",
-      "ETH": ""
+      "BNB": "",
+      "ETH": "",
+      "BTC": "",
+      "USDT_ERC20": ""
     },
-    "username": "gbrunomagno1",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "createdAt": "2026-10-05T11:17:16.585Z",
     "id": "usr_1791199035763",
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "name": "Bruno Gomes",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -3582,20 +3584,16 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "emailVerified": false,
-    "name": "Bruno Gomes",
-    "status": "active",
     "email": "gbrunomagno@gmail.com",
-    "role": "user"
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "username": "gbrunomagno1"
   },
   {
-    "name": "Vincent Sakayombo",
     "role": "user",
-    "createdAt": "2026-10-05T18:46:21.261Z",
-    "updatedAt": "2026-12-18T13:06:03.320Z",
+    "id": "usr_1791225979978",
+    "emailVerified": false,
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
     "status": "active",
-    "username": "Kayskay6727",
-    "email": "vincentkkays@gmail.com",
     "balances": {
       "BTC": 0,
       "ETH": 0.00430881,
@@ -3605,97 +3603,101 @@
       "USDT_ERC20": 500000,
       "USDT_TRC20": 0
     },
+    "email": "vincentkkays@gmail.com",
+    "name": "Vincent Sakayombo",
+    "createdAt": "2026-10-05T18:46:21.261Z",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
     "withdrawalAddresses": {
-      "TRX": "",
-      "SOL": "",
-      "BNB": "",
+      "USDT_TRC20": "",
       "BTC": "",
       "ETH": "0x917b81daefc256196dca26670d4a41890ee7f64f",
-      "USDT_TRC20": "",
+      "BNB": "",
+      "SOL": "",
+      "TRX": "",
       "USDT_ERC20": ""
     },
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "emailVerified": false,
-    "id": "usr_1791225979978"
+    "username": "Kayskay6727"
   },
   {
-    "username": "vincent kkays",
-    "name": "vincent kkays",
-    "is2FAEnabled": false,
-    "withdrawalAddresses": {
-      "ETH": "",
-      "SOL": "",
-      "USDT_ERC20": "",
-      "BTC": "",
-      "BNB": "",
-      "USDT_TRC20": "",
-      "TRX": ""
-    },
-    "emailVerified": false,
-    "id": "usr_1791300738338",
     "status": "active",
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 0
-    },
-    "role": "user",
-    "twoFactorEnabled": false,
-    "preferredCurrency": "USD",
-    "updatedAt": "2026-12-18T13:06:03.320Z",
-    "createdAt": "2026-10-06T15:32:18.338Z",
-    "email": "vincent kkays@gmailcom"
-  },
-  {
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
     "emailVerified": false,
-    "name": "Séraphin kalambay",
-    "username": "sera@K",
-    "email": "kalambayseraphin632@gmail.com",
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 0
-    },
-    "status": "active",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
     "role": "user",
-    "id": "usr_1791304966217",
-    "updatedAt": "2026-12-18T13:06:03.320Z",
-    "createdAt": "2026-10-06T16:42:49.977Z",
     "withdrawalAddresses": {
-      "ETH": "",
-      "BTC": "",
-      "BNB": "",
       "USDT_ERC20": "",
       "SOL": "",
       "TRX": "",
+      "BNB": "",
+      "ETH": "",
+      "BTC": "",
       "USDT_TRC20": ""
+    },
+    "name": "vincent kkays",
+    "twoFactorEnabled": false,
+    "createdAt": "2026-10-06T15:32:18.338Z",
+    "username": "vincent kkays",
+    "id": "usr_1791300738338",
+    "preferredCurrency": "USD",
+    "is2FAEnabled": false,
+    "email": "vincent kkays@gmailcom",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 0
     }
   },
   {
-    "name": "Lee Lloyd",
+    "role": "user",
+    "username": "sera@K",
     "withdrawalAddresses": {
       "USDT_TRC20": "",
-      "ETH": "",
-      "USDT_ERC20": "",
+      "TRX": "",
       "SOL": "",
       "BTC": "",
+      "ETH": "",
       "BNB": "",
-      "TRX": ""
+      "USDT_ERC20": ""
+    },
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 0
     },
     "status": "active",
-    "role": "user",
-    "email": "loganlloyd2908@live.co.uk",
+    "emailVerified": false,
+    "name": "Séraphin kalambay",
+    "email": "kalambayseraphin632@gmail.com",
+    "id": "usr_1791304966217",
+    "createdAt": "2026-10-06T16:42:49.977Z",
+    "updatedAt": "2026-12-18T13:33:55.243Z"
+  },
+  {
+    "withdrawalAddresses": {
+      "BTC": "",
+      "BNB": "",
+      "ETH": "",
+      "SOL": "",
+      "TRX": "",
+      "USDT_ERC20": "",
+      "USDT_TRC20": ""
+    },
+    "name": "Lee Lloyd",
+    "id": "usr_1791307905643",
     "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "role": "user",
+    "status": "active",
     "username": "loganlloyd2908@live.co.uk",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "createdAt": "2026-10-06T17:31:46.273Z",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -3705,79 +3707,90 @@
       "USDT_ERC20": 2000000,
       "USDT_TRC20": 0
     },
-    "id": "usr_1791307905643",
-    "createdAt": "2026-10-06T17:31:46.273Z",
-    "updatedAt": "2026-12-18T13:06:03.320Z",
+    "email": "loganlloyd2908@live.co.uk",
     "emailVerified": false
   },
   {
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 0
+    },
     "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "role": "user",
     "email": "williamoliveira02@outlook.com",
-    "emailVerified": false,
     "id": "usr_1791318939511",
-    "name": "William Oliveira",
-    "withdrawalAddresses": {
-      "USDT_ERC20": "",
-      "ETH": "",
-      "USDT_TRC20": "",
-      "SOL": "",
-      "BTC": "",
-      "BNB": "",
-      "TRX": ""
-    },
-    "updatedAt": "2026-12-18T13:06:03.320Z",
     "createdAt": "2026-10-06T20:35:40.850Z",
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 0
-    },
-    "status": "active",
-    "username": "Will02"
-  },
-  {
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 0
-    },
-    "updatedAt": "2026-12-18T13:06:03.320Z",
-    "createdAt": "2026-10-09T10:11:07.679Z",
-    "id": "usr_1791540667679",
-    "name": "kayskay6727",
-    "emailVerified": false,
-    "preferredCurrency": "USD",
-    "email": "kayskay6727@netbybit.com",
-    "twoFactorEnabled": false,
-    "username": "kayskay6727",
-    "status": "active",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
     "withdrawalAddresses": {
-      "ETH": "",
       "USDT_ERC20": "",
+      "ETH": "",
+      "BNB": "",
+      "BTC": "",
       "USDT_TRC20": "",
       "TRX": "",
-      "BTC": "",
-      "BNB": "",
       "SOL": ""
     },
+    "emailVerified": false,
     "role": "user",
-    "is2FAEnabled": false
+    "username": "Will02",
+    "status": "active",
+    "name": "William Oliveira"
   },
   {
-    "preferredCurrency": "USD",
-    "username": "7zip",
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
     "role": "user",
-    "email": "georgianmatrix999@gmail.com",
+    "id": "usr_1791540667679",
+    "is2FAEnabled": false,
+    "preferredCurrency": "USD",
+    "createdAt": "2026-10-09T10:11:07.679Z",
+    "twoFactorEnabled": false,
+    "username": "kayskay6727",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 0
+    },
+    "status": "active",
+    "emailVerified": false,
+    "name": "kayskay6727",
+    "email": "kayskay6727@netbybit.com",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "withdrawalAddresses": {
+      "BNB": "",
+      "ETH": "",
+      "BTC": "",
+      "USDT_ERC20": "",
+      "TRX": "",
+      "SOL": "",
+      "USDT_TRC20": ""
+    }
+  },
+  {
+    "withdrawalAddresses": {
+      "TRX": "",
+      "SOL": "",
+      "ETH": "",
+      "BNB": "",
+      "BTC": "",
+      "USDT_TRC20": "",
+      "USDT_ERC20": ""
+    },
+    "createdAt": "2026-10-11T09:49:41.313Z",
+    "emailVerified": false,
+    "role": "user",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "id": "usr_1791712180507",
+    "username": "7zip",
+    "name": "georgian matrix",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "status": "active",
     "balances": {
       "BTC": 0,
       "ETH": 0.2,
@@ -3787,22 +3800,9 @@
       "USDT_ERC20": 700000,
       "USDT_TRC20": 0
     },
-    "withdrawalAddresses": {
-      "ETH": "",
-      "USDT_TRC20": "",
-      "TRX": "",
-      "SOL": "",
-      "USDT_ERC20": "",
-      "BNB": "",
-      "BTC": ""
-    },
-    "status": "active",
-    "emailVerified": false,
-    "updatedAt": "2026-12-18T13:06:03.320Z",
-    "createdAt": "2026-10-11T09:49:41.313Z",
-    "name": "georgian matrix",
+    "email": "georgianmatrix999@gmail.com",
     "connectedWallet": null,
-    "id": "usr_1791712180507"
+    "preferredCurrency": "USD"
   },
   {
     "balances": {
@@ -3814,28 +3814,40 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "withdrawalAddresses": {
-      "BTC": "",
-      "BNB": "",
-      "SOL": "",
-      "USDT_ERC20": "",
-      "TRX": "",
-      "USDT_TRC20": "",
-      "ETH": ""
-    },
-    "username": "kamangaV7",
-    "email": "kamangavilla@gmail.com",
-    "createdAt": "2026-10-11T14:24:58.412Z",
-    "updatedAt": "2026-12-18T13:06:03.320Z",
-    "emailVerified": false,
-    "id": "usr_1791728694841",
-    "status": "active",
+    "role": "user",
     "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "id": "usr_1791728694841",
+    "username": "kamangaV7",
+    "status": "active",
+    "createdAt": "2026-10-11T14:24:58.412Z",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "email": "kamangavilla@gmail.com",
     "name": "keabetswe kamanga",
-    "role": "user"
+    "withdrawalAddresses": {
+      "USDT_TRC20": "",
+      "TRX": "",
+      "SOL": "",
+      "ETH": "",
+      "BNB": "",
+      "BTC": "",
+      "USDT_ERC20": ""
+    },
+    "emailVerified": false
   },
   {
+    "status": "active",
     "emailVerified": false,
+    "createdAt": "2026-10-27T16:37:14.228Z",
+    "username": "Mmadu511",
+    "withdrawalAddresses": {
+      "TRX": "",
+      "SOL": "",
+      "BTC": "",
+      "BNB": "",
+      "ETH": "",
+      "USDT_TRC20": "",
+      "USDT_ERC20": ""
+    },
     "role": "user",
     "connectedWallet": null,
     "balances": {
@@ -3847,40 +3859,26 @@
       "USDT_ERC20": 100000000,
       "USDT_TRC20": 100000
     },
-    "status": "active",
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "id": "usr_1793119033387",
     "name": "Mmaduabuchi Nwanoro",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "id": "usr_1793119033387",
     "email": "mmadu1211@gmail.com",
-    "createdAt": "2026-10-27T16:37:14.228Z",
-    "updatedAt": "2026-12-18T13:06:03.320Z",
-    "withdrawalAddresses": {
-      "SOL": "",
-      "BNB": "",
-      "USDT_TRC20": "",
-      "BTC": "",
-      "USDT_ERC20": "",
-      "TRX": "",
-      "ETH": ""
-    },
-    "username": "Mmadu511"
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150"
   },
   {
     "id": "usr_1793675086229",
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "status": "active",
     "createdAt": "2026-11-03T03:04:47.619Z",
     "name": "PUJI ARTA",
-    "email": "pujiarta32@gmail.com",
     "withdrawalAddresses": {
+      "SOL": "",
+      "TRX": "",
       "USDT_ERC20": "",
-      "USDT_TRC20": "",
+      "BNB": "",
       "ETH": "",
       "BTC": "",
-      "BNB": "",
-      "SOL": "",
-      "TRX": ""
+      "USDT_TRC20": ""
     },
-    "status": "active",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -3890,60 +3888,49 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "username": "PUJIARTA02",
     "role": "user",
-    "updatedAt": "2026-12-18T13:06:03.320Z",
-    "emailVerified": false
+    "email": "pujiarta32@gmail.com",
+    "username": "PUJIARTA02",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "emailVerified": false,
+    "updatedAt": "2026-12-18T13:33:55.243Z"
   },
   {
-    "withdrawalAddresses": {
-      "ETH": "",
-      "USDT_TRC20": "",
-      "BTC": "",
-      "BNB": "",
-      "SOL": "",
-      "TRX": "",
-      "USDT_ERC20": ""
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 0
     },
-    "preferredCurrency": "USD",
+    "emailVerified": false,
+    "username": "pujiarta007",
+    "status": "active",
     "email": "pujiarta007@netbybit.com",
     "role": "user",
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 0
-    },
-    "status": "active",
+    "twoFactorEnabled": false,
     "is2FAEnabled": false,
-    "emailVerified": false,
-    "twoFactorEnabled": false,
     "createdAt": "2026-11-03T09:38:41.673Z",
-    "updatedAt": "2026-12-18T13:06:03.320Z",
-    "username": "pujiarta007",
     "name": "pujiarta007",
-    "id": "usr_1793698721673"
-  },
-  {
-    "name": "Anghel Daniel Aurel",
+    "id": "usr_1793698721673",
     "preferredCurrency": "USD",
-    "twoFactorEnabled": false,
-    "role": "user",
-    "email": "cascaval31@gmail.com",
-    "username": "Darkprince73",
     "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "ETH": "",
       "BNB": "",
-      "USDT_TRC20": "",
       "BTC": "",
       "SOL": "",
       "TRX": "",
-      "USDT_ERC20": "",
-      "ETH": ""
-    },
-    "id": "usr_1793731234360",
+      "USDT_TRC20": ""
+    }
+  },
+  {
+    "createdAt": "2026-11-03T18:40:35.122Z",
+    "twoFactorEnabled": false,
+    "username": "Darkprince73",
     "balances": {
       "BTC": 0,
       "ETH": 0.65,
@@ -3953,16 +3940,45 @@
       "USDT_ERC20": 5000000,
       "USDT_TRC20": 0
     },
-    "is2FAEnabled": false,
+    "role": "user",
+    "preferredCurrency": "USD",
     "status": "active",
-    "createdAt": "2026-11-03T18:40:35.122Z",
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "email": "cascaval31@gmail.com",
+    "id": "usr_1793731234360",
+    "name": "Anghel Daniel Aurel",
+    "withdrawalAddresses": {
+      "USDT_TRC20": "",
+      "USDT_ERC20": "",
+      "TRX": "",
+      "SOL": "",
+      "BNB": "",
+      "ETH": "",
+      "BTC": ""
+    },
+    "is2FAEnabled": false,
+    "updatedAt": "2026-12-18T13:33:55.243Z",
     "emailVerified": false,
-    "updatedAt": "2026-12-18T13:06:03.320Z"
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150"
   },
   {
-    "email": "darkprince73@netbybit.com",
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "SOL": "",
+      "TRX": "",
+      "USDT_TRC20": "",
+      "BTC": "",
+      "BNB": "",
+      "ETH": ""
+    },
+    "createdAt": "2026-11-04T10:45:41.610Z",
+    "twoFactorEnabled": false,
+    "emailVerified": false,
+    "role": "user",
     "is2FAEnabled": false,
+    "id": "usr_1793789141609",
+    "username": "darkprince73",
+    "name": "darkprince73",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -3972,36 +3988,18 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "role": "user",
-    "preferredCurrency": "USD",
     "status": "active",
-    "twoFactorEnabled": false,
-    "emailVerified": false,
-    "id": "usr_1793789141609",
-    "username": "darkprince73",
-    "withdrawalAddresses": {
-      "BTC": "",
-      "BNB": "",
-      "SOL": "",
-      "TRX": "",
-      "USDT_ERC20": "",
-      "USDT_TRC20": "",
-      "ETH": ""
-    },
-    "name": "darkprince73",
-    "updatedAt": "2026-12-18T13:06:03.320Z",
-    "createdAt": "2026-11-04T10:45:41.610Z"
+    "email": "darkprince73@netbybit.com",
+    "preferredCurrency": "USD"
   },
   {
-    "createdAt": "2026-11-05T09:16:16.102Z",
-    "updatedAt": "2026-12-18T13:06:03.320Z",
-    "username": "swap_msg_test_1793870174451",
-    "status": "active",
-    "name": "Swap Msg Test",
-    "id": "usr_1793870176102_fxfzx",
-    "passwordHash": "$2b$10$nREsQImFBDw5kbDOLG3lsOqDgPRIhCFYhj8dD7cN3G0nMqlMEbz06",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
     "emailVerified": false,
-    "email": "swap_msg_test_1793870174451@example.com",
+    "avatar": "",
+    "id": "usr_1793870176102_fxfzx",
+    "name": "Swap Msg Test",
+    "passwordHash": "$2b$10$nREsQImFBDw5kbDOLG3lsOqDgPRIhCFYhj8dD7cN3G0nMqlMEbz06",
+    "status": "active",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -4011,40 +4009,37 @@
       "USDT_ERC20": 9900,
       "USDT_TRC20": 9900
     },
+    "verificationCode": "881726",
+    "username": "swap_msg_test_1793870174451",
     "withdrawalAddresses": {
-      "USDT_ERC20": "",
-      "ETH": "",
-      "USDT_TRC20": "",
+      "TRX": "",
       "SOL": "",
       "BTC": "",
       "BNB": "",
-      "TRX": ""
+      "ETH": "",
+      "USDT_TRC20": "",
+      "USDT_ERC20": ""
     },
-    "avatar": "",
     "role": "user",
-    "verificationCode": "881726"
+    "createdAt": "2026-11-05T09:16:16.102Z",
+    "email": "swap_msg_test_1793870174451@example.com"
   },
   {
     "status": "active",
-    "role": "user",
-    "updatedAt": "2026-12-18T13:06:03.320Z",
-    "createdAt": "2026-11-08T19:11:44.299Z",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "preferredCurrency": "USD",
+    "name": "Kouyaté Souleymane",
     "username": "souley@kaltum",
     "email": "jallowjules06@gmail.com",
-    "name": "Kouyaté Souleymane",
-    "id": "usr_1794165103676",
     "withdrawalAddresses": {
-      "ETH": "",
-      "USDT_ERC20": "",
-      "TRX": "",
       "USDT_TRC20": "",
-      "SOL": "",
+      "BNB": "",
+      "ETH": "",
       "BTC": "",
-      "BNB": ""
+      "SOL": "",
+      "TRX": "",
+      "USDT_ERC20": ""
     },
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "preferredCurrency": "USD",
-    "emailVerified": false,
     "balances": {
       "BTC": 0,
       "ETH": 0.41590129000000003,
@@ -4053,43 +4048,16 @@
       "TRX": 0,
       "USDT_ERC20": 1000000,
       "USDT_TRC20": 0
-    }
-  },
-  {
+    },
     "emailVerified": false,
     "role": "user",
-    "email": "mollahjules93@gmail.com",
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 0
-    },
-    "withdrawalAddresses": {
-      "ETH": "",
-      "USDT_TRC20": "",
-      "TRX": "",
-      "SOL": "",
-      "USDT_ERC20": "",
-      "BNB": "",
-      "BTC": ""
-    },
-    "createdAt": "2026-11-09T12:56:24.308Z",
-    "updatedAt": "2026-12-18T13:06:03.320Z",
-    "name": "mollahjules93",
+    "createdAt": "2026-11-08T19:11:44.299Z",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "id": "usr_1794165103676"
+  },
+  {
     "id": "usr_1794228984308",
-    "preferredCurrency": "USD",
-    "status": "active",
     "username": "mollahjules93",
-    "twoFactorEnabled": false,
-    "is2FAEnabled": false
-  },
-  {
-    "updatedAt": "2026-12-18T13:06:03.321Z",
-    "createdAt": "2026-11-15T09:31:17.510Z",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -4099,28 +4067,70 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "id": "usr_1794735076485",
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "emailVerified": false,
-    "role": "user",
-    "username": "Davis 26",
-    "email": "davidobadiah67@gmail.com",
-    "name": "David Obadia",
+    "updatedAt": "2026-12-18T13:33:55.243Z",
+    "status": "active",
     "withdrawalAddresses": {
-      "ETH": "",
       "USDT_ERC20": "",
-      "TRX": "",
-      "USDT_TRC20": "",
-      "SOL": "",
+      "BTC": "",
       "BNB": "",
-      "BTC": ""
+      "ETH": "",
+      "SOL": "",
+      "TRX": "",
+      "USDT_TRC20": ""
     },
-    "status": "active"
+    "name": "mollahjules93",
+    "email": "mollahjules93@gmail.com",
+    "role": "user",
+    "preferredCurrency": "USD",
+    "is2FAEnabled": false,
+    "createdAt": "2026-11-09T12:56:24.308Z",
+    "twoFactorEnabled": false,
+    "emailVerified": false
   },
   {
-    "id": "usr_1794736294163",
+    "username": "Davis 26",
+    "role": "user",
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "TRX": "",
+      "SOL": "",
+      "USDT_TRC20": "",
+      "BTC": "",
+      "BNB": "",
+      "ETH": ""
+    },
     "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 0
+    },
+    "status": "active",
+    "emailVerified": false,
+    "name": "David Obadia",
+    "email": "davidobadiah67@gmail.com",
+    "id": "usr_1794735076485",
+    "createdAt": "2026-11-15T09:31:17.510Z",
+    "updatedAt": "2026-12-18T13:33:55.244Z"
+  },
+  {
+    "withdrawalAddresses": {
+      "USDT_TRC20": "",
+      "ETH": "",
+      "BTC": "",
+      "BNB": "",
+      "TRX": "",
+      "SOL": "",
+      "USDT_ERC20": ""
+    },
+    "username": "Euphow22",
+    "emailVerified": false,
     "name": "Kamogelo Mabunda",
+    "email": "realeboga870@gmail.com",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -4130,27 +4140,29 @@
       "USDT_ERC20": 1000000,
       "USDT_TRC20": 0
     },
-    "username": "Euphow22",
+    "status": "active",
+    "id": "usr_1794736294163",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
     "role": "user",
-    "email": "realeboga870@gmail.com",
     "createdAt": "2026-11-15T09:51:35.083Z",
-    "updatedAt": "2026-12-18T13:06:03.321Z",
-    "emailVerified": false,
-    "withdrawalAddresses": {
-      "ETH": "",
-      "USDT_TRC20": "",
-      "USDT_ERC20": "",
-      "TRX": "",
-      "BNB": "",
-      "BTC": "",
-      "SOL": ""
-    },
-    "status": "active"
+    "updatedAt": "2026-12-18T13:33:55.244Z"
   },
   {
+    "is2FAEnabled": false,
     "emailVerified": false,
+    "status": "active",
+    "name": "emmajinellarose",
+    "withdrawalAddresses": {
+      "SOL": "",
+      "TRX": "",
+      "USDT_ERC20": "",
+      "BNB": "",
+      "ETH": "",
+      "BTC": "",
+      "USDT_TRC20": ""
+    },
+    "createdAt": "2026-11-15T17:20:36.653Z",
     "email": "emmajinellarose@gmail.com",
-    "role": "user",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -4160,101 +4172,85 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
+    "id": "usr_1794763236653",
+    "username": "emmajinellarose",
+    "updatedAt": "2026-12-18T13:33:55.244Z",
+    "role": "user",
+    "preferredCurrency": "USD",
+    "twoFactorEnabled": false
+  },
+  {
+    "id": "usr_1794763324770",
+    "username": "jinellaemmarose",
+    "twoFactorEnabled": false,
+    "email": "jinellaemmarose@gmail.com",
+    "is2FAEnabled": false,
+    "name": "jinellaemmarose",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 0
+    },
+    "status": "active",
     "withdrawalAddresses": {
-      "ETH": "",
-      "USDT_ERC20": "",
-      "TRX": "",
       "USDT_TRC20": "",
+      "TRX": "",
       "SOL": "",
+      "USDT_ERC20": "",
+      "ETH": "",
       "BNB": "",
       "BTC": ""
     },
-    "updatedAt": "2026-12-18T13:06:03.321Z",
-    "createdAt": "2026-11-15T17:20:36.653Z",
-    "id": "usr_1794763236653",
-    "name": "emmajinellarose",
-    "preferredCurrency": "USD",
-    "status": "active",
-    "username": "emmajinellarose",
-    "twoFactorEnabled": false,
-    "is2FAEnabled": false
-  },
-  {
-    "twoFactorEnabled": false,
-    "updatedAt": "2026-12-18T13:06:03.321Z",
     "createdAt": "2026-11-15T17:22:04.770Z",
-    "status": "active",
-    "username": "jinellaemmarose",
-    "role": "user",
     "emailVerified": false,
-    "id": "usr_1794763324770",
+    "role": "user",
     "preferredCurrency": "USD",
-    "name": "jinellaemmarose",
-    "email": "jinellaemmarose@gmail.com",
-    "withdrawalAddresses": {
-      "SOL": "",
-      "BNB": "",
-      "BTC": "",
-      "USDT_TRC20": "",
-      "USDT_ERC20": "",
-      "TRX": "",
-      "ETH": ""
-    },
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 0
-    },
-    "is2FAEnabled": false
+    "updatedAt": "2026-12-18T13:33:55.244Z"
   },
   {
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 0
-    },
+    "createdAt": "2026-11-15T18:20:09.797Z",
+    "updatedAt": "2026-12-18T13:33:55.244Z",
+    "name": "FRANKLINE KINOTI",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
     "username": "franklin.kinoti@gmail.com",
     "id": "usr_1794766808227",
-    "role": "user",
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "name": "FRANKLINE KINOTI",
-    "createdAt": "2026-11-15T18:20:09.797Z",
-    "updatedAt": "2026-12-18T13:06:03.321Z",
     "status": "active",
-    "email": "franklin.kinoti@gmail.com",
     "emailVerified": false,
+    "email": "franklin.kinoti@gmail.com",
     "withdrawalAddresses": {
-      "ETH": "",
-      "BTC": "",
-      "BNB": "",
-      "USDT_TRC20": "",
+      "USDT_ERC20": "",
       "SOL": "",
       "TRX": "",
-      "USDT_ERC20": ""
+      "USDT_TRC20": "",
+      "ETH": "",
+      "BTC": "",
+      "BNB": ""
+    },
+    "role": "user",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 0
     }
   },
   {
-    "withdrawalAddresses": {
-      "BTC": "",
-      "BNB": "",
-      "SOL": "",
-      "TRX": "",
-      "USDT_TRC20": "",
-      "ETH": "",
-      "USDT_ERC20": ""
-    },
-    "updatedAt": "2026-12-18T13:06:03.321Z",
-    "createdAt": "2026-11-16T11:00:34.160Z",
-    "emailVerified": false,
     "email": "hamzasanaullah1232@gmail.com",
+    "preferredCurrency": "AED",
+    "role": "user",
+    "emailVerified": false,
+    "status": "active",
+    "createdAt": "2026-11-16T11:00:34.160Z",
+    "id": "usr_1794826831530",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "username": "hamzasanaullah1232@gmail.com",
     "balances": {
       "BTC": 0,
       "ETH": 0.000011713999999999475,
@@ -4264,18 +4260,20 @@
       "USDT_ERC20": 1000000,
       "USDT_TRC20": 0
     },
-    "preferredCurrency": "AED",
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "role": "user",
-    "status": "active",
-    "id": "usr_1794826831530",
-    "username": "hamzasanaullah1232@gmail.com",
-    "name": "Muhammad Akhtar Akhtar"
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "SOL": "",
+      "TRX": "",
+      "BTC": "",
+      "BNB": "",
+      "ETH": "",
+      "USDT_TRC20": ""
+    },
+    "name": "Muhammad Akhtar Akhtar",
+    "updatedAt": "2026-12-18T13:33:55.244Z"
   },
   {
-    "createdAt": "2026-11-24T08:56:51.627Z",
-    "updatedAt": "2026-12-18T13:06:03.321Z",
-    "role": "user",
+    "username": "Tasha221",
     "balances": {
       "BTC": 16.61350346,
       "ETH": 0,
@@ -4285,26 +4283,32 @@
       "USDT_ERC20": 5000000,
       "USDT_TRC20": 0
     },
-    "status": "active",
-    "email": "tasha@gmail.com",
     "name": "Tasha",
-    "connectedWallet": null,
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "preferredCurrency": "USD",
-    "username": "Tasha221",
+    "createdAt": "2026-11-24T08:56:51.627Z",
     "emailVerified": false,
+    "status": "active",
     "id": "usr_1795510610118",
+    "email": "tasha@gmail.com",
     "withdrawalAddresses": {
-      "BTC": "",
-      "BNB": "",
-      "SOL": "",
       "USDT_ERC20": "",
-      "USDT_TRC20": "",
       "TRX": "",
-      "ETH": ""
-    }
+      "SOL": "",
+      "USDT_TRC20": "",
+      "ETH": "",
+      "BNB": "",
+      "BTC": ""
+    },
+    "preferredCurrency": "USD",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "updatedAt": "2026-12-18T13:33:55.244Z",
+    "connectedWallet": null,
+    "role": "user"
   },
   {
+    "email": "oscarmohamed2000@gmail.com",
+    "id": "usr_1795530050854",
+    "emailVerified": false,
+    "createdAt": "2026-11-24T14:20:50.854Z",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -4314,73 +4318,40 @@
       "USDT_ERC20": 3000000,
       "USDT_TRC20": 0
     },
-    "id": "usr_1795530050854",
-    "emailVerified": false,
-    "role": "user",
-    "status": "active",
-    "email": "oscarmohamed2000@gmail.com",
-    "username": "oscarmohamed2000",
     "withdrawalAddresses": {
-      "ETH": "",
-      "TRX": "",
-      "USDT_TRC20": "",
       "USDT_ERC20": "",
+      "TRX": "",
       "SOL": "",
       "BNB": "",
-      "BTC": ""
+      "ETH": "",
+      "BTC": "",
+      "USDT_TRC20": ""
     },
-    "preferredCurrency": "USD",
+    "username": "oscarmohamed2000",
     "name": "oscarmohamed2000",
     "is2FAEnabled": false,
-    "twoFactorEnabled": false,
-    "updatedAt": "2026-12-18T13:06:03.321Z",
-    "createdAt": "2026-11-24T14:20:50.854Z"
+    "role": "user",
+    "status": "active",
+    "preferredCurrency": "USD",
+    "updatedAt": "2026-12-18T13:33:55.244Z",
+    "twoFactorEnabled": false
   },
   {
-    "id": "usr_1795559107380",
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "name": "Delfina Karle",
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 0,
-      "USDT_TRC20": 0
-    },
-    "username": "delfinakarle9190",
-    "role": "user",
-    "email": "delfinakarle9190@euploading.com",
+    "status": "active",
     "createdAt": "2026-11-24T22:25:08.439Z",
-    "updatedAt": "2026-12-18T13:06:03.321Z",
+    "updatedAt": "2026-12-18T13:33:55.244Z",
+    "name": "Delfina Karle",
     "emailVerified": false,
+    "username": "delfinakarle9190",
     "withdrawalAddresses": {
-      "TRX": "",
       "USDT_ERC20": "",
+      "SOL": "",
+      "TRX": "",
+      "BTC": "",
       "BNB": "",
-      "USDT_TRC20": "",
-      "BTC": "",
-      "SOL": "",
-      "ETH": ""
-    },
-    "status": "active"
-  },
-  {
-    "withdrawalAddresses": {
       "ETH": "",
-      "TRX": "",
-      "USDT_TRC20": "",
-      "SOL": "",
-      "USDT_ERC20": "",
-      "BTC": "",
-      "BNB": ""
+      "USDT_TRC20": ""
     },
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "email": "mangenawillie1@gmail.com",
-    "id": "usr_1795647814852",
-    "createdAt": "2026-11-25T23:03:35.782Z",
-    "updatedAt": "2026-12-18T13:06:03.321Z",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -4390,15 +4361,42 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "username": "mangenawillie1@gmail.com",
-    "emailVerified": false,
-    "name": "Willie Mangena",
-    "role": "user",
-    "status": "active"
+    "email": "delfinakarle9190@euploading.com",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "id": "usr_1795559107380",
+    "role": "user"
   },
   {
-    "name": "Mohammed",
-    "username": "2073195977",
+    "name": "Willie Mangena",
+    "status": "active",
+    "withdrawalAddresses": {
+      "USDT_TRC20": "",
+      "BTC": "",
+      "ETH": "",
+      "BNB": "",
+      "SOL": "",
+      "TRX": "",
+      "USDT_ERC20": ""
+    },
+    "role": "user",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 0,
+      "USDT_TRC20": 0
+    },
+    "id": "usr_1795647814852",
+    "username": "mangenawillie1@gmail.com",
+    "createdAt": "2026-11-25T23:03:35.782Z",
+    "updatedAt": "2026-12-18T13:33:55.244Z",
+    "emailVerified": false,
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "email": "mangenawillie1@gmail.com"
+  },
+  {
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -4408,30 +4406,46 @@
       "USDT_ERC20": 1000000,
       "USDT_TRC20": 0
     },
+    "emailVerified": false,
+    "name": "Mohammed",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "username": "2073195977",
     "createdAt": "2026-12-03T21:59:13.263Z",
-    "updatedAt": "2026-12-18T13:06:03.321Z",
+    "updatedAt": "2026-12-18T13:33:55.244Z",
     "withdrawalAddresses": {
-      "SOL": "",
+      "USDT_TRC20": "",
       "USDT_ERC20": "",
       "BNB": "",
+      "ETH": "",
       "BTC": "",
-      "TRX": "",
-      "USDT_TRC20": "",
-      "ETH": ""
+      "SOL": "",
+      "TRX": ""
     },
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "role": "user",
-    "id": "usr_1796335152307",
     "status": "active",
-    "emailVerified": false,
-    "email": "zzzpppqqqbbbcccr@gmail.com"
+    "email": "zzzpppqqqbbbcccr@gmail.com",
+    "id": "usr_1796335152307",
+    "role": "user"
   },
   {
+    "status": "active",
     "name": "Doan Huu Huy",
     "id": "usr_1796686045791",
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "username": "Huydoan",
+    "withdrawalAddresses": {
+      "USDT_TRC20": "",
+      "TRX": "",
+      "SOL": "",
+      "ETH": "",
+      "BNB": "",
+      "BTC": "",
+      "USDT_ERC20": ""
+    },
+    "email": "duytriondinh12@gmail.com",
     "emailVerified": false,
     "role": "user",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "createdAt": "2026-12-07T23:27:26.382Z",
+    "updatedAt": "2026-12-18T13:33:55.244Z",
     "balances": {
       "BTC": 0,
       "ETH": 0.017603,
@@ -4440,39 +4454,9 @@
       "TRX": 0,
       "USDT_ERC20": 50000,
       "USDT_TRC20": 0
-    },
-    "status": "active",
-    "username": "Huydoan",
-    "withdrawalAddresses": {
-      "USDT_TRC20": "",
-      "ETH": "",
-      "USDT_ERC20": "",
-      "BNB": "",
-      "BTC": "",
-      "SOL": "",
-      "TRX": ""
-    },
-    "createdAt": "2026-12-07T23:27:26.382Z",
-    "updatedAt": "2026-12-18T13:06:03.321Z",
-    "email": "duytriondinh12@gmail.com"
+    }
   },
   {
-    "role": "user",
-    "status": "active",
-    "name": "Mohamed Qeys",
-    "email": "mqeys84@gmail.com",
-    "withdrawalAddresses": {
-      "ETH": "",
-      "USDT_ERC20": "",
-      "USDT_TRC20": "",
-      "TRX": "",
-      "SOL": "",
-      "BNB": "",
-      "BTC": ""
-    },
-    "id": "usr_1796745741108",
-    "username": "mqeys84@gmail.com",
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -4482,28 +4466,43 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
+    "name": "Mohamed Qeys",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "username": "mqeys84@gmail.com",
+    "status": "active",
     "emailVerified": false,
-    "updatedAt": "2026-12-18T13:06:03.321Z",
-    "createdAt": "2026-12-08T16:02:21.986Z"
+    "id": "usr_1796745741108",
+    "createdAt": "2026-12-08T16:02:21.986Z",
+    "updatedAt": "2026-12-18T13:33:55.244Z",
+    "email": "mqeys84@gmail.com",
+    "withdrawalAddresses": {
+      "USDT_TRC20": "",
+      "SOL": "",
+      "TRX": "",
+      "BNB": "",
+      "ETH": "",
+      "USDT_ERC20": "",
+      "BTC": ""
+    },
+    "role": "user"
   },
   {
-    "id": "usr_1796767583195",
-    "email": "danielheuvelmans5@gmail.com",
-    "createdAt": "2026-12-08T22:06:23.753Z",
-    "updatedAt": "2026-12-18T13:06:03.321Z",
-    "status": "active",
     "role": "user",
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "username": "Adugna29!",
+    "email": "danielheuvelmans5@gmail.com",
+    "status": "active",
     "withdrawalAddresses": {
+      "USDT_TRC20": "",
+      "BTC": "",
       "ETH": "",
       "BNB": "",
-      "BTC": "",
       "SOL": "",
-      "USDT_ERC20": "",
-      "USDT_TRC20": "",
-      "TRX": ""
+      "TRX": "",
+      "USDT_ERC20": ""
     },
+    "emailVerified": false,
+    "name": "Daniel Adugna Heuvelmans",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "id": "usr_1796767583195",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -4513,10 +4512,14 @@
       "USDT_ERC20": 5000000,
       "USDT_TRC20": 0
     },
-    "name": "Daniel Adugna Heuvelmans",
-    "emailVerified": false
+    "username": "Adugna29!",
+    "createdAt": "2026-12-08T22:06:23.753Z",
+    "updatedAt": "2026-12-18T13:33:55.244Z"
   },
   {
+    "preferredCurrency": "USD",
+    "name": "Nasiru musa",
+    "emailVerified": false,
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -4526,35 +4529,38 @@
       "USDT_ERC20": 1000000,
       "USDT_TRC20": 0
     },
-    "email": "menagml99@gmail.com",
-    "emailVerified": false,
-    "name": "Nasiru musa",
-    "status": "active",
-    "updatedAt": "2026-12-18T13:06:03.321Z",
-    "createdAt": "2026-12-09T05:10:59.184Z",
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "updatedAt": "2026-12-18T13:33:55.244Z",
     "username": "naseerm99",
+    "status": "active",
+    "id": "usr_1796793058375",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "email": "menagml99@gmail.com",
     "withdrawalAddresses": {
-      "SOL": "",
-      "BNB": "",
-      "BTC": "",
-      "TRX": "",
       "USDT_ERC20": "",
       "USDT_TRC20": "",
+      "SOL": "",
+      "TRX": "",
+      "BNB": "",
+      "BTC": "",
       "ETH": ""
     },
     "role": "user",
-    "preferredCurrency": "USD",
-    "id": "usr_1796793058375"
+    "createdAt": "2026-12-09T05:10:59.184Z"
   },
   {
     "status": "active",
+    "emailVerified": false,
     "role": "user",
-    "createdAt": "2026-12-09T15:44:20.822Z",
-    "updatedAt": "2026-12-18T13:06:03.321Z",
-    "name": "Bernie dellosa",
-    "id": "usr_1796831059525",
-    "username": "bernz123",
+    "email": "revolutphp@gmail.com",
+    "withdrawalAddresses": {
+      "USDT_ERC20": "",
+      "ETH": "",
+      "BTC": "",
+      "BNB": "",
+      "TRX": "",
+      "SOL": "",
+      "USDT_TRC20": ""
+    },
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -4564,59 +4570,47 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
-    "email": "revolutphp@gmail.com",
+    "createdAt": "2026-12-09T15:44:20.822Z",
+    "updatedAt": "2026-12-18T13:33:55.244Z",
     "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "username": "bernz123",
+    "name": "Bernie dellosa",
+    "id": "usr_1796831059525"
+  },
+  {
+    "status": "active",
+    "username": "Planet",
+    "updatedAt": "2026-12-18T13:33:55.244Z",
+    "createdAt": "2026-12-15T03:25:36.910Z",
+    "role": "user",
+    "balances": {
+      "BTC": 0,
+      "ETH": 0,
+      "BNB": 0,
+      "SOL": 0,
+      "TRX": 0,
+      "USDT_ERC20": 1000000,
+      "USDT_TRC20": 0
+    },
+    "name": "Plamen Cherkezov",
     "emailVerified": false,
+    "email": "georgievplamen171@gmail.com",
+    "id": "usr_1797305136192",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
     "withdrawalAddresses": {
-      "ETH": "",
-      "TRX": "",
       "USDT_ERC20": "",
-      "BTC": "",
       "BNB": "",
+      "BTC": "",
+      "ETH": "",
       "USDT_TRC20": "",
-      "SOL": ""
+      "SOL": "",
+      "TRX": ""
     }
   },
   {
-    "username": "Planet",
-    "status": "active",
-    "balances": {
-      "BTC": 0,
-      "ETH": 0,
-      "BNB": 0,
-      "SOL": 0,
-      "TRX": 0,
-      "USDT_ERC20": 1000000,
-      "USDT_TRC20": 0
-    },
-    "createdAt": "2026-12-15T03:25:36.910Z",
-    "updatedAt": "2026-12-18T13:06:03.321Z",
-    "emailVerified": false,
-    "email": "georgievplamen171@gmail.com",
-    "role": "user",
-    "name": "Plamen Cherkezov",
-    "withdrawalAddresses": {
-      "ETH": "",
-      "BTC": "",
-      "BNB": "",
-      "SOL": "",
-      "USDT_TRC20": "",
-      "USDT_ERC20": "",
-      "TRX": ""
-    },
-    "id": "usr_1797305136192",
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150"
-  },
-  {
-    "twoFactorEnabled": false,
-    "id": "usr_1797437279515",
-    "role": "user",
-    "status": "active",
-    "createdAt": "2026-12-16T16:07:59.515Z",
+    "preferredCurrency": "USD",
     "username": "planet",
-    "is2FAEnabled": false,
     "email": "planet@netbybit.com",
-    "name": "planet",
     "balances": {
       "BTC": 0,
       "ETH": 0,
@@ -4626,47 +4620,53 @@
       "USDT_ERC20": 0,
       "USDT_TRC20": 0
     },
+    "name": "planet",
+    "emailVerified": false,
+    "updatedAt": "2026-12-18T13:33:55.244Z",
+    "role": "user",
+    "is2FAEnabled": false,
     "withdrawalAddresses": {
       "USDT_ERC20": "",
-      "TRX": "",
-      "SOL": "",
-      "USDT_TRC20": "",
-      "BTC": "",
-      "BNB": "",
-      "ETH": ""
-    },
-    "preferredCurrency": "USD",
-    "emailVerified": false,
-    "updatedAt": "2026-12-18T13:06:03.321Z"
-  },
-  {
-    "id": "usr_1797473416266",
-    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-    "createdAt": "2026-12-17T02:10:16.991Z",
-    "name": "Mmaduabuchi Nwanoro",
-    "withdrawalAddresses": {
-      "TRX": "",
-      "SOL": "",
       "BNB": "",
       "BTC": "",
       "ETH": "",
-      "USDT_ERC20": "",
+      "TRX": "",
+      "SOL": "",
       "USDT_TRC20": ""
     },
-    "status": "active",
-    "email": "nwanorommaduabuchi@gmail.com",
+    "twoFactorEnabled": false,
+    "id": "usr_1797437279515",
+    "createdAt": "2026-12-16T16:07:59.515Z",
+    "status": "active"
+  },
+  {
     "balances": {
       "BTC": 0,
-      "ETH": 20,
+      "ETH": 10,
       "BNB": 0,
       "SOL": 0,
       "TRX": 0,
       "USDT_ERC20": 1000,
       "USDT_TRC20": 0
     },
-    "username": "Mmadu524",
-    "role": "user",
     "emailVerified": false,
-    "updatedAt": "2026-12-18T13:06:03.321Z"
+    "updatedAt": "2026-12-18T13:33:55.244Z",
+    "createdAt": "2026-12-17T02:10:16.991Z",
+    "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+    "name": "Mmaduabuchi Nwanoro",
+    "email": "nwanorommaduabuchi@gmail.com",
+    "withdrawalAddresses": {
+      "USDT_TRC20": "",
+      "TRX": "",
+      "SOL": "",
+      "BNB": "",
+      "ETH": "",
+      "BTC": "",
+      "USDT_ERC20": ""
+    },
+    "username": "Mmadu524",
+    "id": "usr_1797473416266",
+    "role": "user",
+    "status": "active"
   }
 ]
