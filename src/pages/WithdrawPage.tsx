@@ -14,6 +14,7 @@ import {
   Clock,
   Info,
 } from 'lucide-react';
+import { toFriendlyErrorMessage } from '../lib/errorUtils';
 
 export const WithdrawPage: React.FC = () => {
   const { user, networkFees, refreshNetworkFees, refreshUser } = useAuth();
@@ -98,7 +99,7 @@ export const WithdrawPage: React.FC = () => {
       });
       setAmount('');
     } catch (err: any) {
-      setMessage({ type: 'error', text: err.message || 'Withdrawal failed' });
+      setMessage({ type: 'error', text: toFriendlyErrorMessage(err, 'Unable to complete withdrawal request right now. Please try again.') });
     } finally {
       setLoading(false);
     }

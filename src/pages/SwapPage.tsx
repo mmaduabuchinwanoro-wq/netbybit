@@ -7,6 +7,7 @@ import { api } from '../lib/api';
 import { Repeat, ArrowDown, CheckCircle2, AlertCircle, Clock, ShieldCheck, Lock } from 'lucide-react';
 import { doc, setDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
+import { toFriendlyErrorMessage } from '../lib/errorUtils';
 
 export const SwapPage: React.FC = () => {
   const { user, prices, networkFees, refreshNetworkFees, getValidAssetPrice, refreshUser } = useAuth();
@@ -115,7 +116,7 @@ export const SwapPage: React.FC = () => {
       });
       setFromAmount('');
     } catch (err: any) {
-      setMessage({ type: 'error', text: err.message || 'Swap execution failed' });
+      setMessage({ type: 'error', text: toFriendlyErrorMessage(err, 'Unable to complete swap right now. Please try again.') });
     } finally {
       setLoading(false);
     }

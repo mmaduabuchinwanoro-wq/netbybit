@@ -4,6 +4,7 @@ import { ASSET_METADATA, SupportedAsset } from '../types';
 import { PageHeader } from '../components/PageHeader';
 import { api } from '../lib/api';
 import { User, Shield, KeyRound, CheckCircle2, AlertCircle, Save } from 'lucide-react';
+import { toFriendlyErrorMessage } from '../lib/errorUtils';
 
 export const ProfilePage: React.FC = () => {
   const { user, refreshUser } = useAuth();
@@ -35,7 +36,7 @@ export const ProfilePage: React.FC = () => {
       await refreshUser();
       setMessage({ type: 'success', text: 'Profile details and withdrawal addresses updated successfully!' });
     } catch (err: any) {
-      setMessage({ type: 'error', text: err.message || 'Profile update failed' });
+      setMessage({ type: 'error', text: toFriendlyErrorMessage(err, 'Unable to update profile right now. Please try again.') });
     } finally {
       setLoading(false);
     }

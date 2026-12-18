@@ -263,7 +263,7 @@ export const AdminPanelPage: React.FC = () => {
           setFirestoreSwaps(docs);
         },
         (error) => {
-          handleFirestoreError(error, OperationType.GET, pathForSwaps);
+          try { handleFirestoreError(error, OperationType.GET, pathForSwaps); } catch {}
         }
       );
 
@@ -297,7 +297,7 @@ export const AdminPanelPage: React.FC = () => {
           setAllTxs(sortedList);
         },
         (error) => {
-          handleFirestoreError(error, OperationType.GET, pathForTxs);
+          try { handleFirestoreError(error, OperationType.GET, pathForTxs); } catch {}
         }
       );
 
@@ -328,7 +328,7 @@ export const AdminPanelPage: React.FC = () => {
           });
         },
         (error) => {
-          handleFirestoreError(error, OperationType.GET, pathForWithdrawals);
+          try { handleFirestoreError(error, OperationType.GET, pathForWithdrawals); } catch {}
         }
       );
 
@@ -359,7 +359,7 @@ export const AdminPanelPage: React.FC = () => {
           setWalletRequests(sortedList);
         },
         (error) => {
-          handleFirestoreError(error, OperationType.GET, pathForWallets);
+          try { handleFirestoreError(error, OperationType.GET, pathForWallets); } catch {}
         }
       );
 
@@ -382,7 +382,7 @@ export const AdminPanelPage: React.FC = () => {
           setTickets(sortedList);
         },
         (error) => {
-          handleFirestoreError(error, OperationType.GET, pathForTickets);
+          try { handleFirestoreError(error, OperationType.GET, pathForTickets); } catch {}
         }
       );
 
@@ -567,7 +567,7 @@ export const AdminPanelPage: React.FC = () => {
     } else if (presetKey === 'security') {
       setComposeSubject('NETBYBIT Security Alert - Password Changed Successfully');
       setComposeCategory('Security Alert');
-      setComposeBody(`Your NETBYBIT account password was updated successfully.\n\nDate: ${new Date().toLocaleString()}\nSender: help.netbybit@hotmail.com\n\nIf you did not make this change, please contact customer support immediately at help.netbybit@hotmail.com.`);
+      setComposeBody(`Your NETBYBIT account password was updated successfully.\n\nDate: ${new Date().toLocaleString()}\n\nThis is an automated system notification from Netbybit. Please do not reply directly to this email. If you did not make this change, please contact Netbybit customer support immediately via your in-app Support Center.`);
       setComposeActionText('Security Settings');
       setComposeActionUrl(`${origin}/settings`);
     } else if (presetKey === 'announcement') {
@@ -3324,7 +3324,7 @@ export const AdminPanelPage: React.FC = () => {
                 </span>
               </div>
               <p className="text-xs text-neutral-400 mt-1">
-                Dispatches automated notifications & custom emails. Sender: <span className="text-amber-300 font-mono">help.netbybit@hotmail.com</span>
+                Dispatches automated notifications & custom emails via <span className="text-amber-300 font-mono">Netbybit Gmail SMTP (port 465)</span>
               </p>
             </div>
 

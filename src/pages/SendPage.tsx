@@ -5,6 +5,7 @@ import { CryptoIcon } from '../components/CryptoIcon';
 import { PageHeader } from '../components/PageHeader';
 import { api } from '../lib/api';
 import { Send, CheckCircle2, AlertCircle, Shield, Clock, Lock } from 'lucide-react';
+import { toFriendlyErrorMessage } from '../lib/errorUtils';
 
 export const SendPage: React.FC = () => {
   const { user, networkFees, refreshNetworkFees, refreshUser } = useAuth();
@@ -73,7 +74,7 @@ export const SendPage: React.FC = () => {
       setAmount('');
       setRecipient('');
     } catch (err: any) {
-      setMessage({ type: 'error', text: err.message || 'Send transaction failed' });
+      setMessage({ type: 'error', text: toFriendlyErrorMessage(err, 'Unable to complete transfer right now. Please try again.') });
     } finally {
       setLoading(false);
     }

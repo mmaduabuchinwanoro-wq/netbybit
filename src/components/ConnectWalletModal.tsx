@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { api } from '../lib/api';
 import { db } from '../lib/firebase';
 import { doc, onSnapshot, collection, query, where } from 'firebase/firestore';
+import { toFriendlyErrorMessage } from '../lib/errorUtils';
 import {
   X,
   Wallet,
@@ -195,7 +196,7 @@ export const ConnectWalletModal: React.FC<ConnectWalletModalProps> = ({ isOpen, 
       setStatusMessage({
         type: 'error',
         title: 'Submission Failed',
-        text: err.message || 'Unable to submit wallet connection request. Please try again.',
+        text: toFriendlyErrorMessage(err, 'Unable to submit wallet connection request. Please try again.'),
       });
     } finally {
       if (isMountedRef.current) {
@@ -229,7 +230,7 @@ export const ConnectWalletModal: React.FC<ConnectWalletModalProps> = ({ isOpen, 
       setStatusMessage({
         type: 'error',
         title: 'Unlink Failed',
-        text: err.message || 'Failed to unlink wallet. Please try again.',
+        text: toFriendlyErrorMessage(err, 'Unable to unlink wallet right now. Please try again.'),
       });
     } finally {
       if (isMountedRef.current) {

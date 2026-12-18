@@ -3,14 +3,14 @@
   "outputDirectory": "dist",
   "framework": "vite",
   "functions": {
-    "api/index.cjs": {
+    "api/index.ts": {
       "includeFiles": "dist/server.cjs"
     }
   },
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "/api/index.cjs?__vercel_path=$1"
+      "destination": "/api/index.ts?__vercel_path=$1"
     },
     {
       "source": "/((?!api/).*)",

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Shield, Lock, Mail, ArrowRight, AlertCircle } from 'lucide-react';
+import { toFriendlyErrorMessage } from '../lib/errorUtils';
 
 export const AdminLoginPage: React.FC = () => {
   const { login, setActivePage } = useAuth();
@@ -33,7 +34,7 @@ export const AdminLoginPage: React.FC = () => {
         }
       }
     } catch (err: any) {
-      setError(err.message || 'Invalid Admin credentials. Please verify password.');
+      setError(toFriendlyErrorMessage(err, 'Invalid Admin credentials. Please verify password.'));
     } finally {
       setLoading(false);
     }

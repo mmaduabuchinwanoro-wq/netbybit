@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { ShieldCheck, Mail, Lock, User as UserIcon, ArrowRight, AlertCircle } from 'lucide-react';
+import { toFriendlyErrorMessage } from '../lib/errorUtils';
 
 export const RegisterPage: React.FC = () => {
   const { register, setActivePage } = useAuth();
@@ -40,7 +41,7 @@ export const RegisterPage: React.FC = () => {
       await register(cleanEmail, password, cleanName, cleanUsername);
       setActivePage('dashboard');
     } catch (err: any) {
-      setError(err.message || 'Registration failed');
+      setError(toFriendlyErrorMessage(err, 'Unable to complete registration right now. Please try again.'));
     } finally {
       setLoading(false);
     }

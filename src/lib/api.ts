@@ -790,6 +790,8 @@ export const api = {
   register: async (body: { email: string; password: string; name: string; username?: string }) => {
     const result = await registerWithFirebase(body.email, body.password, body.name, body.username);
     try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3500);
       const notifyRes = await fetch('/api/notifications/welcome', {
         method: 'POST',
         headers: {
@@ -800,7 +802,9 @@ export const api = {
           email: result.user.email,
           name: result.user.name,
         }),
+        signal: controller.signal,
       });
+      clearTimeout(timer);
       if (!notifyRes.ok) {
         const errBody = await notifyRes.text().catch(() => '');
         console.error('[WELCOME EMAIL API ERROR]', notifyRes.status, errBody);
@@ -1599,9 +1603,11 @@ export const api = {
       console.warn('Firestore transaction create note:', e);
     }
 
-    // 2. Sync to Backend API (also triggers transaction email & admin alerts)
+    // 2. Sync to Backend API (also triggers transaction email & admin alerts) with non-blocking timeout
     try {
       const token = localStorage.getItem('token') || localStorage.getItem('netbybit_token') || 'fb_user_token_' + Date.now();
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3500);
       const txRes = await fetch('/api/user/transactions', {
         method: 'POST',
         headers: {
@@ -1619,7 +1625,9 @@ export const api = {
           fromAsset: body.fromAsset,
           toAsset: body.toAsset,
         }),
+        signal: controller.signal,
       });
+      clearTimeout(timer);
       if (!txRes.ok) {
         const errBody = await txRes.text().catch(() => '');
         console.error('[TX BACKEND SYNC/EMAIL ERROR]', txRes.status, errBody);

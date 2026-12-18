@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Mail, Lock, KeyRound, ArrowRight, AlertCircle, CheckCircle2, ShieldQuestion, Key, ShieldCheck, UserCheck } from 'lucide-react';
+import { toFriendlyErrorMessage } from '../lib/errorUtils';
 
 export const LoginPage: React.FC = () => {
   const { login, forgotPassword, resetPassword, setActivePage } = useAuth();
@@ -38,19 +39,12 @@ export const LoginPage: React.FC = () => {
     try {
       await login(cleanInput, cleanPassword);
     } catch (err: any) {
-      const rawMsg = String(err?.message || err || '');
-      if (
-        !rawMsg ||
-        rawMsg.includes('Load failed') ||
-        rawMsg.includes('Failed to fetch') ||
-        rawMsg.includes('TypeError') ||
-        rawMsg.includes('NetworkError') ||
-        rawMsg.includes('[object Object]')
-      ) {
-        setError('Invalid email address or password. Please verify your credentials.');
-      } else {
-        setError(rawMsg);
-      }
+      setError(
+        toFriendlyErrorMessage(
+          err,
+          'Invalid email address or password. Please verify your credentials.'
+        )
+      );
     } finally {
       setLoading(false);
     }
@@ -72,7 +66,7 @@ export const LoginPage: React.FC = () => {
       setSuccessMsg(`A password reset security link and code have been sent to ${email}.`);
       setView('reset');
     } catch (err: any) {
-      setError(err.message || 'Failed to dispatch password reset request.');
+      setError(toFriendlyErrorMessage(err, 'Unable to dispatch password reset request right now. Please try again.'));
     } finally {
       setLoading(false);
     }
@@ -95,7 +89,7 @@ export const LoginPage: React.FC = () => {
       setView('login');
       setPassword(newPassword);
     } catch (err: any) {
-      setError(err.message || 'Failed to reset password. Please check your reset code.');
+      setError(toFriendlyErrorMessage(err, 'Unable to reset password. Please check your reset code and try again.'));
     } finally {
       setLoading(false);
     }

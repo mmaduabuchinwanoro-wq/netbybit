@@ -1163,7 +1163,7 @@ function generateHtmlEmail(options: {
 
 const pendingEmailDispatches = new WeakMap<object, Promise<void>>();
 
-async function awaitEmailDispatch(record: any, timeoutMs = 8000): Promise<void> {
+async function awaitEmailDispatch(record: any, timeoutMs = 2500): Promise<void> {
   const promise = record && typeof record === 'object' ? pendingEmailDispatches.get(record) : undefined;
   if (!promise) return;
   try {
@@ -3781,7 +3781,7 @@ app.post('/api/admin/network-fees', adminMiddleware, async (req, res) => {
     });
   } catch (err: any) {
     console.error('Failed to update network fees:', err);
-    res.status(500).json({ error: err?.message || 'Failed to update network fees' });
+    res.status(500).json({ error: 'Unable to update network fee settings right now. Please try again.' });
   }
 });
 
@@ -3884,7 +3884,8 @@ app.post('/api/admin/users/create', adminMiddleware, async (req, res) => {
     const { passwordHash: _, ...safeUser } = newUser;
     res.json({ success: true, user: safeUser, message: `User account for ${normalizedEmail} created successfully.` });
   } catch (err: any) {
-    res.status(500).json({ error: err.message || 'Failed to create user account' });
+    console.error('Failed to create user account:', err);
+    res.status(500).json({ error: 'Unable to create user account right now. Please try again.' });
   }
 });
 
@@ -4420,21 +4421,138 @@ app.put('/api/admin/users/:userId/withdrawal-address', adminMiddleware, (req, re
   res.json({ success: true, user: safeUser, message: 'User withdrawal addresses updated' });
 });
 
-// Admin: Update User Status (active / suspended)
-app.put('/api/admin/users/:userId/status', adminMiddleware, (req, res) => {
+// Admin: Update User Status (active / suspended) with Email Notification
+app.put('/api/admin/users/:userId/status', adminMiddleware, async (req, res) => {
   const { userId } = req.params;
-  const { status } = req.body;
+  const { status, reason } = req.body;
 
   const db = loadDB();
-  const userIndex = db.users.findIndex((u) => u.id === userId);
+  let userIndex = db.users.findIndex((u) => u.id === userId);
+  if (userIndex === -1) {
+    const dbInstance = getFirestoreDb();
+    if (dbInstance) {
+      try {
+        const uSnap = await getDoc(doc(dbInstance, 'users', userId));
+        if (uSnap.exists()) {
+          db.users.push({ ...uSnap.data(), id: uSnap.id });
+          userIndex = db.users.length - 1;
+        }
+      } catch (err: any) {
+        console.warn('[USER STATUS FIRESTORE LOOKUP NOTE]', err?.message || err);
+      }
+    }
+  }
 
   if (userIndex === -1) {
     return res.status(404).json({ error: 'User not found' });
   }
 
-  db.users[userIndex].status = status;
-  saveDB(db);
-  res.json({ success: true, status: db.users[userIndex].status });
+  const user = db.users[userIndex];
+  user.status = status;
+  user.updatedAt = new Date().toISOString();
+
+  const isSuspended = String(status).toLowerCase() === 'suspended';
+  let emailRecord: any = null;
+  if (user.email && user.email.includes('@')) {
+    emailRecord = sendEmailNotification(db, {
+      to: user.email,
+      subject: isSuspended
+        ? 'Netbybit - Important Account Security Notice (Account Suspended)'
+        : 'Netbybit - Your Account Access Has Been Restored',
+      category: isSuspended ? 'Account Suspension' : 'Account Status Update',
+      body: isSuspended
+        ? `Hello ${user.name || 'Valued User'},
+
+Your Netbybit crypto wallet account (${user.email}) has been temporarily suspended by compliance/security administration.${reason ? `\n\nReason: ${reason}` : ''}
+
+Please contact customer support through your support portal for account review.
+
+This is an automated system notification from Netbybit. Please do not reply directly to this email.
+
+Thank you,
+Netbybit Team`
+        : `Hello ${user.name || 'Valued User'},
+
+Your Netbybit crypto wallet account (${user.email}) is now active and full wallet access has been restored.
+
+This is an automated system notification from Netbybit. Please do not reply directly to this email.
+
+Thank you,
+Netbybit Team`,
+    });
+    await awaitEmailDispatch(emailRecord);
+    if (emailRecord.status === 'Failed') {
+      console.error('[USER STATUS EMAIL FAILED]', { userId, to: user.email, error: emailRecord.errorMessage });
+    } else {
+      console.log('[USER STATUS EMAIL DISPATCHED]', { userId, to: user.email, status: emailRecord.status });
+    }
+  }
+
+  await saveDB(db);
+  res.json({ success: true, status: user.status, emailRecord });
+});
+
+// Admin: Update User Tier with Email Notification
+app.put('/api/admin/users/:userId/tier', adminMiddleware, async (req, res) => {
+  const { userId } = req.params;
+  const { tier, note } = req.body;
+  if (!tier) {
+    return res.status(400).json({ error: 'Tier is required' });
+  }
+
+  const db = loadDB();
+  let userIndex = db.users.findIndex((u) => u.id === userId);
+  if (userIndex === -1) {
+    const dbInstance = getFirestoreDb();
+    if (dbInstance) {
+      try {
+        const uSnap = await getDoc(doc(dbInstance, 'users', userId));
+        if (uSnap.exists()) {
+          db.users.push({ ...uSnap.data(), id: uSnap.id });
+          userIndex = db.users.length - 1;
+        }
+      } catch (err: any) {
+        console.warn('[USER TIER FIRESTORE LOOKUP NOTE]', err?.message || err);
+      }
+    }
+  }
+
+  if (userIndex === -1) {
+    return res.status(404).json({ error: 'User not found' });
+  }
+
+  const user = db.users[userIndex];
+  (user as any).tier = tier;
+  user.updatedAt = new Date().toISOString();
+
+  let emailRecord: any = null;
+  if (user.email && user.email.includes('@')) {
+    emailRecord = sendEmailNotification(db, {
+      to: user.email,
+      subject: `Netbybit - Account Tier Upgraded to ${tier}`,
+      category: 'Account Tier Upgrade',
+      highlightBox: String(tier),
+      body: `Hello ${user.name || 'Valued User'},
+
+Congratulations! Your Netbybit crypto wallet account (${user.email}) has been upgraded to ${tier}.${note ? `\n\nNote: ${note}` : ''}
+
+Your updated account privileges are now active across your dashboard.
+
+This is an automated system notification from Netbybit. Please do not reply directly to this email.
+
+Thank you,
+Netbybit Team`,
+    });
+    await awaitEmailDispatch(emailRecord);
+    if (emailRecord.status === 'Failed') {
+      console.error('[USER TIER EMAIL FAILED]', { userId, to: user.email, error: emailRecord.errorMessage });
+    } else {
+      console.log('[USER TIER EMAIL DISPATCHED]', { userId, to: user.email, status: emailRecord.status });
+    }
+  }
+
+  await saveDB(db);
+  res.json({ success: true, tier: (user as any).tier, emailRecord });
 });
 
 // Admin: Get All Transactions
@@ -5268,8 +5386,7 @@ app.use((err: any, req: express.Request, res: express.Response, next: express.Ne
     return next(err);
   }
   res.status(500).json({
-    error: 'Internal Server Error',
-    message: err?.message || 'An unexpected error occurred on the server.',
+    error: 'Unable to complete request right now. Please try again.',
   });
 });
 
