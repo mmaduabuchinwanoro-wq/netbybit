@@ -91,105 +91,108 @@ const ASSET_CONFIGS: AssetConfig[] = [
   },
 ];
 
-// Initial in-memory state (marked as pending live connection)
+// Initial in-memory baseline (strictly non-live until a real market provider responds)
 let cachedPrices: CryptoPriceItem[] = [
   {
     id: 'BTC',
     symbol: 'BTC',
     name: 'Bitcoin',
-    price: 81500.0,
-    change24h: 5.0,
-    high24h: 81800.0,
-    low24h: 77000.0,
-    volume24h: 35000000000,
-    lastUpdated: new Date().toISOString(),
-    isLive: true,
+    price: 45500.0,
+    change24h: 0,
+    high24h: 46500.0,
+    low24h: 44000.0,
+    volume24h: 0,
+    lastUpdated: '',
+    isLive: false,
   },
   {
     id: 'ETH',
     symbol: 'ETH',
     name: 'Ethereum',
-    price: 2500.0,
-    change24h: 4.5,
-    high24h: 2530.0,
-    low24h: 2370.0,
-    volume24h: 15000000000,
-    lastUpdated: new Date().toISOString(),
-    isLive: true,
+    price: 1495.0,
+    change24h: 0,
+    high24h: 1520.0,
+    low24h: 1450.0,
+    volume24h: 0,
+    lastUpdated: '',
+    isLive: false,
   },
   {
     id: 'BNB',
     symbol: 'BNB',
     name: 'BNB Smart Chain',
-    price: 725.0,
-    change24h: 5.0,
-    high24h: 728.0,
-    low24h: 685.0,
-    volume24h: 1100000000,
-    lastUpdated: new Date().toISOString(),
-    isLive: true,
+    price: 442.0,
+    change24h: 0,
+    high24h: 450.0,
+    low24h: 430.0,
+    volume24h: 0,
+    lastUpdated: '',
+    isLive: false,
   },
   {
     id: 'SOL',
     symbol: 'SOL',
     name: 'Solana',
-    price: 105.0,
-    change24h: 5.5,
-    high24h: 106.0,
-    low24h: 99.0,
-    volume24h: 4000000000,
-    lastUpdated: new Date().toISOString(),
-    isLive: true,
+    price: 56.75,
+    change24h: 0,
+    high24h: 59.0,
+    low24h: 54.5,
+    volume24h: 0,
+    lastUpdated: '',
+    isLive: false,
   },
   {
     id: 'TRX',
     symbol: 'TRX',
     name: 'Tron',
-    price: 0.332,
-    change24h: 2.2,
-    high24h: 0.3325,
-    low24h: 0.324,
-    volume24h: 395000000,
-    lastUpdated: new Date().toISOString(),
-    isLive: true,
+    price: 0.281,
+    change24h: 0,
+    high24h: 0.285,
+    low24h: 0.275,
+    volume24h: 0,
+    lastUpdated: '',
+    isLive: false,
   },
   {
     id: 'USDT_ERC20',
     symbol: 'USDT (ERC-20)',
     name: 'Tether USD',
     price: 1.0,
-    change24h: 0.01,
+    change24h: 0,
     high24h: 1.001,
     low24h: 0.999,
-    volume24h: 65000000000,
-    lastUpdated: new Date().toISOString(),
-    isLive: true,
+    volume24h: 0,
+    lastUpdated: '',
+    isLive: false,
   },
   {
     id: 'USDT_TRC20',
     symbol: 'USDT (TRC-20)',
     name: 'Tether USD',
     price: 1.0,
-    change24h: 0.01,
+    change24h: 0,
     high24h: 1.001,
     low24h: 0.999,
-    volume24h: 75000000000,
-    lastUpdated: new Date().toISOString(),
-    isLive: true,
+    volume24h: 0,
+    lastUpdated: '',
+    isLive: false,
   },
 ];
 
-let lastFetchTimestamp: string = new Date().toISOString();
-let lastSuccessfulFetchTimeMs: number = Date.now();
-let isCurrentlyLive: boolean = true;
-let currentProvider: string = 'Binance Live Market Stream';
+let lastFetchTimestamp: string = '';
+let lastSuccessfulFetchTimeMs: number = 0;
+let hasSuccessfulLiveFetch: boolean = false;
+let isCurrentlyLive: boolean = false;
+let currentProvider: string = 'Connecting live market feed...';
 let consecutiveFailures: number = 0;
+let inFlightSync: Promise<void> | null = null;
 
 // Provider cooldown tracking to respect rate limits & avoid hammering failing endpoints
 const providerCooldowns: Record<string, number> = {
   binance: 0,
   coingecko: 0,
   coinbase: 0,
+  kraken: 0,
 };
 
 const subscribers: Set<(payload: LiveMarketPricesPayload) => void> = new Set();
@@ -235,21 +238,23 @@ function isValidFiniteChange(val: any): boolean {
 /**
  * Update Tether prices based on current market data
  */
-function updateTetherItems(tetherVol?: number) {
+function updateTetherItems(tetherVol?: number, tetherPrice?: number, tetherChange?: number) {
   const now = new Date().toISOString();
-  const baseVol = tetherVol || cachedPrices[0].volume24h * 1.5;
+  const baseVol = tetherVol && tetherVol > 0 ? tetherVol : (cachedPrices.find((c) => c.id === 'USDT_ERC20')?.volume24h || 0);
+  const price = isValidFinitePrice(tetherPrice, 0.9, 1.1) ? tetherPrice! : 1.0;
+  const change = isValidFiniteChange(tetherChange) ? parseFloat(tetherChange!.toFixed(2)) : 0;
 
   const erc20Idx = cachedPrices.findIndex((c) => c.id === 'USDT_ERC20');
   if (erc20Idx !== -1) {
     cachedPrices[erc20Idx] = {
       ...cachedPrices[erc20Idx],
-      price: 1.0,
-      change24h: 0.01,
-      high24h: 1.001,
-      low24h: 0.999,
+      price,
+      change24h: change,
+      high24h: Math.max(price, 1.001),
+      low24h: Math.min(price, 0.999),
       volume24h: baseVol,
       lastUpdated: now,
-      isLive: isCurrentlyLive,
+      isLive: hasSuccessfulLiveFetch && isCurrentlyLive,
     };
   }
 
@@ -257,13 +262,13 @@ function updateTetherItems(tetherVol?: number) {
   if (trc20Idx !== -1) {
     cachedPrices[trc20Idx] = {
       ...cachedPrices[trc20Idx],
-      price: 1.0,
-      change24h: 0.01,
-      high24h: 1.001,
-      low24h: 0.999,
-      volume24h: baseVol * 1.15,
+      price,
+      change24h: change,
+      high24h: Math.max(price, 1.001),
+      low24h: Math.min(price, 0.999),
+      volume24h: baseVol,
       lastUpdated: now,
-      isLive: isCurrentlyLive,
+      isLive: hasSuccessfulLiveFetch && isCurrentlyLive,
     };
   }
 }
@@ -318,6 +323,7 @@ export function connectBinanceWebSocket(): void {
       try {
         lastWsMessageTimeMs = Date.now();
         lastSuccessfulFetchTimeMs = Date.now();
+        hasSuccessfulLiveFetch = true;
         isCurrentlyLive = true;
         currentProvider = 'Binance Live WebSocket Stream';
 
@@ -346,7 +352,7 @@ export function connectBinanceWebSocket(): void {
           const validatedChange = isValidFiniteChange(newChange) ? parseFloat(newChange.toFixed(2)) : prev.change24h;
           const validatedHigh = isValidFinitePrice(newHigh, config.minPrice, config.maxPrice) ? newHigh : prev.high24h;
           const validatedLow = isValidFinitePrice(newLow, config.minPrice, config.maxPrice) ? newLow : prev.low24h;
-          const validatedVol = isValidFinitePrice(newVol, 0) ? newVol : prev.volume24h;
+          const validatedVol = isValidFinitePrice(newVol, 0, 1e15) ? newVol : prev.volume24h;
 
           cachedPrices[existingIdx] = {
             id: config.id,
@@ -478,7 +484,7 @@ async function fetchFromBinance(): Promise<boolean> {
     const change24h = isValidFiniteChange(parsedChange) ? parseFloat(parsedChange.toFixed(2)) : (prev?.change24h || 0);
     const high24h = isValidFinitePrice(parsedHigh, config.minPrice, config.maxPrice) ? parsedHigh : (prev?.high24h || price * 1.02);
     const low24h = isValidFinitePrice(parsedLow, config.minPrice, config.maxPrice) ? parsedLow : (prev?.low24h || price * 0.98);
-    const volume24h = isValidFinitePrice(parsedVol, 0) ? parsedVol : (prev?.volume24h || 0);
+    const volume24h = isValidFinitePrice(parsedVol, 0, 1e15) ? parsedVol : (prev?.volume24h || 0);
 
     const updatedItem: CryptoPriceItem = {
       id: config.id,
@@ -500,10 +506,11 @@ async function fetchFromBinance(): Promise<boolean> {
     }
   }
 
-  updateTetherItems();
   lastFetchTimestamp = now;
   lastSuccessfulFetchTimeMs = Date.now();
+  hasSuccessfulLiveFetch = true;
   isCurrentlyLive = true;
+  updateTetherItems();
   if (!isWsConnected) {
     currentProvider = 'Binance Live Market Data';
   }
@@ -564,7 +571,7 @@ async function fetchFromCoinGecko(): Promise<boolean> {
       const change24h = isValidFiniteChange(rawChange) ? parseFloat(rawChange.toFixed(2)) : (prev?.change24h || 0);
       const high24h = isValidFinitePrice(rawHigh, config.minPrice, config.maxPrice) ? rawHigh : price * 1.02;
       const low24h = isValidFinitePrice(rawLow, config.minPrice, config.maxPrice) ? rawLow : price * 0.98;
-      const volume24h = isValidFinitePrice(rawVol, 0) ? rawVol : (prev?.volume24h || 0);
+      const volume24h = isValidFinitePrice(rawVol, 0, 1e15) ? rawVol : (prev?.volume24h || 0);
 
       const updatedItem: CryptoPriceItem = {
         id: config.id,
@@ -586,12 +593,14 @@ async function fetchFromCoinGecko(): Promise<boolean> {
       }
     }
 
-    const tetherVol = raw.tether?.usd_24h_vol || 65000000000;
-    updateTetherItems(tetherVol);
-
     lastFetchTimestamp = now;
     lastSuccessfulFetchTimeMs = Date.now();
+    hasSuccessfulLiveFetch = true;
     isCurrentlyLive = true;
+    const tetherVol = raw.tether?.usd_24h_vol;
+    const tetherPrice = raw.tether?.usd;
+    const tetherChange = raw.tether?.usd_24h_change;
+    updateTetherItems(tetherVol, tetherPrice, tetherChange);
     if (!isWsConnected) {
       currentProvider = 'CoinGecko Live Feed';
     }
@@ -666,45 +675,143 @@ async function fetchFromCoinbase(): Promise<boolean> {
   }
 }
 
+// -------------------------------------------------------------
+// 5. TIER 4 REST: Kraken Public Ticker API
+// -------------------------------------------------------------
+async function fetchFromKraken(): Promise<boolean> {
+  if (Date.now() < providerCooldowns.kraken) {
+    return false;
+  }
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3500);
+    const res = await fetch('https://api.kraken.com/0/public/Ticker?pair=XBTUSD,ETHUSD,SOLUSD,TRXUSD', {
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) {
+      if (res.status === 429) providerCooldowns.kraken = Date.now() + 30000;
+      return false;
+    }
+    const json = await res.json();
+    const result = json?.result;
+    if (!result || typeof result !== 'object') return false;
+
+    const map: Record<string, SupportedAsset> = {
+      XXBTZUSD: 'BTC',
+      XBTUSD: 'BTC',
+      XETHZUSD: 'ETH',
+      ETHUSD: 'ETH',
+      SOLUSD: 'SOL',
+      TRXUSD: 'TRX',
+    };
+    const now = new Date().toISOString();
+    let updatedAny = false;
+    for (const [k, v] of Object.entries(result) as [string, any][]) {
+      const assetId = map[k];
+      if (!assetId) continue;
+      const config = ASSET_CONFIGS.find((a) => a.id === assetId);
+      const price = parseFloat(v?.c?.[0]);
+      if (config && isValidFinitePrice(price, config.minPrice, config.maxPrice)) {
+        const existingIdx = cachedPrices.findIndex((c) => c.id === config.id);
+        if (existingIdx !== -1) {
+          const high = parseFloat(v?.h?.[1]);
+          const low = parseFloat(v?.l?.[1]);
+          cachedPrices[existingIdx] = {
+            ...cachedPrices[existingIdx],
+            price,
+            high24h: isValidFinitePrice(high, config.minPrice, config.maxPrice) ? high : cachedPrices[existingIdx].high24h,
+            low24h: isValidFinitePrice(low, config.minPrice, config.maxPrice) ? low : cachedPrices[existingIdx].low24h,
+            lastUpdated: now,
+            isLive: true,
+          };
+          updatedAny = true;
+        }
+      }
+    }
+    if (updatedAny) {
+      lastFetchTimestamp = now;
+      lastSuccessfulFetchTimeMs = Date.now();
+      hasSuccessfulLiveFetch = true;
+      isCurrentlyLive = true;
+      updateTetherItems();
+      if (!isWsConnected) {
+        currentProvider = 'Kraken Live Market Data';
+      }
+      consecutiveFailures = 0;
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Perform a single sync cycle with cascading failovers
+ * Perform a single deduplicated sync cycle with cascading failovers
  */
 export async function syncLiveMarketPrices(): Promise<void> {
-  // 1. Primary REST
-  try {
-    const success = await fetchFromBinance();
-    if (success) {
-      notifySubscribers();
-      return;
-    }
-  } catch {}
-
-  // 2. Secondary REST (CoinGecko)
-  try {
-    const success = await fetchFromCoinGecko();
-    if (success) {
-      notifySubscribers();
-      return;
-    }
-  } catch {}
-
-  // 3. Tertiary REST (Coinbase)
-  try {
-    const success = await fetchFromCoinbase();
-    if (success) {
-      notifySubscribers();
-      return;
-    }
-  } catch {}
-
-  // All providers failed on this cycle
-  consecutiveFailures += 1;
-  const elapsedSinceSuccess = Date.now() - lastSuccessfulFetchTimeMs;
-  if (elapsedSinceSuccess > 45000) {
-    isCurrentlyLive = false;
-    currentProvider = 'Reconnecting live market feed...';
-    notifySubscribers();
+  if (inFlightSync) {
+    return inFlightSync;
   }
+
+  inFlightSync = (async () => {
+    // 1. Primary REST (Binance + Vision mirror)
+    try {
+      const success = await fetchFromBinance();
+      if (success) {
+        notifySubscribers();
+        return;
+      }
+    } catch {}
+
+    // 2. Secondary REST (CoinGecko - covers all 6 assets incl. BNB, TRX, USDT)
+    try {
+      const success = await fetchFromCoinGecko();
+      if (success) {
+        notifySubscribers();
+        return;
+      }
+    } catch {}
+
+    // 3. Tertiary REST (Kraken - BTC, ETH, SOL, TRX)
+    try {
+      const success = await fetchFromKraken();
+      if (success) {
+        notifySubscribers();
+        return;
+      }
+    } catch {}
+
+    // 4. Quaternary REST (Coinbase Spot)
+    try {
+      const success = await fetchFromCoinbase();
+      if (success) {
+        hasSuccessfulLiveFetch = true;
+        notifySubscribers();
+        return;
+      }
+    } catch {}
+
+    // All providers failed on this cycle
+    consecutiveFailures += 1;
+    const elapsedSinceSuccess = Date.now() - lastSuccessfulFetchTimeMs;
+    if (!hasSuccessfulLiveFetch || elapsedSinceSuccess > 45000) {
+      isCurrentlyLive = false;
+      currentProvider = 'Reconnecting live market feed...';
+      notifySubscribers();
+    }
+  })();
+
+  try {
+    await inFlightSync;
+  } finally {
+    inFlightSync = null;
+  }
+}
+
+export function isPriceCacheStale(maxAgeMs = 8000): boolean {
+  return !hasSuccessfulLiveFetch || Date.now() - lastSuccessfulFetchTimeMs > maxAgeMs;
 }
 
 let isEngineStarted = false;
@@ -744,16 +851,16 @@ export function getLiveCryptoPrices(): CryptoPriceItem[] {
  * Return full payload with metadata
  */
 export function getLiveCryptoPricesPayload(): LiveMarketPricesPayload {
-  const isFresh = Date.now() - lastSuccessfulFetchTimeMs < 45000;
+  const isFresh = hasSuccessfulLiveFetch && Date.now() - lastSuccessfulFetchTimeMs < 45000;
   return {
     success: true,
     isLive: isFresh && isCurrentlyLive,
     provider: currentProvider,
-    lastUpdated: lastFetchTimestamp,
+    lastUpdated: lastFetchTimestamp || new Date().toISOString(),
     data: cachedPrices.map((p) => ({
       ...p,
-      isLive: isFresh,
-      lastUpdated: lastFetchTimestamp,
+      isLive: isFresh && p.isLive,
+      lastUpdated: p.lastUpdated || lastFetchTimestamp || new Date().toISOString(),
     })),
   };
 }

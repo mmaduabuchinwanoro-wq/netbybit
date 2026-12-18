@@ -160,35 +160,45 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     );
     if (validIncoming.length === 0) return;
 
-    // Atomically merge prices with existing valid prices
+    const incomingHasLive = meta?.isLive === true || validIncoming.some((p) => p.isLive === true);
+
+    // Atomically merge prices without letting non-live fallback values overwrite verified live prices
     setPrices((prevPrices) => {
       const priceMap = new Map<string, CryptoPrice>();
-      // Baseline fallback
       DEFAULT_MARKET_PRICES.forEach((p) => priceMap.set(p.id, p));
-      // Previous verified prices
       prevPrices.forEach((p) => priceMap.set(p.id, p));
-      // Incoming verified prices
+
+      let updatedAny = false;
       validIncoming.forEach((p) => {
+        const existing = priceMap.get(p.id);
+        const itemIsLive = p.isLive ?? meta?.isLive ?? false;
+        // Never overwrite a verified live price with a non-live fallback/baseline
+        if (existing?.isLive && !itemIsLive) {
+          return;
+        }
         priceMap.set(p.id, {
           ...p,
           price: Number(p.price),
-          isLive: meta?.isLive ?? p.isLive ?? true,
-          lastUpdated: meta?.lastUpdated || new Date().toISOString(),
+          isLive: itemIsLive,
+          lastUpdated: p.lastUpdated || meta?.lastUpdated || new Date().toISOString(),
         });
         lastValidPricesRef.current.set(p.id, Number(p.price));
+        updatedAny = true;
       });
 
       const merged = Array.from(priceMap.values());
-      try {
-        localStorage.setItem('netbybit_cached_prices', JSON.stringify({ data: merged, cachedAt: Date.now() }));
-      } catch {}
+      if (updatedAny && incomingHasLive) {
+        try {
+          localStorage.setItem('netbybit_cached_prices', JSON.stringify({ data: merged, cachedAt: Date.now() }));
+        } catch {}
+      }
       return merged;
     });
 
     if (meta?.isLive !== undefined) setIsPricesLive(meta.isLive);
-    if (meta?.lastUpdated) setLastPriceUpdate(meta.lastUpdated);
+    if (incomingHasLive && meta?.lastUpdated) setLastPriceUpdate(meta.lastUpdated);
     if (meta?.provider) setPriceProvider(meta.provider);
-    setMarketDataUnavailable(false);
+    if (incomingHasLive) setMarketDataUnavailable(false);
   };
 
   const setActivePage = (page: string) => {

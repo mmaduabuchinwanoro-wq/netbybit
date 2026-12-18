@@ -129,18 +129,20 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
 
 // Helper: Direct client-side fetch from public market data providers (e.g. for Vercel/SPA deployments or offline proxy fallback)
 async function fetchDirectPublicPrices(): Promise<CryptoPrice[]> {
-  // Provider 1: Binance public 24hr ticker (CORS-enabled public endpoint)
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 2500);
-    const res = await fetch(
-      'https://api.binance.com/api/v3/ticker/24hr?symbols=%5B%22BTCUSDT%22,%22ETHUSDT%22,%22BNBUSDT%22,%22SOLUSDT%22,%22TRXUSDT%22%5D',
-      { signal: controller.signal }
-    );
-    clearTimeout(timer);
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
+  // Provider 1: Binance public 24hr ticker (with Vision mirror fallback)
+  const binanceUrls = [
+    'https://api.binance.com/api/v3/ticker/24hr?symbols=%5B%22BTCUSDT%22,%22ETHUSDT%22,%22BNBUSDT%22,%22SOLUSDT%22,%22TRXUSDT%22%5D',
+    'https://data-api.binance.vision/api/v3/ticker/24hr?symbols=%5B%22BTCUSDT%22,%22ETHUSDT%22,%22BNBUSDT%22,%22SOLUSDT%22,%22TRXUSDT%22%5D',
+  ];
+  for (const binanceUrl of binanceUrls) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4500);
+      const res = await fetch(binanceUrl, { signal: controller.signal });
+      clearTimeout(timer);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
         const symbolMap: Record<string, { id: string; name: string; symbol: string }> = {
           BTCUSDT: { id: 'BTC', name: 'Bitcoin', symbol: 'BTC' },
           ETHUSDT: { id: 'ETH', name: 'Ethereum', symbol: 'ETH' },
@@ -161,7 +163,7 @@ async function fetchDirectPublicPrices(): Promise<CryptoPrice[]> {
               change24h: Number(t.priceChangePercent) || 0,
               high24h: Number(t.highPrice) || price * 1.02,
               low24h: Number(t.lowPrice) || price * 0.98,
-              volume24h: Number(t.volume) || 0,
+              volume24h: Number(t.quoteVolume) || Number(t.volume) || 0,
               isLive: true,
               lastUpdated: new Date().toISOString(),
             };
@@ -202,14 +204,15 @@ async function fetchDirectPublicPrices(): Promise<CryptoPrice[]> {
         }
       }
     }
-  } catch (err) {
-    // Fallthrough to CoinGecko
+    } catch (err) {
+      // Try next mirror or fall through to CoinGecko
+    }
   }
 
   // Provider 2: CoinGecko public simple price endpoint
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 2500);
+    const timer = setTimeout(() => controller.abort(), 4500);
     const res = await fetch(
       'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,binancecoin,solana,tron,tether&vs_currencies=usd&include_24hr_change=true',
       { signal: controller.signal }
@@ -244,31 +247,34 @@ async function fetchDirectPublicPrices(): Promise<CryptoPrice[]> {
             });
           }
         }
-        // Add USDT entries
+        // Add USDT entries using real CoinGecko tether quote when available
+        const tetherPrice = typeof data.tether?.usd === 'number' && data.tether.usd > 0.9 && data.tether.usd < 1.1 ? data.tether.usd : 1.0;
+        const tetherChange = typeof data.tether?.usd_24h_change === 'number' && Number.isFinite(data.tether.usd_24h_change) ? data.tether.usd_24h_change : 0;
+        const tetherNow = new Date().toISOString();
         list.push(
           {
             id: 'USDT_ERC20',
             symbol: 'USDT (ERC-20)',
             name: 'Tether USD',
-            price: 1.0,
-            change24h: 0.01,
-            high24h: 1.001,
-            low24h: 0.999,
-            volume24h: 35000000000,
+            price: tetherPrice,
+            change24h: tetherChange,
+            high24h: Math.max(tetherPrice, 1.001),
+            low24h: Math.min(tetherPrice, 0.999),
+            volume24h: 0,
             isLive: true,
-            lastUpdated: new Date().toISOString(),
+            lastUpdated: tetherNow,
           },
           {
             id: 'USDT_TRC20',
             symbol: 'USDT (TRC-20)',
             name: 'Tether USD',
-            price: 1.0,
-            change24h: 0.01,
-            high24h: 1.001,
-            low24h: 0.999,
-            volume24h: 35000000000,
+            price: tetherPrice,
+            change24h: tetherChange,
+            high24h: Math.max(tetherPrice, 1.001),
+            low24h: Math.min(tetherPrice, 0.999),
+            volume24h: 0,
             isLive: true,
-            lastUpdated: new Date().toISOString(),
+            lastUpdated: tetherNow,
           }
         );
         if (list.length >= 4) {
@@ -283,6 +289,51 @@ async function fetchDirectPublicPrices(): Promise<CryptoPrice[]> {
     // Continue
   }
 
+  // Provider 3: Kraken public ticker endpoint (BTC, ETH, SOL, TRX)
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4500);
+    const res = await fetch('https://api.kraken.com/0/public/Ticker?pair=XBTUSD,ETHUSD,SOLUSD,TRXUSD', {
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (res.ok) {
+      const json = await res.json();
+      const result = json?.result;
+      if (result && typeof result === 'object') {
+        const metaMap: Record<string, { id: string; name: string; symbol: string }> = {
+          XXBTZUSD: { id: 'BTC', name: 'Bitcoin', symbol: 'BTC' },
+          XETHZUSD: { id: 'ETH', name: 'Ethereum', symbol: 'ETH' },
+          SOLUSD: { id: 'SOL', name: 'Solana', symbol: 'SOL' },
+          TRXUSD: { id: 'TRX', name: 'TRON', symbol: 'TRX' },
+        };
+        const now = new Date().toISOString();
+        const list: CryptoPrice[] = [];
+        for (const [pair, val] of Object.entries(result) as [string, any][]) {
+          const meta = metaMap[pair];
+          const price = Number(val?.c?.[0]);
+          if (meta && Number.isFinite(price) && price > 0) {
+            list.push({
+              id: meta.id,
+              symbol: meta.symbol,
+              name: meta.name,
+              price,
+              change24h: 0,
+              high24h: Number(val?.h?.[1]) || price * 1.02,
+              low24h: Number(val?.l?.[1]) || price * 0.98,
+              volume24h: Number(val?.v?.[1]) || 0,
+              isLive: true,
+              lastUpdated: now,
+            });
+          }
+        }
+        if (list.length >= 3) {
+          return list;
+        }
+      }
+    }
+  } catch {}
+
   return [];
 }
 
@@ -291,85 +342,85 @@ export const DEFAULT_MARKET_PRICES: CryptoPrice[] = [
     id: 'BTC',
     symbol: 'BTC',
     name: 'Bitcoin',
-    price: 81500.0,
-    change24h: 3.25,
-    high24h: 82500.0,
-    low24h: 79200.0,
-    volume24h: 38500000000,
+    price: 45500.0,
+    change24h: 0,
+    high24h: 46500.0,
+    low24h: 44000.0,
+    volume24h: 0,
     isLive: false,
-    lastUpdated: new Date().toISOString(),
+    lastUpdated: '',
   },
   {
     id: 'ETH',
     symbol: 'ETH',
     name: 'Ethereum',
-    price: 2650.0,
-    change24h: 2.15,
-    high24h: 2720.0,
-    low24h: 2580.0,
-    volume24h: 18200000000,
+    price: 1495.0,
+    change24h: 0,
+    high24h: 1520.0,
+    low24h: 1450.0,
+    volume24h: 0,
     isLive: false,
-    lastUpdated: new Date().toISOString(),
+    lastUpdated: '',
   },
   {
     id: 'BNB',
     symbol: 'BNB',
     name: 'BNB Smart Chain',
-    price: 645.0,
-    change24h: 1.8,
-    high24h: 660.0,
-    low24h: 630.0,
-    volume24h: 1200000000,
+    price: 442.0,
+    change24h: 0,
+    high24h: 450.0,
+    low24h: 430.0,
+    volume24h: 0,
     isLive: false,
-    lastUpdated: new Date().toISOString(),
+    lastUpdated: '',
   },
   {
     id: 'SOL',
     symbol: 'SOL',
     name: 'Solana',
-    price: 185.0,
-    change24h: 4.6,
-    high24h: 192.0,
-    low24h: 178.0,
-    volume24h: 4200000000,
+    price: 56.75,
+    change24h: 0,
+    high24h: 59.0,
+    low24h: 54.5,
+    volume24h: 0,
     isLive: false,
-    lastUpdated: new Date().toISOString(),
+    lastUpdated: '',
   },
   {
     id: 'TRX',
     symbol: 'TRX',
     name: 'Tron',
-    price: 0.22,
-    change24h: 0.9,
-    high24h: 0.23,
-    low24h: 0.21,
-    volume24h: 650000000,
+    price: 0.281,
+    change24h: 0,
+    high24h: 0.285,
+    low24h: 0.275,
+    volume24h: 0,
     isLive: false,
-    lastUpdated: new Date().toISOString(),
+    lastUpdated: '',
   },
   {
     id: 'USDT_ERC20',
     symbol: 'USDT (ERC-20)',
     name: 'Tether USD',
     price: 1.0,
-    change24h: 0.01,
+    change24h: 0,
     high24h: 1.001,
     low24h: 0.999,
-    volume24h: 35000000000,
+    volume24h: 0,
     isLive: false,
-    lastUpdated: new Date().toISOString(),
+    lastUpdated: '',
   },
   {
     id: 'USDT_TRC20',
     symbol: 'USDT (TRC-20)',
     name: 'Tether USD',
     price: 1.0,
-    change24h: 0.01,
+    change24h: 0,
     high24h: 1.001,
     low24h: 0.999,
-    volume24h: 35000000000,
+    volume24h: 0,
     isLive: false,
-    lastUpdated: new Date().toISOString(),
+    lastUpdated: '',
   },
 ];
 
@@ -407,7 +458,7 @@ export const api = {
   forceRefreshPrices: async (): Promise<{ data: CryptoPrice[]; isLive: boolean; provider: string; lastUpdated: string }> => {
     try {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 2500);
+      const timer = setTimeout(() => controller.abort(), 7000);
       const res = await fetch('/api/prices/refresh', {
         method: 'POST',
         headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' },
@@ -433,14 +484,16 @@ export const api = {
             high24h: typeof item.high24h === 'number' && Number.isFinite(item.high24h) ? item.high24h : Number(item.price) * 1.02,
             low24h: typeof item.low24h === 'number' && Number.isFinite(item.low24h) ? item.low24h : Number(item.price) * 0.98,
             volume24h: typeof item.volume24h === 'number' && Number.isFinite(item.volume24h) ? item.volume24h : 0,
-            isLive,
-            lastUpdated,
+            isLive: Boolean(isLive && (item.isLive ?? true)),
+            lastUpdated: item.lastUpdated || lastUpdated,
           }));
 
         if (validatedList.length > 0) {
-          try {
-            localStorage.setItem('netbybit_cached_prices', JSON.stringify({ data: validatedList, cachedAt: Date.now() }));
-          } catch {}
+          if (isLive) {
+            try {
+              localStorage.setItem('netbybit_cached_prices', JSON.stringify({ data: validatedList, cachedAt: Date.now() }));
+            } catch {}
+          }
           return { data: validatedList, isLive, provider, lastUpdated };
         }
       }
@@ -463,7 +516,7 @@ export const api = {
     // Tier 1: Try local backend API route
     try {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 2000);
+      const timer = setTimeout(() => controller.abort(), 6000);
       const res = await fetch('/api/prices?detailed=true', {
         headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' },
         signal: controller.signal,
@@ -495,14 +548,16 @@ export const api = {
             high24h: typeof item.high24h === 'number' && Number.isFinite(item.high24h) ? item.high24h : Number(item.price) * 1.02,
             low24h: typeof item.low24h === 'number' && Number.isFinite(item.low24h) ? item.low24h : Number(item.price) * 0.98,
             volume24h: typeof item.volume24h === 'number' && Number.isFinite(item.volume24h) ? item.volume24h : 0,
-            isLive,
-            lastUpdated,
+            isLive: Boolean(isLive && (item.isLive ?? true)),
+            lastUpdated: item.lastUpdated || lastUpdated,
           }));
 
         if (validatedList.length > 0) {
-          try {
-            localStorage.setItem('netbybit_cached_prices', JSON.stringify({ data: validatedList, cachedAt: Date.now() }));
-          } catch {}
+          if (isLive) {
+            try {
+              localStorage.setItem('netbybit_cached_prices', JSON.stringify({ data: validatedList, cachedAt: Date.now() }));
+            } catch {}
+          }
           return validatedList;
         }
       }
@@ -557,9 +612,11 @@ export const api = {
         (i) => i && typeof i === 'object' && i.id && typeof i.price === 'number' && Number.isFinite(i.price) && i.price > 0
       );
       if (valid.length > 0) {
-        try {
-          localStorage.setItem('netbybit_cached_prices', JSON.stringify({ data: valid, cachedAt: Date.now() }));
-        } catch {}
+        if (meta.isLive) {
+          try {
+            localStorage.setItem('netbybit_cached_prices', JSON.stringify({ data: valid, cachedAt: Date.now() }));
+          } catch {}
+        }
         callback(valid, meta);
       }
     };
@@ -573,21 +630,24 @@ export const api = {
         try {
           const prices = await api.getPrices();
           if (isClosed) return;
-          if (prices && prices.length > 0) {
+          const liveItems = prices.filter((p) => p.isLive);
+          if (prices && prices.length > 0 && liveItems.length > 0) {
             callback(prices, {
-              isLive: prices[0]?.isLive ?? true,
-              provider: prices[0]?.isLive ? 'Live Market Poller' : 'Cached Market Data',
+              isLive: true,
+              provider: 'Live Market Poller',
+              lastUpdated: liveItems[0]?.lastUpdated || new Date().toISOString(),
+            });
+            pollIntervalMs = 8000;
+          } else {
+            callback([], {
+              isLive: false,
+              provider: 'Reconnecting live market feed...',
               lastUpdated: new Date().toISOString(),
             });
-            pollIntervalMs = 5000; // Reset delay on success
-          } else {
-            // Signal unavailable state gracefully while maintaining last known prices
-            const fallback = getLastKnownPrices();
-            callback(fallback, { isLive: false, provider: 'Unavailable (Stale rates kept)', lastUpdated: new Date().toISOString() });
-            pollIntervalMs = Math.min(pollIntervalMs * 1.5, 30000); // Exponential backoff up to 30s
+            pollIntervalMs = Math.min(pollIntervalMs * 1.5, 25000);
           }
         } catch (err) {
-          pollIntervalMs = Math.min(pollIntervalMs * 2, 30000);
+          pollIntervalMs = Math.min(pollIntervalMs * 2, 25000);
         }
         scheduleNextPoll(pollIntervalMs);
       }, delay);
@@ -598,6 +658,12 @@ export const api = {
       // If SSE has failed twice (e.g. host is a static SPA on Vercel without SSE backend), don't hammer SSE
       if (consecutiveSseErrors >= 2) {
         scheduleNextPoll(0);
+        return;
+      }
+
+      // Skip persistent SSE on Vercel serverless deployments to avoid function timeouts
+      if (typeof window !== 'undefined' && /\.vercel\.app$/i.test(window.location.hostname)) {
+        scheduleNextPoll(10000);
         return;
       }
 
@@ -616,6 +682,12 @@ export const api = {
                   provider: data.provider || 'Live Market Stream',
                   lastUpdated: data.lastUpdated || new Date().toISOString(),
                 });
+                if (data.serverless) {
+                  eventSource?.close();
+                  eventSource = null;
+                  scheduleNextPoll(15000);
+                  return;
+                }
                 // If SSE is streaming cleanly, pause fallback polling
                 if (fallbackTimeout) {
                   clearTimeout(fallbackTimeout);

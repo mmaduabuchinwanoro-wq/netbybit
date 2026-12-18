@@ -12,6 +12,7 @@ import { getFirestore, doc, getDoc, setDoc, getDocs, collection, query as fsQuer
 import {
   startPriceFeedService,
   syncLiveMarketPrices,
+  isPriceCacheStale,
   getLiveCryptoPrices,
   getLiveCryptoPricesPayload,
   subscribePriceUpdates,
@@ -240,7 +241,12 @@ app.use((req, res, next) => {
 
 // Sync database state from persistent store on Vercel / Cloud instances
 app.use(async (req, res, next) => {
-  if (req.path === '/api/health') {
+  if (
+    req.path === '/api/health' ||
+    req.path === '/api/prices' ||
+    req.path === '/api/prices/stream' ||
+    req.path === '/api/prices/refresh'
+  ) {
     return next();
   }
   try {
@@ -1521,7 +1527,7 @@ app.get('/api/prices', async (req, res) => {
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Expires', '0');
 
-  if (IS_SERVERLESS_RUNTIME && !getLiveCryptoPricesPayload().isLive) {
+  if (isPriceCacheStale(IS_SERVERLESS_RUNTIME ? 5000 : 10000)) {
     await syncLiveMarketPrices().catch(() => {});
   }
 
@@ -1550,11 +1556,22 @@ app.post('/api/prices/refresh', async (req, res) => {
 });
 
 // Live Market Price Stream (Server-Sent Events)
-app.get('/api/prices/stream', (req, res) => {
+app.get('/api/prices/stream', async (req, res) => {
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache, no-transform');
-  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('Connection', IS_SERVERLESS_RUNTIME ? 'close' : 'keep-alive');
   res.setHeader('X-Accel-Buffering', 'no');
+
+  // Serverless runtimes (Vercel/Lambda) must never hold an infinite SSE socket open
+  if (IS_SERVERLESS_RUNTIME) {
+    if (!getLiveCryptoPricesPayload().isLive) {
+      await syncLiveMarketPrices().catch(() => {});
+    }
+    const payload = { ...getLiveCryptoPricesPayload(), serverless: true };
+    res.write(`data: ${JSON.stringify(payload)}\n\n`);
+    return res.end();
+  }
+
   res.flushHeaders?.();
 
   // Send initial payload immediately
