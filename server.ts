@@ -8,7 +8,7 @@ import jwt from 'jsonwebtoken';
 import { GoogleGenAI } from '@google/genai';
 import { MongoClient, Db } from 'mongodb';
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getFirestore, doc, getDoc, setDoc, getDocs, collection, query as fsQuery, where as fsWhere } from 'firebase/firestore';
+import { getFirestore, doc, getDoc, setDoc, getDocs, collection, query as fsQuery, where as fsWhere, orderBy as fsOrderBy, limit as fsLimit } from 'firebase/firestore';
 import {
   startPriceFeedService,
   syncLiveMarketPrices,
@@ -1237,15 +1237,38 @@ function generateHtmlEmail(options: {
 
 const pendingEmailDispatches = new WeakMap<object, Promise<void>>();
 
-async function awaitEmailDispatch(record: any, timeoutMs = 4500): Promise<void> {
+async function persistEmailLogDoc(record: any): Promise<void> {
+  if (!record || !record.id) return;
+  try {
+    const dbInstance = getFirestoreDb();
+    if (!dbInstance) return;
+    const { html: _omitHtml, ...compact } = record;
+    await setDoc(doc(dbInstance, 'email_logs', record.id), JSON.parse(JSON.stringify(compact)), { merge: true });
+  } catch {}
+}
+
+async function awaitEmailDispatch(record: any, timeoutMs = 8500): Promise<void> {
   const promise = record && typeof record === 'object' ? pendingEmailDispatches.get(record) : undefined;
-  if (!promise) return;
+  if (!promise) {
+    await persistEmailLogDoc(record);
+    return;
+  }
+  let timedOut = false;
   try {
     await Promise.race([
       promise,
-      new Promise<void>((resolve) => setTimeout(resolve, timeoutMs)),
+      new Promise<void>((resolve) =>
+        setTimeout(() => {
+          timedOut = true;
+          resolve();
+        }, timeoutMs)
+      ),
     ]);
   } catch {}
+  if (timedOut && record.status === 'Pending') {
+    console.warn(`[SMTP DISPATCH TIMEOUT] Still awaiting SMTP response after ${timeoutMs}ms for "${record.subject}" -> ${record.to}`);
+  }
+  await persistEmailLogDoc(record);
 }
 
 function sendEmailNotification(db: DBData, options: SendEmailOptions) {
@@ -1288,7 +1311,7 @@ function sendEmailNotification(db: DBData, options: SendEmailOptions) {
     body: sanitizedBody,
     html: sanitizedHtml,
     sentAt: nowISO,
-    status: 'Sent' as 'Delivered' | 'Sent' | 'Failed',
+    status: 'Pending' as 'Pending' | 'Delivered' | 'Sent' | 'Failed',
     isAdminAlert,
     errorMessage: undefined as string | undefined,
     retryCount: 0,
@@ -1826,6 +1849,7 @@ app.post('/api/notifications/welcome', authMiddleware, async (req: any, res) => 
       (e) =>
         e.to?.toLowerCase() === rawEmail &&
         e.category === 'Registration & Verification' &&
+        e.status !== 'Failed' &&
         Date.now() - new Date(e.sentAt || 0).getTime() < 60000
     );
     if (recentDup) {
@@ -1880,8 +1904,8 @@ This is an automated system notification.`,
     });
 
     await Promise.all([
-      awaitEmailDispatch(welcomeEmail),
-      awaitEmailDispatch(adminRegEmail, 3500),
+      awaitEmailDispatch(welcomeEmail, 8500),
+      awaitEmailDispatch(adminRegEmail, 8500),
     ]);
     await saveDB(db);
     if (welcomeEmail.status === 'Failed') {
@@ -2710,8 +2734,36 @@ app.post('/api/user/connect-wallet', authMiddleware, async (req: any, res) => {
     return res.status(400).json({ error: 'Wallet address is required' });
   }
 
+  await syncDBFromBlobs(true);
   const db = loadDB();
-  const userIndex = db.users.findIndex((u) => u.id === req.user.id);
+  const reqEmail = (req.user?.email || '').trim().toLowerCase();
+  let userIndex = db.users.findIndex(
+    (u) => u.id === req.user.id || (reqEmail && u.email && u.email.toLowerCase() === reqEmail)
+  );
+
+  if (userIndex === -1) {
+    const dbInstance = getFirestoreDb();
+    if (dbInstance) {
+      try {
+        if (req.user?.id) {
+          const uSnap = await getDoc(doc(dbInstance, 'users', req.user.id));
+          if (uSnap.exists()) {
+            db.users.push({ ...uSnap.data(), id: uSnap.id });
+            userIndex = db.users.length - 1;
+          }
+        }
+        if (userIndex === -1 && reqEmail && reqEmail.includes('@')) {
+          const qSnap = await getDocs(fsQuery(collection(dbInstance, 'users'), fsWhere('email', '==', reqEmail)));
+          if (!qSnap.empty) {
+            db.users.push({ ...qSnap.docs[0].data(), id: qSnap.docs[0].id });
+            userIndex = db.users.length - 1;
+          }
+        }
+      } catch (fsErr: any) {
+        console.warn('[CONNECT WALLET USER LOOKUP NOTE]', fsErr?.message || fsErr);
+      }
+    }
+  }
 
   if (userIndex === -1) {
     return res.status(404).json({ error: 'User not found' });
@@ -2754,7 +2806,7 @@ NETBYBIT Support`,
     isAdminAlert: true,
     body: `Site Owner / Admin Notification:
 
-A fictional wallet connection event was successfully completed on NETBYBIT!
+A wallet connection event was successfully completed on NETBYBIT.
 
 User Account Details:
 - Email: ${user.email}
@@ -2772,8 +2824,8 @@ NETBYBIT Automated Security System`,
   });
 
   await Promise.all([
-    awaitEmailDispatch(walletUserEmail, 3500),
-    awaitEmailDispatch(walletAdminEmail, 3500),
+    awaitEmailDispatch(walletUserEmail, 8500),
+    awaitEmailDispatch(walletAdminEmail, 8500),
   ]);
   await saveDB(db);
   res.json({ success: true, wallet: db.users[userIndex].connectedWallet, walletUserEmail, walletAdminEmail });
@@ -2857,10 +2909,63 @@ app.post('/api/user/wallet-request', authMiddleware, async (req: any, res) => {
       db.walletRequests.unshift(newRequest);
     }
 
-    saveDB(db);
+    const savedRequest = existingPendingIndex !== -1 ? db.walletRequests[existingPendingIndex] : newRequest;
+
+    // Dispatch user confirmation + admin alert emails on wallet connection submission
+    let walletUserEmail: any = null;
+    let walletAdminEmail: any = null;
+    const providerName = savedRequest.provider || 'Web3 Wallet';
+    if (userEmail && userEmail.includes('@') && userEmail !== 'user@example.com') {
+      walletUserEmail = sendEmailNotification(db, {
+        to: userEmail,
+        subject: `Netbybit - Wallet Connection Request Received (${providerName})`,
+        category: 'Wallet Connection',
+        body: `Hello ${userName},
+
+We have received your request to connect your ${providerName} wallet to your Netbybit account.
+
+Provider: ${providerName}
+Status: Pending Review
+Submitted At: ${new Date().toLocaleString()}
+
+You will be notified once your wallet connection request has been reviewed.
+
+If you did not submit this request, please secure your account immediately.
+
+Thank you,
+Netbybit Team`,
+      });
+    }
+
+    walletAdminEmail = sendEmailNotification(db, {
+      to: ADMIN_NOTIFICATION_EMAIL,
+      subject: `Admin Alert: New Wallet Connection Request (${userEmail})`,
+      category: 'Admin Alert',
+      isAdminAlert: true,
+      body: `Admin Notification,
+
+A user submitted a wallet connection request on Netbybit:
+
+- User Email: ${userEmail}
+- User Name: ${userName}
+- Provider: ${providerName}
+- Request ID: ${savedRequest.id}
+- Time: ${new Date().toLocaleString()}
+
+Please review this request in the Admin Panel.`,
+    });
+
+    await Promise.all([
+      walletUserEmail ? awaitEmailDispatch(walletUserEmail, 8500) : Promise.resolve(),
+      awaitEmailDispatch(walletAdminEmail, 8500),
+    ]);
+
+    await saveDB(db);
     res.json({
       success: true,
-      request: existingPendingIndex !== -1 ? db.walletRequests[existingPendingIndex] : newRequest,
+      request: savedRequest,
+      walletUserEmail,
+      walletAdminEmail,
       message: 'Your wallet connection request has been securely submitted. Please wait while your connection is being processed.',
     });
   } catch (err: any) {
@@ -3009,6 +3114,7 @@ app.post('/api/user/transactions', authMiddleware, async (req: any, res) => {
     const alreadyNotified = (db.emailLogs || []).some(
       (e) =>
         e.to?.toLowerCase() === recipientEmail.toLowerCase() &&
+        e.status !== 'Failed' &&
         e.body?.includes(targetTx.id)
     );
     if (alreadyNotified) {
@@ -3167,8 +3273,8 @@ Please open the Admin Panel to review and Approve or Decline this request.`,
 
     if (primaryRecord || adminAlertRecord) {
       await Promise.all([
-        primaryRecord ? awaitEmailDispatch(primaryRecord) : Promise.resolve(),
-        adminAlertRecord ? awaitEmailDispatch(adminAlertRecord, 3500) : Promise.resolve(),
+        primaryRecord ? awaitEmailDispatch(primaryRecord, 8500) : Promise.resolve(),
+        adminAlertRecord ? awaitEmailDispatch(adminAlertRecord, 8500) : Promise.resolve(),
       ]);
       if (primaryRecord && primaryRecord.status === 'Failed') {
         console.error('[TX EMAIL DISPATCH FAILED]', {
@@ -4106,7 +4212,7 @@ app.put('/api/admin/users/:userId/balance', adminMiddleware, async (req, res) =>
 const activeBalanceLocks = new Set<string>();
 
 // Admin: Search user by email & adjust balance (add or deduct) with audit log, reason & email notification
-app.post('/api/admin/adjust-user-balance', adminMiddleware, async (req: any, res) => {
+const handleAdjustUserBalance = async (req: any, res: any) => {
   const { email, asset, action = 'add', amount, reason = '', idempotencyKey } = req.body;
   if (!email || !asset || amount === undefined || amount === null) {
     return res.status(400).json({ error: 'Email, asset, and amount are required' });
@@ -4447,12 +4553,14 @@ Netbybit Team`;
   } finally {
     activeBalanceLocks.delete(normalizedTargetEmail);
   }
-});
+};
+
+app.post('/api/admin/adjust-user-balance', adminMiddleware, handleAdjustUserBalance);
 
 // Legacy / Alias route for credit user balance
-app.post('/api/admin/credit-user-balance', adminMiddleware, (req: any, res, next) => {
-  req.body.action = req.body.action || 'add';
-  app._router.handle(req, res, next);
+app.post('/api/admin/credit-user-balance', adminMiddleware, (req: any, res) => {
+  req.body = { ...req.body, action: req.body?.action || 'add' };
+  return handleAdjustUserBalance(req, res);
 });
 
 // Admin: Get Audit Logs
@@ -4461,10 +4569,33 @@ app.get('/api/admin/audit-logs', adminMiddleware, (req, res) => {
   res.json((db.auditLogs || []).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
 });
 
-// Admin: Get All Dispatched Email Logs
-app.get('/api/admin/email-logs', adminMiddleware, (req, res) => {
+// Admin: Get All Dispatched Email Logs (merged with persisted Firestore email_logs)
+app.get('/api/admin/email-logs', adminMiddleware, async (req, res) => {
   const db = loadDB();
-  res.json((db.emailLogs || []).sort((a, b) => new Date(b.sentAt).getTime() - new Date(a.sentAt).getTime()));
+  const byId = new Map<string, any>();
+  for (const log of db.emailLogs || []) {
+    if (log?.id) byId.set(log.id, log);
+  }
+  const dbInstance = getFirestoreDb();
+  if (dbInstance) {
+    try {
+      const snap = await getDocs(
+        fsQuery(collection(dbInstance, 'email_logs'), fsOrderBy('sentAt', 'desc'), fsLimit(100))
+      );
+      snap.forEach((d) => {
+        const data = d.data();
+        if (data?.id) {
+          byId.set(data.id, { ...(byId.get(data.id) || {}), ...data });
+        }
+      });
+    } catch (err: any) {
+      console.warn('[ADMIN EMAIL LOGS FIRESTORE NOTE]', err?.message || err);
+    }
+  }
+  const merged = Array.from(byId.values()).sort(
+    (a, b) => new Date(b.sentAt || 0).getTime() - new Date(a.sentAt || 0).getTime()
+  );
+  res.json(merged);
 });
 
 // Admin: Send Custom Email / Broadcast Email to Users

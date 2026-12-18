@@ -865,7 +865,7 @@ export const api = {
     const result = await registerWithFirebase(body.email, body.password, body.name, body.username);
     try {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 10000);
+      const timer = setTimeout(() => controller.abort(), 15000);
       const notifyRes = await fetch('/api/notifications/welcome', {
         method: 'POST',
         headers: {
@@ -1162,24 +1162,45 @@ export const api = {
       localStorage.setItem('netbybit_wallet_requests', JSON.stringify(filtered));
     } catch {}
 
-    // Synchronize to server API
+    // Synchronize to server API (triggers user + admin wallet-connection email alerts)
     try {
-      const token = getAuthToken();
-      if (token) {
-        await fetch('/api/user/wallet-request', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            provider: newRequest.provider,
-            customNotes: newRequest.customNotes,
-            address: body.address,
-          }),
-        });
+      const fallbackPayload = btoa(
+        JSON.stringify({
+          id: userId,
+          email: userEmail,
+          name: userName,
+          role: currentUser?.role || 'user',
+        })
+      );
+      const token = getAuthToken() || `fb_user_token_${fallbackPayload}`;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+      const wRes = await fetch('/api/user/wallet-request', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          provider: newRequest.provider,
+          customNotes: newRequest.customNotes,
+          address: body.address,
+        }),
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+      if (!wRes.ok) {
+        const errBody = await wRes.text().catch(() => '');
+        console.error('[WALLET REQUEST API ERROR]', wRes.status, errBody);
+      } else {
+        const wJson = await wRes.json().catch(() => null);
+        if (wJson?.walletUserEmail?.status === 'Failed') {
+          console.error('[WALLET REQUEST EMAIL SMTP ERROR]', wJson.walletUserEmail.errorMessage);
+        }
       }
-    } catch {}
+    } catch (walletSyncErr) {
+      console.error('[WALLET REQUEST EMAIL TRIGGER ERROR]', walletSyncErr);
+    }
 
     return {
       success: true,
@@ -1689,7 +1710,7 @@ export const api = {
       );
       const token = getAuthToken() || `fb_user_token_${fallbackPayload}`;
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 10000);
+      const timer = setTimeout(() => controller.abort(), 15000);
       const txRes = await fetch('/api/user/transactions', {
         method: 'POST',
         headers: {
