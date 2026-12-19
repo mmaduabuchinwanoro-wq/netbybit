@@ -3135,12 +3135,20 @@ app.post('/api/user/transactions', authMiddleware, async (req: any, res) => {
     let adminAlertRecord: any = null;
     if (txType === 'deposit' || txType === 'receive') {
       const isReceive = txType === 'receive';
+      const depositIntro =
+        targetTx?.status === 'completed'
+          ? `Your ${isReceive ? 'incoming transfer' : 'deposit'} of ${txAmt} ${txAsset} has been credited to your Netbybit account.`
+          : targetTx?.status === 'pending'
+          ? `Your ${isReceive ? 'incoming transfer' : 'deposit'} of ${txAmt} ${txAsset} is currently pending confirmation.`
+          : `Your ${isReceive ? 'incoming transfer' : 'deposit'} of ${txAmt} ${txAsset} has been deposited into your Netbybit account.`;
       primaryRecord = sendEmailNotification(db, {
         to: recipientEmail,
         subject: isReceive
           ? `Netbybit - Incoming Transfer Notice (${txAmt} ${txAsset})`
+          : targetTx?.status === 'completed'
+          ? `Netbybit - Deposit Confirmed & Credited (${txAmt} ${txAsset})`
           : `Netbybit - Deposit Submission Received (${txAmt} ${txAsset})`,
-        category: 'Asset Deposit',
+        category: targetTx?.status === 'completed' ? 'Deposit Confirmation' : 'Asset Deposit',
         details: [
           { label: 'Transaction ID', value: targetTx.id },
           { label: 'Asset', value: txAsset },
@@ -3149,7 +3157,7 @@ app.post('/api/user/transactions', authMiddleware, async (req: any, res) => {
         ],
         body: `Hello ${user.name || 'Valued User'},
 
-Your ${isReceive ? 'incoming transfer' : 'deposit submission'} of ${txAmt} ${txAsset} has been received and logged in your Netbybit account.
+${depositIntro}
 
 Transaction ID: ${targetTx.id}
 Asset: ${txAsset}
@@ -3157,7 +3165,7 @@ Amount: ${txAmt} ${txAsset}
 Status: ${targetTx?.status === 'completed' ? 'Confirmed & Credited' : 'Pending Confirmation'}
 Date: ${new Date().toLocaleString()}
 
-You will receive a confirmation alert once your deposit is verified and credited.
+${targetTx?.status === 'completed' ? 'Your credited balance is now available in your Netbybit dashboard.' : 'You will receive a confirmation alert once your deposit is verified and credited.'}
 
 This is an automated system notification from Netbybit. Please do not reply directly to this email.
 
@@ -4431,9 +4439,12 @@ const handleAdjustUserBalance = async (req: any, res: any) => {
     const subject = isDeduct
       ? `Netbybit - Account Balance Deduction Notification (${parsedAmount} ${asset})`
       : `Netbybit - Deposit Confirmed & Credited (${parsedAmount} ${asset})`;
+    const openingLine = isDeduct
+      ? `Your Netbybit account balance has been deducted by ${parsedAmount} ${asset}.`
+      : `Your deposit of ${parsedAmount} ${asset} has been credited to your Netbybit account.`;
     const body = `Hello ${user.name || 'Valued User'},
 
-Your Netbybit account balance has been updated.
+${openingLine}
 
 • Cryptocurrency Affected: ${assetDisplay}
 • Adjustment Type: ${isDeduct ? 'Deduction (-)' : 'Deposit Credit (+)'}
