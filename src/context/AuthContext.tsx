@@ -424,6 +424,48 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [user]);
 
+  // Real-time Firestore listener for user in-app notifications (support replies, alerts)
+  useEffect(() => {
+    if (!db || !user?.id) return;
+    let unsubNotifs: (() => void) | null = null;
+    try {
+      const qNotifs = query(collection(db, 'notifications'), where('userId', '==', user.id));
+      unsubNotifs = onSnapshot(
+        qNotifs,
+        (snap) => {
+          const list: Notification[] = [];
+          snap.forEach((d) => {
+            const data = d.data() as Notification;
+            if (data) list.push({ ...data, id: data.id || d.id });
+          });
+          if (list.length > 0) {
+            list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+            setNotifications(list);
+          }
+        },
+        (err) => {
+          console.warn('Firestore notifications listener notice:', err?.message || err);
+        }
+      );
+    } catch {}
+
+    return () => {
+      if (unsubNotifs) unsubNotifs();
+    };
+  }, [user?.id]);
+
+  // Navigate smoothly when opening the app from a tapped Web Push notification (e.g., /?page=support)
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const requestedPage = params.get('page');
+      if (requestedPage && ['support', 'admin', 'dashboard', 'deposit', 'send'].includes(requestedPage)) {
+        if (requestedPage === 'admin' && user?.role !== 'admin') return;
+        setActivePage(requestedPage);
+      }
+    } catch {}
+  }, [user?.role]);
+
   // Real-time Firestore account balance & profile listener
   useEffect(() => {
     if (!user?.id && !user?.email) return;

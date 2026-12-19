@@ -4,6 +4,7 @@ import { NetbybitLogo } from './NetbybitLogo';
 import { CurrencySwitcher } from './CurrencySwitcher';
 import { PWAInstallPrompt } from './PWAInstallPrompt';
 import { LiveCryptoPriceIndicator } from './LiveCryptoPriceIndicator';
+import { PushNotificationToggle } from './PushNotificationToggle';
 import {
   Shield,
   ArrowDownLeft,
@@ -136,6 +137,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenConnectWallet }) => {
                       <div className="flex justify-between items-center mb-3 pb-2 border-b border-neutral-800">
                         <span className="text-xs font-bold text-amber-400">Account Notifications</span>
                         <span className="text-[10px] text-neutral-400 font-mono">{notifications.length} Total</span>
+                      </div>
+                      <div className="mb-3">
+                        <PushNotificationToggle compact label="Phone Push Alerts" />
                       </div>
                       {notifications.length === 0 ? (
                         <p className="text-xs text-neutral-500 py-4 text-center">No new notifications</p>

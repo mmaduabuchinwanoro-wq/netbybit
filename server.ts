@@ -24,6 +24,17 @@ import {
   getCachedSmtpStatus,
   redactSenderAddress,
 } from './server/mailer';
+import {
+  getPublicVapidInfo,
+  validateSubscriptionInput,
+  savePushSubscription,
+  removePushSubscription,
+  getUserPushDeviceCount,
+  checkTestPushCooldown,
+  sendPushToAdmins,
+  sendPushToUser,
+  scheduleBackgroundPush,
+} from './server/webPush';
 
 const app = express();
 const PORT = 3000;
@@ -1577,6 +1588,104 @@ app.get('/api/health', async (req, res) => {
     service: 'NETBYBIT Backend API',
     ...getCachedSmtpStatus(),
   });
+});
+
+// --- WEB PUSH NOTIFICATION ROUTES (VAPID, non-blocking, zero SMTP changes) ---
+app.get('/api/push/public-key', (_req, res) => {
+  try {
+    const info = getPublicVapidInfo();
+    return res.json(info);
+  } catch (err: any) {
+    console.warn('[PUSH] public-key error:', err?.message || err);
+    return res.json({ publicKey: '', configured: false, isEphemeral: false });
+  }
+});
+
+app.get('/api/push/status', authMiddleware, async (req: any, res) => {
+  try {
+    const info = getPublicVapidInfo();
+    const deviceCount = await getUserPushDeviceCount(getFirestoreDb(), req.user.id);
+    return res.json({
+      subscribed: deviceCount > 0,
+      deviceCount,
+      configured: info.configured,
+      isEphemeral: info.isEphemeral,
+    });
+  } catch (err: any) {
+    console.warn('[PUSH] status error:', err?.message || err);
+    return res.json({ subscribed: false, deviceCount: 0, configured: false, isEphemeral: false });
+  }
+});
+
+app.post('/api/push/subscribe', authMiddleware, async (req: any, res) => {
+  try {
+    const validated = validateSubscriptionInput(req.body?.subscription);
+    if (!validated) {
+      return res.status(400).json({ error: 'Invalid push subscription object.' });
+    }
+    const dbInstance = getFirestoreDb();
+    await savePushSubscription(dbInstance, {
+      userId: req.user.id,
+      userEmail: req.user.email || '',
+      role: req.user.role === 'admin' ? 'admin' : 'user',
+      subscription: validated,
+      userAgent: req.headers['user-agent'] || '',
+    });
+    const deviceCount = await getUserPushDeviceCount(dbInstance, req.user.id);
+    return res.json({ success: true, subscribed: true, deviceCount });
+  } catch (err: any) {
+    console.warn('[PUSH] subscribe error:', err?.message || err);
+    return res.json({ success: false, error: 'Could not save notification preference right now.' });
+  }
+});
+
+app.post('/api/push/unsubscribe', authMiddleware, async (req: any, res) => {
+  try {
+    const endpoint = typeof req.body?.endpoint === 'string' ? req.body.endpoint.trim() : '';
+    if (!endpoint) {
+      return res.status(400).json({ error: 'Subscription endpoint is required.' });
+    }
+    const dbInstance = getFirestoreDb();
+    await removePushSubscription(dbInstance, endpoint, {
+      id: req.user.id,
+      role: req.user.role || 'user',
+    });
+    const deviceCount = await getUserPushDeviceCount(dbInstance, req.user.id);
+    return res.json({ success: true, subscribed: deviceCount > 0, deviceCount });
+  } catch (err: any) {
+    console.warn('[PUSH] unsubscribe error:', err?.message || err);
+    return res.json({ success: false, error: 'Could not remove notification preference right now.' });
+  }
+});
+
+app.post('/api/push/test', authMiddleware, async (req: any, res) => {
+  try {
+    const cooldown = checkTestPushCooldown(req.user.id);
+    if (cooldown > 0) {
+      return res.status(429).json({
+        success: false,
+        error: `Please wait ${cooldown}s before sending another test notification.`,
+      });
+    }
+    const isAdmin = req.user.role === 'admin';
+    const result = await sendPushToUser(
+      getFirestoreDb(),
+      req.user.id,
+      {
+        title: isAdmin ? 'NETBYBIT Support Alerts Active' : 'NETBYBIT Notifications Active',
+        body: isAdmin
+          ? 'You will receive lock-screen alerts whenever a user sends a support message.'
+          : 'You will receive alerts here whenever Netbybit Support replies to your chat.',
+        url: isAdmin ? '/?page=admin' : '/?page=support',
+        tag: `netbybit-test-${req.user.id}`,
+      },
+      { rateKey: `test:${req.user.id}` }
+    );
+    return res.json({ success: result.sent > 0, ...result });
+  } catch (err: any) {
+    console.warn('[PUSH] test error:', err?.message || err);
+    return res.json({ success: false, sent: 0, failed: 0, pruned: 0, error: 'Test push failed silently.' });
+  }
 });
 
 // Crypto Prices API (Real-time live market-data feed from Binance & CoinGecko)
@@ -3606,7 +3715,23 @@ Date & Time: ${new Date().toLocaleString()}
 Log in to Customer Support / Admin Dashboard to reply to the user.`,
   });
 
-  saveDB(db);
+  await saveDB(db);
+
+  // Run Web Push silently in the background AFTER saving and email dispatch
+  const previewText = message.trim().slice(0, 120);
+  scheduleBackgroundPush(() =>
+    sendPushToAdmins(
+      getFirestoreDb(),
+      {
+        title: `New Support Chat #${newTicket.id}`,
+        body: `${newTicket.userName}: ${previewText}`,
+        url: '/?page=support',
+        ticketId: newTicket.id,
+        tag: `support-admin-${newTicket.id}`,
+      },
+      { dedupKey: `ticket-create:${newTicket.id}`, rateKey: `admin-ticket:${newTicket.id}` }
+    )
+  );
 
   res.json({
     success: true,
@@ -3729,7 +3854,41 @@ Netbybit Team`,
     });
   }
 
-  saveDB(db);
+  await saveDB(db);
+
+  // Run Web Push silently in the background AFTER saving and email dispatch
+  const pushSnippet = message.trim().slice(0, 120);
+  if (isUserSender) {
+    scheduleBackgroundPush(() =>
+      sendPushToAdmins(
+        getFirestoreDb(),
+        {
+          title: `New Message from ${ticket.userName || ticket.userEmail}`,
+          body: `#${ticket.id}: ${pushSnippet}`,
+          url: '/?page=support',
+          ticketId: ticket.id,
+          tag: `support-admin-${ticket.id}`,
+        },
+        { dedupKey: `reply:${ticket.id}:${newReply.id}`, rateKey: `admin-ticket:${ticket.id}` }
+      )
+    );
+  } else {
+    scheduleBackgroundPush(() =>
+      sendPushToUser(
+        getFirestoreDb(),
+        ticket.userId,
+        {
+          title: `Netbybit Support Replied (#${ticket.id})`,
+          body: (replyTrans.isTranslated ? replyTrans.translatedText : message.trim()).slice(0, 120),
+          url: '/?page=support',
+          ticketId: ticket.id,
+          tag: `support-user-${ticket.id}`,
+        },
+        { dedupKey: `reply:${ticket.id}:${newReply.id}`, rateKey: `user-ticket:${ticket.id}` }
+      )
+    );
+  }
+
   res.json({ success: true, ticket });
 });
 
@@ -3826,7 +3985,23 @@ Date & Time: ${new Date().toLocaleString()}
 Log in to the Admin Panel / Staff Support Console to respond to this visitor.`,
   });
 
-  saveDB(db);
+  await saveDB(db);
+
+  // Run Web Push silently in the background AFTER saving and email dispatch
+  const guestSnippet = message.trim().slice(0, 120);
+  scheduleBackgroundPush(() =>
+    sendPushToAdmins(
+      getFirestoreDb(),
+      {
+        title: `New Guest Support Chat #${newTicket.id}`,
+        body: `${guestName}: ${guestSnippet}`,
+        url: '/?page=support',
+        ticketId: newTicket.id,
+        tag: `support-admin-${newTicket.id}`,
+      },
+      { dedupKey: `guest-create:${newTicket.id}`, rateKey: `admin-ticket:${newTicket.id}` }
+    )
+  );
 
   res.json({
     success: true,
@@ -3933,7 +4108,24 @@ Date & Time: ${new Date().toLocaleString()}
 Log in to Admin Panel to reply to the visitor.`,
   });
 
-  saveDB(db);
+  await saveDB(db);
+
+  // Run Web Push silently in the background AFTER saving and email dispatch
+  const guestReplySnippet = message.trim().slice(0, 120);
+  scheduleBackgroundPush(() =>
+    sendPushToAdmins(
+      getFirestoreDb(),
+      {
+        title: `Guest Message (#${ticket.id})`,
+        body: `${ticket.userName || ticket.userEmail}: ${guestReplySnippet}`,
+        url: '/?page=support',
+        ticketId: ticket.id,
+        tag: `support-admin-${ticket.id}`,
+      },
+      { dedupKey: `guest-reply:${ticket.id}:${newReply.id}`, rateKey: `admin-ticket:${ticket.id}` }
+    )
+  );
+
   res.json({ success: true, ticket });
 });
 
@@ -5695,6 +5887,24 @@ Netbybit Team`,
 
   await awaitEmailDispatch(replyEmail, 3500);
   await saveDB(db);
+
+  // Run Web Push silently in the background AFTER email dispatch and DB save finish
+  const adminReplySnippet = message.trim().slice(0, 120);
+  scheduleBackgroundPush(() =>
+    sendPushToUser(
+      getFirestoreDb(),
+      ticket.userId,
+      {
+        title: `Netbybit Support Replied (#${ticket.id})`,
+        body: adminReplySnippet,
+        url: '/?page=support',
+        ticketId: ticket.id,
+        tag: `support-user-${ticket.id}`,
+      },
+      { dedupKey: `admin-reply:${ticket.id}:${newReply.id}`, rateKey: `user-ticket:${ticket.id}` }
+    )
+  );
+
   res.json({ success: true, ticket });
 });
 

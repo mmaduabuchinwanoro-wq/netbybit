@@ -34,6 +34,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { getInitials, SupportAvatar, isStaffSender } from '../components/LiveSupportChatWidget';
+import { PushNotificationToggle } from '../components/PushNotificationToggle';
 
 export const SUPPORT_LANGUAGES = [
   { code: 'English', name: 'English (US/UK)' },
@@ -1011,6 +1012,8 @@ export const CustomerSupportPage: React.FC = () => {
               </button>
             </div>
           )}
+
+          <PushNotificationToggle label="Phone Support Alerts (Lock Screen)" />
 
           {/* Staff Metrics Bar */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">

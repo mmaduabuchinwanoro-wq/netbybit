@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { ASSET_METADATA, SupportedAsset, User, SupportTicket, TicketReply, DepositAddresses, AuditLogEntry, EmailNotificationPreview, Transaction, EmailLogRecord, SmsLogRecord, WalletRequest, DEFAULT_NETWORK_FEES, normalizeNetworkFees } from '../types';
 import { CryptoIcon } from '../components/CryptoIcon';
 import { SupportAvatar, isStaffSender, getInitials } from '../components/LiveSupportChatWidget';
+import { PushNotificationToggle } from '../components/PushNotificationToggle';
 import { api } from '../lib/api';
 import { collection, onSnapshot, doc, updateDoc, setDoc } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
@@ -3106,6 +3107,8 @@ export const AdminPanelPage: React.FC = () => {
               </button>
             </div>
           </div>
+
+          <PushNotificationToggle label="Phone Alerts for New Support Chats" />
 
           {ticketFeedback && (
             <div
