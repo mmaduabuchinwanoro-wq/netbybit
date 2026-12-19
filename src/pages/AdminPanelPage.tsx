@@ -186,6 +186,12 @@ export const AdminPanelPage: React.FC = () => {
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [ticketReplyText, setTicketReplyText] = useState<Record<string, string>>({});
   const [ticketSearchQuery, setTicketSearchQuery] = useState('');
+  const [confirmDeleteTicketId, setConfirmDeleteTicketId] = useState<string | null>(null);
+  const [deletingTicketId, setDeletingTicketId] = useState<string | null>(null);
+  const [confirmDeleteReplyKey, setConfirmDeleteReplyKey] = useState<string | null>(null);
+  const [deletingReplyKey, setDeletingReplyKey] = useState<string | null>(null);
+  const [ticketFeedback, setTicketFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const deletedTicketIdsRef = useRef<Set<string>>(new Set());
 
   // --- Audit Logs State ---
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
@@ -374,7 +380,9 @@ export const AdminPanelPage: React.FC = () => {
             const data = docSnap.data() as SupportTicket;
             if (data) {
               const tId = docSnap.id || data.id;
-              docsMap.set(tId, { ...data, id: tId });
+              if (!deletedTicketIdsRef.current.has(tId)) {
+                docsMap.set(tId, { ...data, id: tId });
+              }
             }
           });
           const sortedList = Array.from(docsMap.values()).sort(
@@ -901,7 +909,7 @@ export const AdminPanelPage: React.FC = () => {
   const loadTickets = async () => {
     try {
       const data = await api.getAdminTickets();
-      setTickets(data);
+      setTickets(data.filter((t) => !deletedTicketIdsRef.current.has(t.id)));
     } catch (err) {
       console.error(err);
     }
@@ -1212,14 +1220,40 @@ export const AdminPanelPage: React.FC = () => {
     }
   };
 
-  // Admin delete ticket
+  // Admin delete ticket (no native confirm/alert so it works reliably in all browsers & iframes)
   const handleDeleteTicket = async (ticketId: string) => {
-    if (!confirm('Are you sure you want to delete this ticket?')) return;
+    setDeletingTicketId(ticketId);
+    setTicketFeedback(null);
+    deletedTicketIdsRef.current.add(ticketId);
     try {
       await api.deleteTicket(ticketId);
-      await loadTickets();
+      setTickets((prev) => prev.filter((t) => t.id !== ticketId));
+      setConfirmDeleteTicketId(null);
+      setTicketFeedback({ type: 'success', text: `Support chat #${ticketId} deleted permanently.` });
     } catch (err: any) {
-      alert(err.message || 'Failed to delete ticket');
+      deletedTicketIdsRef.current.delete(ticketId);
+      console.error('Admin delete ticket error:', err);
+      setTicketFeedback({ type: 'error', text: err?.message || 'Failed to delete support chat.' });
+    } finally {
+      setDeletingTicketId(null);
+    }
+  };
+
+  // Admin delete individual message/reply inside a ticket
+  const handleDeleteTicketReply = async (ticketId: string, replyId: string) => {
+    const key = `${ticketId}:${replyId}`;
+    setDeletingReplyKey(key);
+    setTicketFeedback(null);
+    try {
+      const updated = await api.deleteTicketReply(ticketId, replyId);
+      setTickets((prev) => prev.map((t) => (t.id === ticketId ? updated : t)));
+      setConfirmDeleteReplyKey(null);
+      setTicketFeedback({ type: 'success', text: 'Message deleted from support chat.' });
+    } catch (err: any) {
+      console.error('Admin delete reply error:', err);
+      setTicketFeedback({ type: 'error', text: err?.message || 'Failed to delete message.' });
+    } finally {
+      setDeletingReplyKey(null);
     }
   };
 
@@ -3073,6 +3107,26 @@ export const AdminPanelPage: React.FC = () => {
             </div>
           </div>
 
+          {ticketFeedback && (
+            <div
+              className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs ${
+                ticketFeedback.type === 'success'
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                  : 'bg-red-500/10 border-red-500/30 text-red-300'
+              }`}
+            >
+              <span>{ticketFeedback.text}</span>
+              <button
+                type="button"
+                onClick={() => setTicketFeedback(null)}
+                className="p-0.5 hover:opacity-80"
+                title="Dismiss"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
           {tickets.length === 0 ? (
             <p className="text-xs text-neutral-500 text-center py-8">No user support tickets recorded</p>
           ) : (
@@ -3129,13 +3183,35 @@ export const AdminPanelPage: React.FC = () => {
                             <span>Reopen</span>
                           </button>
                         )}
-                        <button
-                          onClick={() => handleDeleteTicket(t.id)}
-                          className="text-red-400 hover:text-red-300 p-1"
-                          title="Delete Ticket"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        {confirmDeleteTicketId === t.id ? (
+                          <div className="flex items-center space-x-1">
+                            <button
+                              type="button"
+                              disabled={deletingTicketId === t.id}
+                              onClick={() => handleDeleteTicket(t.id)}
+                              className="px-2 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-[10px] font-bold disabled:opacity-50"
+                            >
+                              {deletingTicketId === t.id ? 'Deleting...' : 'Confirm'}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={deletingTicketId === t.id}
+                              onClick={() => setConfirmDeleteTicketId(null)}
+                              className="px-2 py-1 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-[10px] font-semibold"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteTicketId(t.id)}
+                            className="text-red-400 hover:text-red-300 p-1"
+                            title="Delete Ticket"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </div>
                     </div>
 
@@ -3196,9 +3272,39 @@ export const AdminPanelPage: React.FC = () => {
                                         </span>
                                       )}
                                     </div>
-                                    <span className="text-neutral-500 font-mono">
-                                      {new Date(r.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                    </span>
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-neutral-500 font-mono">
+                                        {new Date(r.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                      </span>
+                                      {confirmDeleteReplyKey === `${t.id}:${r.id}` ? (
+                                        <span className="inline-flex items-center gap-1">
+                                          <button
+                                            type="button"
+                                            disabled={deletingReplyKey === `${t.id}:${r.id}`}
+                                            onClick={() => handleDeleteTicketReply(t.id, r.id)}
+                                            className="px-1.5 py-0.5 rounded bg-red-600 hover:bg-red-500 text-white text-[9px] font-bold disabled:opacity-50"
+                                          >
+                                            {deletingReplyKey === `${t.id}:${r.id}` ? '...' : 'Delete'}
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => setConfirmDeleteReplyKey(null)}
+                                            className="px-1 py-0.5 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-[9px]"
+                                          >
+                                            Cancel
+                                          </button>
+                                        </span>
+                                      ) : (
+                                        <button
+                                          type="button"
+                                          onClick={() => setConfirmDeleteReplyKey(`${t.id}:${r.id}`)}
+                                          className="text-neutral-500 hover:text-red-400 p-0.5 transition-colors"
+                                          title="Delete message"
+                                        >
+                                          <Trash2 className="w-3 h-3" />
+                                        </button>
+                                      )}
+                                    </div>
                                   </div>
                                   <p className="text-neutral-200 whitespace-pre-wrap">{r.message}</p>
                                 </div>

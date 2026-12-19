@@ -2111,38 +2111,53 @@ export const api = {
 
   getAdminSupportTickets: async (): Promise<SupportTicket[]> => {
     const ticketMap = new Map<string, SupportTicket>();
+    let readSnakeOk = false;
+    let readCamelOk = false;
+
     try {
       const snap = await getDocs(collection(db, 'support_tickets'));
+      readSnakeOk = true;
       snap.forEach((d) => {
         const t = d.data() as SupportTicket;
-        if (t && t.id) ticketMap.set(t.id, t);
+        const tId = d.id || t?.id;
+        if (t && tId) ticketMap.set(tId, { ...t, id: tId });
       });
-    } catch {}
+    } catch (err) {
+      console.warn('Firestore support_tickets read error:', err);
+    }
 
     try {
       const snap2 = await getDocs(collection(db, 'supportTickets'));
+      readCamelOk = true;
       snap2.forEach((d) => {
         const t = d.data() as SupportTicket;
-        if (t && t.id) ticketMap.set(t.id, t);
+        const tId = d.id || t?.id;
+        if (t && tId && !ticketMap.has(tId)) ticketMap.set(tId, { ...t, id: tId });
       });
-    } catch {}
+    } catch (err) {
+      console.warn('Firestore supportTickets read error:', err);
+    }
 
-    try {
-      const token = localStorage.getItem('token') || localStorage.getItem('netbybit_token');
-      if (token) {
-        const res = await fetch('/api/admin/tickets', {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (res.ok) {
-          const serverTickets = await res.json();
-          if (Array.isArray(serverTickets)) {
-            serverTickets.forEach((t) => {
-              if (t && t.id) ticketMap.set(t.id, t);
-            });
+    // Only merge backend /api/admin/tickets if Firestore couldn't be read completely,
+    // so deleted tickets cannot be resurrected by a stale bundled db.json on cold starts.
+    if (!(readSnakeOk && readCamelOk)) {
+      try {
+        const token = localStorage.getItem('token') || localStorage.getItem('netbybit_token');
+        if (token) {
+          const res = await fetch('/api/admin/tickets', {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (res.ok) {
+            const serverTickets = await res.json();
+            if (Array.isArray(serverTickets)) {
+              serverTickets.forEach((t) => {
+                if (t && t.id && !ticketMap.has(t.id)) ticketMap.set(t.id, t);
+              });
+            }
           }
         }
-      }
-    } catch {}
+      } catch {}
+    }
 
     const list = Array.from(ticketMap.values());
     list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
@@ -3520,22 +3535,135 @@ export const api = {
   },
 
   deleteTicket: async (ticketId: string) => {
-    try {
-      await deleteDoc(doc(db, 'support_tickets', ticketId));
-      await deleteDoc(doc(db, 'supportTickets', ticketId));
-    } catch {}
+    const cleanId = String(ticketId || '').trim();
+    if (!cleanId) {
+      throw new Error('Invalid support ticket ID.');
+    }
+
+    const errors: string[] = [];
+    let firestoreSuccessCount = 0;
+    let apiSucceeded = false;
+
+    const fsResults = await Promise.allSettled([
+      deleteDoc(doc(db, 'support_tickets', cleanId)),
+      deleteDoc(doc(db, 'supportTickets', cleanId)),
+    ]);
+
+    fsResults.forEach((result, idx) => {
+      const colName = idx === 0 ? 'support_tickets' : 'supportTickets';
+      if (result.status === 'fulfilled') {
+        firestoreSuccessCount += 1;
+      } else {
+        const msg = result.reason?.message || String(result.reason);
+        console.error(`Failed to delete ${colName}/${cleanId} from Firestore:`, result.reason);
+        errors.push(`Firestore ${colName}: ${msg}`);
+      }
+    });
 
     try {
       const token = localStorage.getItem('token') || localStorage.getItem('netbybit_token');
       if (token) {
-        await fetch(`/api/admin/tickets/${ticketId}`, {
+        const res = await fetch(`/api/admin/tickets/${encodeURIComponent(cleanId)}`, {
           method: 'DELETE',
           headers: { Authorization: `Bearer ${token}` },
         });
+        if (res.ok) {
+          apiSucceeded = true;
+        } else {
+          let errText = `HTTP ${res.status}`;
+          try {
+            const body = await res.json();
+            if (body?.error) errText = body.error;
+          } catch {}
+          console.error(`DELETE /api/admin/tickets/${cleanId} failed:`, errText);
+          errors.push(`Server: ${errText}`);
+        }
       }
-    } catch {}
+    } catch (err: any) {
+      console.error(`DELETE /api/admin/tickets/${cleanId} network error:`, err);
+      errors.push(`Server: ${err?.message || 'Network error'}`);
+    }
 
-    return { success: true };
+    // Require BOTH Firestore collections deleted OR the backend delete succeeding
+    if (firestoreSuccessCount < 2 && !apiSucceeded) {
+      throw new Error(errors.join(' | ') || 'Failed to delete support chat.');
+    }
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('netbybit:ticket_deleted', { detail: { ticketId: cleanId } }));
+    }
+
+    return { success: true, ticketId: cleanId };
+  },
+
+  deleteTicketReply: async (ticketId: string, replyId: string): Promise<SupportTicket> => {
+    const cleanTicketId = String(ticketId || '').trim();
+    const cleanReplyId = String(replyId || '').trim();
+    if (!cleanTicketId || !cleanReplyId) {
+      throw new Error('Ticket ID and Message ID are required.');
+    }
+
+    const errors: string[] = [];
+    let updatedTicket: SupportTicket | null = null;
+
+    // 1. Update BOTH Firestore collections directly
+    for (const colName of ['support_tickets', 'supportTickets'] as const) {
+      try {
+        const ref = doc(db, colName, cleanTicketId);
+        const snap = await getDoc(ref);
+        if (snap.exists()) {
+          const data = snap.data() as SupportTicket;
+          const nextReplies = (data.replies || []).filter((r) => r.id !== cleanReplyId);
+          await updateDoc(ref, { replies: nextReplies });
+          updatedTicket = { ...data, id: snap.id || cleanTicketId, replies: nextReplies };
+        }
+      } catch (err: any) {
+        const msg = err?.message || String(err);
+        console.error(`Failed to delete reply ${cleanReplyId} from ${colName}/${cleanTicketId}:`, err);
+        errors.push(`Firestore ${colName}: ${msg}`);
+      }
+    }
+
+    // 2. Sync deletion through backend API
+    try {
+      const token = localStorage.getItem('token') || localStorage.getItem('netbybit_token');
+      if (token) {
+        const res = await fetch(
+          `/api/admin/tickets/${encodeURIComponent(cleanTicketId)}/replies/${encodeURIComponent(cleanReplyId)}`,
+          {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${token}` },
+          }
+        );
+        if (res.ok) {
+          const json = await res.json();
+          if (json?.ticket) {
+            updatedTicket = json.ticket as SupportTicket;
+          }
+        } else if (res.status !== 404) {
+          let errText = `HTTP ${res.status}`;
+          try {
+            const body = await res.json();
+            if (body?.error) errText = body.error;
+          } catch {}
+          console.error(`DELETE reply ${cleanReplyId} server error:`, errText);
+          errors.push(`Server: ${errText}`);
+        }
+      }
+    } catch (err: any) {
+      console.error(`DELETE reply ${cleanReplyId} network error:`, err);
+      errors.push(`Server: ${err?.message || 'Network error'}`);
+    }
+
+    if (!updatedTicket) {
+      throw new Error(errors.join(' | ') || 'Failed to delete message from support chat.');
+    }
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('netbybit:ticket_updated', { detail: updatedTicket }));
+    }
+
+    return updatedTicket;
   },
 
   getSmsLogs: async (): Promise<SmsLogRecord[]> => [],

@@ -31,6 +31,7 @@ import {
   Headphones,
   Copy,
   Check,
+  Trash2,
 } from 'lucide-react';
 import { getInitials, SupportAvatar, isStaffSender } from '../components/LiveSupportChatWidget';
 
@@ -79,6 +80,13 @@ export const CustomerSupportPage: React.FC = () => {
   // Chat reply state
   const [replyText, setReplyText] = useState('');
   const [replying, setReplying] = useState(false);
+
+  // Admin delete state (inline confirmation, no native confirm/alert)
+  const [confirmDeleteChatId, setConfirmDeleteChatId] = useState<string | null>(null);
+  const [deletingChatId, setDeletingChatId] = useState<string | null>(null);
+  const [confirmDeleteReplyKey, setConfirmDeleteReplyKey] = useState<string | null>(null);
+  const [deletingReplyKey, setDeletingReplyKey] = useState<string | null>(null);
+  const deletedTicketIdsRef = useRef<Set<string>>(new Set());
 
   // Multilingual Customer Support Real-Time Translation State
   const [userPreferredLang, setUserPreferredLang] = useState<string>(
@@ -173,9 +181,10 @@ export const CustomerSupportPage: React.FC = () => {
     if (!silent) setLoading(true);
     try {
       const data = await api.getAdminTickets();
-      setAdminTickets(data);
-      if (data.length > 0 && !staffSelectedTicketId) {
-        setStaffSelectedTicketId(data[0].id);
+      const filtered = data.filter((t) => !deletedTicketIdsRef.current.has(t.id));
+      setAdminTickets(filtered);
+      if (filtered.length > 0 && (!staffSelectedTicketId || deletedTicketIdsRef.current.has(staffSelectedTicketId))) {
+        setStaffSelectedTicketId(filtered[0].id);
       }
     } catch (err) {
       console.error(err);
@@ -201,16 +210,18 @@ export const CustomerSupportPage: React.FC = () => {
       unsubUser = onSnapshot(
         qUser,
         (snap) => {
-          if (!snap.empty) {
-            const list: SupportTicket[] = [];
-            snap.forEach((d) => {
+          const list: SupportTicket[] = [];
+          snap.forEach((d) => {
+            if (!deletedTicketIdsRef.current.has(d.id)) {
               list.push({ ...(d.data() as SupportTicket), id: d.id });
-            });
-            list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
-            setTickets(list);
-            if (!selectedTicketId && list.length > 0) {
-              setSelectedTicketId(list[0].id);
             }
+          });
+          list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+          setTickets(list);
+          if (list.length === 0) {
+            setSelectedTicketId(null);
+          } else if (!selectedTicketId || !list.some((t) => t.id === selectedTicketId)) {
+            setSelectedTicketId(list[0].id);
           }
         },
         (err) => console.warn('Firestore tickets onSnapshot error:', err)
@@ -224,11 +235,15 @@ export const CustomerSupportPage: React.FC = () => {
         (snap) => {
           const list: SupportTicket[] = [];
           snap.forEach((d) => {
-            list.push({ ...(d.data() as SupportTicket), id: d.id });
+            if (!deletedTicketIdsRef.current.has(d.id)) {
+              list.push({ ...(d.data() as SupportTicket), id: d.id });
+            }
           });
           list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
           setAdminTickets(list);
-          if (!staffSelectedTicketId && list.length > 0) {
+          if (list.length === 0) {
+            setStaffSelectedTicketId(null);
+          } else if (!staffSelectedTicketId || !list.some((t) => t.id === staffSelectedTicketId)) {
             setStaffSelectedTicketId(list[0].id);
           }
         },
@@ -285,10 +300,23 @@ export const CustomerSupportPage: React.FC = () => {
       setGuestNameInput('');
     };
 
+    const handleTicketDeleted = (e: Event) => {
+      const customEvent = e as CustomEvent<{ ticketId: string }>;
+      const deletedId = customEvent.detail?.ticketId;
+      if (!deletedId) return;
+      deletedTicketIdsRef.current.add(deletedId);
+      setTickets((prev) => prev.filter((t) => t.id !== deletedId));
+      setAdminTickets((prev) => prev.filter((t) => t.id !== deletedId));
+      setSelectedTicketId((prev) => (prev === deletedId ? null : prev));
+      setStaffSelectedTicketId((prev) => (prev === deletedId ? null : prev));
+    };
+
     window.addEventListener('netbybit:ticket_updated', handleTicketUpdated);
+    window.addEventListener('netbybit:ticket_deleted', handleTicketDeleted);
     window.addEventListener('netbybit:logout', handleLogoutEvent);
     return () => {
       window.removeEventListener('netbybit:ticket_updated', handleTicketUpdated);
+      window.removeEventListener('netbybit:ticket_deleted', handleTicketDeleted);
       window.removeEventListener('netbybit:logout', handleLogoutEvent);
     };
   }, [user?.id, user?.role]);
@@ -420,7 +448,50 @@ export const CustomerSupportPage: React.FC = () => {
         setAdminTickets((prev) => prev.map((t) => (t.id === ticketId ? res.ticket : t)));
       }
     } catch (err: any) {
-      alert(err.message || 'Failed to update conversation status');
+      setNotification({ type: 'error', text: err?.message || 'Failed to update conversation status' });
+    }
+  };
+
+  // Admin: Delete entire support chat
+  const handleDeleteChat = async (ticketId: string) => {
+    setDeletingChatId(ticketId);
+    setNotification(null);
+    deletedTicketIdsRef.current.add(ticketId);
+    try {
+      await api.deleteTicket(ticketId);
+      setAdminTickets((prev) => {
+        const next = prev.filter((t) => t.id !== ticketId);
+        setStaffSelectedTicketId((cur) => (cur === ticketId ? (next[0]?.id || null) : cur));
+        return next;
+      });
+      setTickets((prev) => prev.filter((t) => t.id !== ticketId));
+      setConfirmDeleteChatId(null);
+      setNotification({ type: 'success', text: `Support chat #${ticketId} deleted permanently.` });
+    } catch (err: any) {
+      deletedTicketIdsRef.current.delete(ticketId);
+      console.error('Staff delete chat error:', err);
+      setNotification({ type: 'error', text: err?.message || 'Failed to delete support chat.' });
+    } finally {
+      setDeletingChatId(null);
+    }
+  };
+
+  // Admin: Delete single message/reply from support chat
+  const handleDeleteReply = async (ticketId: string, replyId: string) => {
+    const key = `${ticketId}:${replyId}`;
+    setDeletingReplyKey(key);
+    setNotification(null);
+    try {
+      const updated = await api.deleteTicketReply(ticketId, replyId);
+      setAdminTickets((prev) => prev.map((t) => (t.id === ticketId ? updated : t)));
+      setTickets((prev) => prev.map((t) => (t.id === ticketId ? updated : t)));
+      setConfirmDeleteReplyKey(null);
+      setNotification({ type: 'success', text: 'Message deleted from support chat.' });
+    } catch (err: any) {
+      console.error('Staff delete reply error:', err);
+      setNotification({ type: 'error', text: err?.message || 'Failed to delete message.' });
+    } finally {
+      setDeletingReplyKey(null);
     }
   };
 
@@ -921,6 +992,26 @@ export const CustomerSupportPage: React.FC = () => {
       {/* --- MODE 2: DEDICATED SUPPORT DASHBOARD FOR STAFF / ADMIN --- */}
       {viewMode === 'staff_console' && user?.role === 'admin' && (
         <div className="space-y-6">
+          {notification && (
+            <div
+              className={`flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl border text-xs ${
+                notification.type === 'success'
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                  : 'bg-red-500/10 border-red-500/30 text-red-300'
+              }`}
+            >
+              <span>{notification.text}</span>
+              <button
+                type="button"
+                onClick={() => setNotification(null)}
+                className="p-0.5 hover:opacity-80"
+                title="Dismiss"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
           {/* Staff Metrics Bar */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="bg-neutral-900 border border-neutral-800 p-4 rounded-xl text-neutral-100 space-y-1">
@@ -1089,6 +1180,35 @@ export const CustomerSupportPage: React.FC = () => {
                           <span>Reopen Ticket</span>
                         </button>
                       )}
+                      {confirmDeleteChatId === currentStaffTicket.id ? (
+                        <div className="flex items-center space-x-1">
+                          <button
+                            type="button"
+                            disabled={deletingChatId === currentStaffTicket.id}
+                            onClick={() => handleDeleteChat(currentStaffTicket.id)}
+                            className="px-2.5 py-1.5 bg-red-600 hover:bg-red-500 text-white rounded-xl text-xs font-bold disabled:opacity-50"
+                          >
+                            {deletingChatId === currentStaffTicket.id ? 'Deleting...' : 'Confirm'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={deletingChatId === currentStaffTicket.id}
+                            onClick={() => setConfirmDeleteChatId(null)}
+                            className="px-2.5 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 rounded-xl text-xs font-semibold"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteChatId(currentStaffTicket.id)}
+                          className="p-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 rounded-xl transition-colors"
+                          title="Delete Chat"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </div>
                   </div>
 
@@ -1202,6 +1322,34 @@ export const CustomerSupportPage: React.FC = () => {
                               <div className="flex items-center space-x-1.5 mt-1 px-1 text-[10px] text-neutral-400 font-mono">
                                 <span>{new Date(rep.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                                 <CheckCheck className="w-3.5 h-3.5 text-amber-400" />
+                                {confirmDeleteReplyKey === `${currentStaffTicket.id}:${rep.id}` ? (
+                                  <span className="inline-flex items-center gap-1 ml-1">
+                                    <button
+                                      type="button"
+                                      disabled={deletingReplyKey === `${currentStaffTicket.id}:${rep.id}`}
+                                      onClick={() => handleDeleteReply(currentStaffTicket.id, rep.id)}
+                                      className="px-1.5 py-0.5 rounded bg-red-600 hover:bg-red-500 text-white text-[9px] font-bold font-sans disabled:opacity-50"
+                                    >
+                                      {deletingReplyKey === `${currentStaffTicket.id}:${rep.id}` ? '...' : 'Delete'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmDeleteReplyKey(null)}
+                                      className="px-1 py-0.5 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-[9px] font-sans"
+                                    >
+                                      Cancel
+                                    </button>
+                                  </span>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteReplyKey(`${currentStaffTicket.id}:${rep.id}`)}
+                                    className="text-neutral-500 hover:text-red-400 p-0.5 transition-colors"
+                                    title="Delete message"
+                                  >
+                                    <Trash2 className="w-3 h-3" />
+                                  </button>
+                                )}
                               </div>
                             </div>
 
@@ -1250,9 +1398,37 @@ export const CustomerSupportPage: React.FC = () => {
                               )}
                             </div>
 
-                            <span className="text-[10px] text-neutral-500 font-mono mt-1 px-1">
-                              {new Date(rep.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                            </span>
+                            <div className="flex items-center gap-1.5 mt-1 px-1 text-[10px] text-neutral-500 font-mono">
+                              <span>{new Date(rep.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                              {confirmDeleteReplyKey === `${currentStaffTicket.id}:${rep.id}` ? (
+                                <span className="inline-flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    disabled={deletingReplyKey === `${currentStaffTicket.id}:${rep.id}`}
+                                    onClick={() => handleDeleteReply(currentStaffTicket.id, rep.id)}
+                                    className="px-1.5 py-0.5 rounded bg-red-600 hover:bg-red-500 text-white text-[9px] font-bold font-sans disabled:opacity-50"
+                                  >
+                                    {deletingReplyKey === `${currentStaffTicket.id}:${rep.id}` ? '...' : 'Delete'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteReplyKey(null)}
+                                    className="px-1 py-0.5 rounded bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-[9px] font-sans"
+                                  >
+                                    Cancel
+                                  </button>
+                                </span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteReplyKey(`${currentStaffTicket.id}:${rep.id}`)}
+                                  className="text-neutral-500 hover:text-red-400 p-0.5 transition-colors"
+                                  title="Delete message"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              )}
+                            </div>
                           </div>
                         </div>
                       );

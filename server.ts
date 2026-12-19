@@ -8,7 +8,7 @@ import jwt from 'jsonwebtoken';
 import { GoogleGenAI } from '@google/genai';
 import { MongoClient, Db } from 'mongodb';
 import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getFirestore, doc, getDoc, setDoc, getDocs, collection, query as fsQuery, where as fsWhere, orderBy as fsOrderBy, limit as fsLimit } from 'firebase/firestore';
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, getDocs, collection, query as fsQuery, where as fsWhere, orderBy as fsOrderBy, limit as fsLimit } from 'firebase/firestore';
 import {
   startPriceFeedService,
   syncLiveMarketPrices,
@@ -568,6 +568,7 @@ function getFirestoreDb() {
 
 let lastFirestoreSyncTime = 0;
 const lastSyncedSnapshots = new Map<string, string>();
+const deletedTicketIds = new Set<string>();
 
 async function syncDBFromFirestore(force = false): Promise<void> {
   const dbInstance = getFirestoreDb();
@@ -663,12 +664,18 @@ async function syncDBFromFirestore(force = false): Promise<void> {
 
     // Sync tickets
     const firestoreTickets: any[] = [];
+    let readSupportTicketsOk = false;
+    let readSupportTicketsCamelOk = false;
     try {
       const ticketSnap = await getDocs(collection(dbInstance, 'supportTickets'));
+      readSupportTicketsCamelOk = true;
       ticketSnap.forEach((docSnap) => {
         if (docSnap.exists()) {
           const d = docSnap.data();
-          firestoreTickets.push(d);
+          const tId = d?.id || docSnap.id;
+          if (tId && !deletedTicketIds.has(tId)) {
+            firestoreTickets.push({ ...d, id: tId });
+          }
           try {
             lastSyncedSnapshots.set(`supportTickets/${docSnap.id}`, JSON.stringify(d));
           } catch {}
@@ -677,10 +684,14 @@ async function syncDBFromFirestore(force = false): Promise<void> {
     } catch {}
     try {
       const ticketSnap2 = await getDocs(collection(dbInstance, 'support_tickets'));
+      readSupportTicketsOk = true;
       ticketSnap2.forEach((docSnap) => {
         if (docSnap.exists()) {
           const d = docSnap.data();
-          firestoreTickets.push(d);
+          const tId = d?.id || docSnap.id;
+          if (tId && !deletedTicketIds.has(tId)) {
+            firestoreTickets.push({ ...d, id: tId });
+          }
           try {
             lastSyncedSnapshots.set(`support_tickets/${docSnap.id}`, JSON.stringify(d));
           } catch {}
@@ -688,10 +699,25 @@ async function syncDBFromFirestore(force = false): Promise<void> {
       });
     } catch {}
 
-    if (firestoreTickets.length > 0 && cachedDbState) {
+    if ((readSupportTicketsOk || readSupportTicketsCamelOk) && cachedDbState) {
       const ticketMap = new Map<string, any>();
-      (cachedDbState.supportTickets || []).forEach((st) => ticketMap.set(st.id, st));
-      firestoreTickets.forEach((rst) => ticketMap.set(rst.id, rst));
+      if (!(readSupportTicketsOk && readSupportTicketsCamelOk)) {
+        (cachedDbState.supportTickets || []).forEach((st) => {
+          if (st?.id && !deletedTicketIds.has(st.id)) ticketMap.set(st.id, st);
+        });
+      } else {
+        // Keep only brand-new local tickets created in the last 15s while Firestore catches up
+        const cutoff = Date.now() - 15000;
+        (cachedDbState.supportTickets || []).forEach((st) => {
+          if (st?.id && !deletedTicketIds.has(st.id)) {
+            const createdMs = new Date(st.createdAt || 0).getTime();
+            if (createdMs >= cutoff) ticketMap.set(st.id, st);
+          }
+        });
+      }
+      firestoreTickets.forEach((rst) => {
+        if (rst?.id && !deletedTicketIds.has(rst.id)) ticketMap.set(rst.id, rst);
+      });
       cachedDbState.supportTickets = Array.from(ticketMap.values());
     }
 
@@ -782,7 +808,7 @@ async function saveDBToFirestore(data: DBData): Promise<void> {
 
     if (Array.isArray(data.supportTickets)) {
       for (const st of data.supportTickets) {
-        if (st && st.id) {
+        if (st && st.id && !deletedTicketIds.has(st.id)) {
           queueIfChanged('supportTickets', st.id, st);
           queueIfChanged('support_tickets', st.id, st);
         }
@@ -5606,7 +5632,8 @@ app.patch('/api/admin/transactions/:txId/status', adminMiddleware, (req, res, ne
 // Admin: Get All Support Tickets
 app.get('/api/admin/tickets', adminMiddleware, (req, res) => {
   const db = loadDB();
-  res.json(db.supportTickets.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
+  const visible = (db.supportTickets || []).filter((t) => t?.id && !deletedTicketIds.has(t.id));
+  res.json(visible.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
 });
 
 // Admin: Reply to Support Ticket
@@ -5689,15 +5716,133 @@ app.put('/api/admin/tickets/:ticketId/status', adminMiddleware, (req, res) => {
   res.json({ success: true, ticket: db.supportTickets[ticketIndex] });
 });
 
-// Admin: Delete Ticket
-app.delete('/api/admin/tickets/:ticketId', adminMiddleware, (req, res) => {
+// Admin: Delete Ticket (removes from BOTH Firestore collections, MongoDB, and local DB)
+app.delete('/api/admin/tickets/:ticketId', adminMiddleware, async (req, res) => {
   const { ticketId } = req.params;
+  if (!ticketId) {
+    return res.status(400).json({ error: 'Ticket ID is required' });
+  }
+
+  deletedTicketIds.add(ticketId);
+  lastSyncedSnapshots.delete(`support_tickets/${ticketId}`);
+  lastSyncedSnapshots.delete(`supportTickets/${ticketId}`);
 
   const db = loadDB();
-  db.supportTickets = db.supportTickets.filter((t) => t.id !== ticketId);
-  saveDB(db);
+  db.supportTickets = (db.supportTickets || []).filter((t) => t.id !== ticketId);
+  if (cachedDbState) {
+    cachedDbState.supportTickets = (cachedDbState.supportTickets || []).filter((t) => t.id !== ticketId);
+  }
 
-  res.json({ success: true, message: 'Ticket deleted' });
+  const firestoreErrors: string[] = [];
+  const dbInstance = getFirestoreDb();
+  if (dbInstance) {
+    const results = await Promise.allSettled([
+      deleteDoc(doc(dbInstance, 'support_tickets', ticketId)),
+      deleteDoc(doc(dbInstance, 'supportTickets', ticketId)),
+    ]);
+    results.forEach((r, idx) => {
+      if (r.status === 'rejected') {
+        const col = idx === 0 ? 'support_tickets' : 'supportTickets';
+        const msg = r.reason?.message || String(r.reason);
+        console.error(`Failed to delete ${col}/${ticketId}:`, msg);
+        firestoreErrors.push(`${col}: ${msg}`);
+      }
+    });
+  }
+
+  try {
+    const mongo = await getMongoDB();
+    if (mongo) {
+      await mongo.collection('supportTickets').deleteOne({ id: ticketId });
+    }
+  } catch (err: any) {
+    console.error(`Failed to delete ticket ${ticketId} from MongoDB:`, err?.message || err);
+  }
+
+  await saveDB(db);
+
+  if (firestoreErrors.length === 2) {
+    return res.status(500).json({
+      success: false,
+      error: `Failed to delete ticket from Firestore: ${firestoreErrors.join('; ')}`,
+    });
+  }
+
+  res.json({
+    success: true,
+    ticketId,
+    firestoreErrors: firestoreErrors.length > 0 ? firestoreErrors : undefined,
+    message: 'Ticket deleted',
+  });
+});
+
+// Admin: Delete a specific reply message inside a support ticket
+app.delete('/api/admin/tickets/:ticketId/replies/:replyId', adminMiddleware, async (req, res) => {
+  const { ticketId, replyId } = req.params;
+  if (!ticketId || !replyId) {
+    return res.status(400).json({ error: 'Ticket ID and Reply ID are required' });
+  }
+
+  const db = loadDB();
+  let ticket = (db.supportTickets || []).find((t) => t.id === ticketId);
+  const dbInstance = getFirestoreDb();
+
+  if (!ticket && dbInstance) {
+    try {
+      let snap = await getDoc(doc(dbInstance, 'support_tickets', ticketId));
+      if (!snap.exists()) {
+        snap = await getDoc(doc(dbInstance, 'supportTickets', ticketId));
+      }
+      if (snap.exists()) {
+        ticket = { ...(snap.data() as any), id: snap.id };
+        if (!db.supportTickets) db.supportTickets = [];
+        db.supportTickets.push(ticket);
+      }
+    } catch {}
+  }
+
+  if (!ticket) {
+    return res.status(404).json({ error: 'Ticket not found' });
+  }
+
+  const originalReplies = Array.isArray(ticket.replies) ? ticket.replies : [];
+  const nextReplies = originalReplies.filter((r: any) => r?.id !== replyId);
+  if (nextReplies.length === originalReplies.length) {
+    return res.status(404).json({ error: 'Message not found in ticket' });
+  }
+
+  ticket.replies = nextReplies;
+
+  const firestoreErrors: string[] = [];
+  if (dbInstance) {
+    const serialized = JSON.stringify(ticket);
+    const parsedTicket = JSON.parse(serialized);
+    const results = await Promise.allSettled([
+      setDoc(doc(dbInstance, 'support_tickets', ticketId), { ...parsedTicket, replies: nextReplies }),
+      setDoc(doc(dbInstance, 'supportTickets', ticketId), { ...parsedTicket, replies: nextReplies }),
+    ]);
+    results.forEach((r, idx) => {
+      if (r.status === 'rejected') {
+        const col = idx === 0 ? 'support_tickets' : 'supportTickets';
+        const msg = r.reason?.message || String(r.reason);
+        console.error(`Failed to update ${col}/${ticketId} after reply delete:`, msg);
+        firestoreErrors.push(`${col}: ${msg}`);
+      }
+    });
+    lastSyncedSnapshots.set(`support_tickets/${ticketId}`, serialized);
+    lastSyncedSnapshots.set(`supportTickets/${ticketId}`, serialized);
+  }
+
+  await saveDB(db);
+
+  if (firestoreErrors.length === 2) {
+    return res.status(500).json({
+      success: false,
+      error: `Failed to delete message from Firestore: ${firestoreErrors.join('; ')}`,
+    });
+  }
+
+  res.json({ success: true, ticket, message: 'Message deleted' });
 });
 
 // Helper function to get or build project ZIP
