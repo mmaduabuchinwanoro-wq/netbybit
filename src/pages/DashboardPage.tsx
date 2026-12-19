@@ -92,7 +92,7 @@ export const DashboardPage: React.FC = () => {
   // Allocation donut data using getValidAssetPrice to avoid 0 valuation drops
   const allocationData = Object.values(ASSET_METADATA)
     .map((asset) => {
-      const amount = user.balances[asset.id] || 0;
+      const amount = Number(user.balances?.[asset.id]) || 0;
       const price = getValidAssetPrice(asset.id);
       const usdVal = amount * price;
       const fiatVal = formatFiat(usdVal).amount;
@@ -108,7 +108,7 @@ export const DashboardPage: React.FC = () => {
   // Asset list filtering
   const allAssets = Object.values(ASSET_METADATA);
   const filteredAssets = allAssets.filter((asset) => {
-    const balance = user.balances[asset.id] || 0;
+    const balance = Number(user.balances?.[asset.id]) || 0;
     if (hideZeroBalances && balance <= 0) return false;
     if (!assetSearchQuery.trim()) return true;
     const query = assetSearchQuery.toLowerCase();

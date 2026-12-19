@@ -4,6 +4,23 @@ import { CryptoPrice, DepositAddresses, NetworkFeesConfig, Notification, User } 
 import { fetchLiveFiatRates, formatFiatValue, convertUsdToFiat, SUPPORTED_FIAT_CURRENCIES } from '../lib/currencies';
 import { db } from '../lib/firebase';
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
+import { normalizeBalancesMap, pickCanonicalUserDoc } from '../lib/firebaseAuth';
+
+const PORTFOLIO_USD_CACHE_PREFIX = 'netbybit_last_valid_portfolio_usd_';
+const getPortfolioCacheKey = (userId?: string | null) =>
+  userId ? `${PORTFOLIO_USD_CACHE_PREFIX}${userId}` : 'netbybit_last_valid_portfolio_usd';
+const readCachedPortfolioUsd = (userId?: string | null): number => {
+  try {
+    const val = Number(localStorage.getItem(getPortfolioCacheKey(userId)));
+    if (Number.isFinite(val) && val > 0) return val;
+  } catch {}
+  return 0;
+};
+const writeCachedPortfolioUsd = (val: number, userId?: string | null) => {
+  try {
+    localStorage.setItem(getPortfolioCacheKey(userId), String(val));
+  } catch {}
+};
 
 interface AuthContextType {
   user: User | null;
@@ -71,7 +88,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (cached) {
         const parsed = JSON.parse(cached);
         if (parsed && typeof parsed === 'object' && parsed.id) {
-          return parsed;
+          return {
+            ...parsed,
+            balances: normalizeBalancesMap(parsed.balances),
+          };
         }
       }
     } catch {}
@@ -106,18 +126,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // State-management resilience refs to eliminate $0.00 flashes and race conditions
   const lastValidPricesRef = useRef<Map<string, number>>(new Map());
-  const initialPortfolioUsd = (() => {
-    try {
-      const cached = Number(localStorage.getItem('netbybit_last_valid_portfolio_usd'));
-      if (Number.isFinite(cached) && cached > 0) {
-        return cached;
-      }
-    } catch {}
-    return 0;
-  })();
-  const lastValidPortfolioUsdRef = useRef<number>(initialPortfolioUsd);
+  const lastValidPortfolioUsdRef = useRef<number>(readCachedPortfolioUsd(user?.id));
+  const lastPortfolioUserIdRef = useRef<string | null>(user?.id || null);
   const latestPriceUpdateTimestampRef = useRef<number>(0);
   const priceRequestIdRef = useRef<number>(0);
+
+  // Sync per-user portfolio USD cache ref when the active user ID changes (never leak another account's total)
+  useEffect(() => {
+    const nextId = user?.id || null;
+    if (lastPortfolioUserIdRef.current !== nextId) {
+      lastPortfolioUserIdRef.current = nextId;
+      lastValidPortfolioUsdRef.current = readCachedPortfolioUsd(nextId);
+    }
+  }, [user?.id]);
 
   // Pre-seed last valid prices map
   useEffect(() => {
@@ -343,7 +364,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
     try {
-      const u = await api.getMe();
+      const rawUser = await api.getMe();
+      const u: User = {
+        ...rawUser,
+        balances: normalizeBalancesMap(rawUser.balances as any),
+      };
       setUser(u);
       if (u.preferredCurrency) {
         setSelectedCurrencyState(u.preferredCurrency);
@@ -466,12 +491,49 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch {}
   }, [user?.role]);
 
-  // Real-time Firestore account balance & profile listener
+  // Real-time Firestore account balance & profile listener (single authoritative doc per user.id)
   useEffect(() => {
     if (!user?.id && !user?.email) return;
 
     let unsubDoc: (() => void) | null = null;
-    let unsubEmail: (() => void) | null = null;
+    let unsubEmailFallback: (() => void) | null = null;
+    let disposed = false;
+
+    const bindEmailFallback = () => {
+      if (disposed || unsubEmailFallback || !db || !user?.email) return;
+      try {
+        const normEmail = user.email.toLowerCase().trim();
+        const qEmail = query(collection(db, 'users'), where('email', '==', normEmail));
+        unsubEmailFallback = onSnapshot(
+          qEmail,
+          (snap) => {
+            if (snap.empty) return;
+            const candidates: User[] = snap.docs.map((d) => {
+              const docData = d.data() as User;
+              return { ...docData, id: d.id || docData.id };
+            });
+            const chosen = pickCanonicalUserDoc(candidates, user.id);
+            if (!chosen) return;
+            setUser((prev) => {
+              if (!prev) return chosen;
+              const updated: User = {
+                ...prev,
+                ...chosen,
+                balances: normalizeBalancesMap(chosen.balances as any),
+                withdrawalAddresses: chosen.withdrawalAddresses || prev.withdrawalAddresses,
+              };
+              localStorage.setItem('netbybit_cached_user', JSON.stringify(updated));
+              return updated;
+            });
+          },
+          (err) => {
+            console.warn('Real-time email fallback listener note:', err);
+          }
+        );
+      } catch (e) {
+        console.warn('Failed to bind fallback email listener:', e);
+      }
+    };
 
     try {
       if (db && user.id) {
@@ -481,80 +543,64 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           (docSnap) => {
             if (docSnap.exists()) {
               const freshData = docSnap.data() as User;
-              // Ensure this data matches the current user ID
               if (freshData && (!freshData.id || freshData.id === user.id)) {
                 setUser((prev) => {
-                  if (!prev) return freshData;
-                  const updated = {
-                    ...prev,
+                  const mergedBalances =
+                    freshData.balances && typeof freshData.balances === 'object'
+                      ? normalizeBalancesMap(freshData.balances as any)
+                      : normalizeBalancesMap(prev?.balances as any);
+                  const updated: User = {
+                    ...(prev || {}),
                     ...freshData,
-                    balances: freshData.balances || prev.balances,
-                    withdrawalAddresses: freshData.withdrawalAddresses || prev.withdrawalAddresses,
-                  };
+                    id: user.id,
+                    balances: mergedBalances,
+                    withdrawalAddresses: freshData.withdrawalAddresses || prev?.withdrawalAddresses || {
+                      BTC: '',
+                      ETH: '',
+                      BNB: '',
+                      SOL: '',
+                      TRX: '',
+                      USDT_ERC20: '',
+                      USDT_TRC20: '',
+                    },
+                  } as User;
                   localStorage.setItem('netbybit_cached_user', JSON.stringify(updated));
                   return updated;
                 });
               }
+            } else {
+              // Exact doc ID missing — attach deterministic email fallback ONLY in this case
+              bindEmailFallback();
             }
           },
           (err) => {
             console.warn('Real-time user listener note:', err);
           }
         );
+      } else {
+        bindEmailFallback();
       }
     } catch (e) {
       console.warn('Failed to bind real-time user listener:', e);
-    }
-
-    try {
-      if (db && user.email) {
-        const normEmail = user.email.toLowerCase().trim();
-        const qEmail = query(collection(db, 'users'), where('email', '==', normEmail));
-        unsubEmail = onSnapshot(
-          qEmail,
-          (snap) => {
-            if (!snap.empty) {
-              const freshData = snap.docs[0].data() as User;
-              if (freshData) {
-                setUser((prev) => {
-                  if (!prev) return freshData;
-                  const updated = {
-                    ...prev,
-                    ...freshData,
-                    balances: freshData.balances || prev.balances,
-                    withdrawalAddresses: freshData.withdrawalAddresses || prev.withdrawalAddresses,
-                  };
-                  localStorage.setItem('netbybit_cached_user', JSON.stringify(updated));
-                  return updated;
-                });
-              }
-            }
-          },
-          (err) => {
-            console.warn('Real-time email user listener note:', err);
-          }
-        );
-      }
-    } catch (e) {
-      console.warn('Failed to bind real-time email listener:', e);
+      bindEmailFallback();
     }
 
     // Instant local custom event listener
     const handleBalanceEvent = (e: any) => {
       const detail = e.detail;
-      if (detail && detail.balances) {
+      if (detail && detail.balances && typeof detail.balances === 'object') {
         const matchesUser =
           (detail.userId && detail.userId === user.id) ||
-          (detail.email && user.email && detail.email.toLowerCase() === user.email.toLowerCase());
+          (detail.email && user.email && detail.email.toLowerCase().trim() === user.email.toLowerCase().trim());
         if (matchesUser || (!detail.userId && !detail.email)) {
           setUser((prev) => {
             if (!prev) return prev;
-            const updated = {
+            const updated: User = {
               ...prev,
-              balances: {
+              balances: normalizeBalancesMap({
                 ...prev.balances,
                 ...detail.balances,
-              },
+              }),
             };
             localStorage.setItem('netbybit_cached_user', JSON.stringify(updated));
             return updated;
@@ -566,8 +612,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     window.addEventListener('netbybit_balance_updated', handleBalanceEvent);
 
     return () => {
+      disposed = true;
       if (unsubDoc) unsubDoc();
-      if (unsubEmail) unsubEmail();
+      if (unsubEmailFallback) unsubEmailFallback();
       window.removeEventListener('netbybit_balance_updated', handleBalanceEvent);
     };
   }, [user?.id, user?.email]);
@@ -601,8 +648,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const res = await api.login({ email, password: pass });
     if (res.token && res.user) {
+      const normalizedUser: User = {
+        ...res.user,
+        balances: normalizeBalancesMap(res.user.balances as any),
+      };
       setAuthToken(res.token);
-      setUser(res.user);
+      lastPortfolioUserIdRef.current = normalizedUser.id;
+      lastValidPortfolioUsdRef.current = readCachedPortfolioUsd(normalizedUser.id);
+      setUser(normalizedUser);
       if (res.user.preferredCurrency) {
         setSelectedCurrencyState(res.user.preferredCurrency);
         localStorage.setItem('netbybit_preferred_currency', res.user.preferredCurrency);
@@ -628,8 +681,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.removeItem('netbybit_wallet_requests');
 
     const res = await api.verify2FA({ tempToken, code });
+    const normalizedUser: User = {
+      ...res.user,
+      balances: normalizeBalancesMap(res.user.balances as any),
+    };
     setAuthToken(res.token);
-    setUser(res.user);
+    lastPortfolioUserIdRef.current = normalizedUser.id;
+    lastValidPortfolioUsdRef.current = readCachedPortfolioUsd(normalizedUser.id);
+    setUser(normalizedUser);
     if (res.user.preferredCurrency) {
       setSelectedCurrencyState(res.user.preferredCurrency);
       localStorage.setItem('netbybit_preferred_currency', res.user.preferredCurrency);
@@ -661,8 +720,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.removeItem('netbybit_wallet_requests');
 
     const res = await api.register({ email, password: pass, name, username });
+    const normalizedUser: User = {
+      ...res.user,
+      balances: normalizeBalancesMap(res.user.balances as any),
+    };
     setAuthToken(res.token);
-    setUser(res.user);
+    lastPortfolioUserIdRef.current = normalizedUser.id;
+    lastValidPortfolioUsdRef.current = 0;
+    writeCachedPortfolioUsd(0, normalizedUser.id);
+    setUser(normalizedUser);
     setActivePage('dashboard');
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('netbybit:login', { detail: res.user }));
@@ -676,12 +742,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       localStorage.removeItem('netbybit_token');
       localStorage.removeItem('netbybit_cached_user');
       localStorage.removeItem('netbybit_last_valid_portfolio_usd');
+      if (user?.id) {
+        localStorage.removeItem(getPortfolioCacheKey(user.id));
+      }
       localStorage.removeItem('netbybit_guest_ticket_id');
       localStorage.removeItem('netbybit_guest_email');
       localStorage.removeItem('netbybit_guest_name');
       localStorage.removeItem('netbybit_user_transactions');
       localStorage.removeItem('netbybit_wallet_requests');
     } catch {}
+    lastPortfolioUserIdRef.current = null;
     lastValidPortfolioUsdRef.current = 0;
     setUser(null);
     setNotifications([]);
@@ -693,42 +763,43 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const calculateTotalUsdBalance = (userBalances?: Record<string, number>): number => {
+    const uid = user?.id || null;
     const b = userBalances || user?.balances;
-    if (!b) {
+    if (!b || typeof b !== 'object') {
       if (lastValidPortfolioUsdRef.current > 0) {
         return lastValidPortfolioUsdRef.current;
       }
-      try {
-        const stored = Number(localStorage.getItem('netbybit_last_valid_portfolio_usd'));
-        if (Number.isFinite(stored) && stored > 0) {
-          lastValidPortfolioUsdRef.current = stored;
-          return stored;
-        }
-      } catch {}
+      const stored = readCachedPortfolioUsd(uid);
+      if (stored > 0) {
+        lastValidPortfolioUsdRef.current = stored;
+        return stored;
+      }
       return 0;
     }
 
-    const balanceEntries = Object.entries(b);
-    // Genuine $0.00 verification: ONLY display $0.00 when the actual verified asset quantity is genuinely zero
+    const balanceEntries = Object.entries(b).map(([assetId, rawVal]) => {
+      const num = Number(rawVal);
+      return [assetId, Number.isFinite(num) && num >= 0 ? num : 0] as const;
+    });
+
+    const isCompleteBalanceMap = balanceEntries.length >= 7;
+    // Genuine $0.00 verification: ONLY reset cached total when all asset keys are present and genuinely zero
     const isAllAuthoritativeZero =
-      balanceEntries.length > 0 &&
-      balanceEntries.every(([_, amount]) => typeof amount === 'number' && amount <= 0);
+      isCompleteBalanceMap && balanceEntries.every(([_, amount]) => amount <= 0);
 
     if (isAllAuthoritativeZero) {
       lastValidPortfolioUsdRef.current = 0;
-      try {
-        localStorage.setItem('netbybit_last_valid_portfolio_usd', '0');
-      } catch {}
+      writeCachedPortfolioUsd(0, uid);
       return 0;
     }
 
-    const hasNonZeroAssets = balanceEntries.some(([_, amount]) => typeof amount === 'number' && amount > 0);
+    const hasNonZeroAssets = balanceEntries.some(([_, amount]) => amount > 0);
 
     let total = 0;
     let hasCalculatedAny = false;
 
     for (const [assetId, amount] of balanceEntries) {
-      if (typeof amount === 'number' && Number.isFinite(amount) && amount > 0) {
+      if (amount > 0) {
         const price = getValidAssetPrice(assetId);
         if (price > 0) {
           total += amount * price;
@@ -740,25 +811,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (hasCalculatedAny && total > 0) {
       const rounded = Number(total.toFixed(2));
       lastValidPortfolioUsdRef.current = rounded;
-      try {
-        localStorage.setItem('netbybit_last_valid_portfolio_usd', String(rounded));
-      } catch {}
+      writeCachedPortfolioUsd(rounded, uid);
       return rounded;
     }
 
-    // If user has non-zero asset quantities but computed total was 0,
-    // NEVER flash $0.00! Keep the last valid calculated portfolio valuation!
-    if (hasNonZeroAssets) {
+    // If user has non-zero asset quantities (or partial map during hydration) and computed total was 0,
+    // NEVER flash $0.00! Keep the last valid calculated portfolio valuation for this user!
+    if (hasNonZeroAssets || !isCompleteBalanceMap) {
       if (lastValidPortfolioUsdRef.current > 0) {
         return lastValidPortfolioUsdRef.current;
       }
-      try {
-        const stored = Number(localStorage.getItem('netbybit_last_valid_portfolio_usd'));
-        if (Number.isFinite(stored) && stored > 0) {
-          lastValidPortfolioUsdRef.current = stored;
-          return stored;
-        }
-      } catch {}
+      const stored = readCachedPortfolioUsd(uid);
+      if (stored > 0) {
+        lastValidPortfolioUsdRef.current = stored;
+        return stored;
+      }
     }
 
     return 0;

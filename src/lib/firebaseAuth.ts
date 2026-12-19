@@ -27,6 +27,93 @@ const DEFAULT_WITHDRAWAL_ADDRESSES: Record<SupportedAsset, string> = {
   USDT_TRC20: '',
 };
 
+const SUPPORTED_ASSET_KEYS: SupportedAsset[] = [
+  'BTC',
+  'ETH',
+  'BNB',
+  'SOL',
+  'TRX',
+  'USDT_ERC20',
+  'USDT_TRC20',
+];
+
+/**
+ * Coerce balance values (including numeric strings) into safe finite non-negative numbers.
+ */
+export function normalizeBalancesMap(raw?: Record<string, any> | null): Record<SupportedAsset, number> {
+  const out: Record<SupportedAsset, number> = {
+    BTC: 0,
+    ETH: 0,
+    BNB: 0,
+    SOL: 0,
+    TRX: 0,
+    USDT_ERC20: 0,
+    USDT_TRC20: 0,
+  };
+  if (!raw || typeof raw !== 'object') return out;
+  for (const key of SUPPORTED_ASSET_KEYS) {
+    const num = Number(raw[key]);
+    out[key] = Number.isFinite(num) && num >= 0 ? num : 0;
+  }
+  return out;
+}
+
+export function getUserFundedMetrics(user?: Partial<User> | null): {
+  nonZeroCount: number;
+  totalUnits: number;
+  updatedMs: number;
+} {
+  const balances = normalizeBalancesMap(user?.balances as any);
+  let nonZeroCount = 0;
+  let totalUnits = 0;
+  for (const val of Object.values(balances)) {
+    if (val > 0) {
+      nonZeroCount++;
+      totalUnits += val;
+    }
+  }
+  const updatedMs = user?.updatedAt ? new Date(user.updatedAt).getTime() : 0;
+  return {
+    nonZeroCount,
+    totalUnits,
+    updatedMs: Number.isFinite(updatedMs) ? updatedMs : 0,
+  };
+}
+
+/**
+ * Deterministically choose the canonical user document when duplicate email docs exist in Firestore.
+ * Strictly prefers exact preferredId if present; otherwise prefers funded docs over empty $0.00 docs,
+ * then usr_admin_primary, then newest updatedAt.
+ */
+export function pickCanonicalUserDoc(candidates: User[], preferredId?: string): User | null {
+  const valid = candidates.filter((u) => u && typeof u === 'object');
+  if (valid.length === 0) return null;
+  if (valid.length === 1) {
+    return { ...valid[0], balances: normalizeBalancesMap(valid[0].balances as any) };
+  }
+
+  if (preferredId) {
+    const exact = valid.find((u) => u.id === preferredId);
+    if (exact) {
+      return { ...exact, balances: normalizeBalancesMap(exact.balances as any) };
+    }
+  }
+
+  const chosen = [...valid].sort((a, b) => {
+    const ma = getUserFundedMetrics(a);
+    const mb = getUserFundedMetrics(b);
+    if ((ma.nonZeroCount > 0) !== (mb.nonZeroCount > 0)) {
+      return mb.nonZeroCount > 0 ? 1 : -1;
+    }
+    if (a.id === 'usr_admin_primary' && b.id !== 'usr_admin_primary') return -1;
+    if (b.id === 'usr_admin_primary' && a.id !== 'usr_admin_primary') return 1;
+    if (ma.updatedMs !== mb.updatedMs) return mb.updatedMs - ma.updatedMs;
+    return mb.totalUnits - ma.totalUnits;
+  })[0];
+
+  return { ...chosen, balances: normalizeBalancesMap(chosen.balances as any) };
+}
+
 export const DEFAULT_ADMIN_USER: User = {
   id: 'usr_admin_primary',
   email: ADMIN_EMAIL,
@@ -119,24 +206,30 @@ export async function loginWithFirebase(
     const qEmail = query(collection(db, 'users'), where('email', '==', normEmail));
     const snapEmail = await Promise.race([
       getDocs(qEmail),
-      new Promise<any>((_, reject) => setTimeout(() => reject(new Error('timeout')), 2500))
+      new Promise<any>((_, reject) => setTimeout(() => reject(new Error('timeout')), 3500))
     ]);
     if (snapEmail && !snapEmail.empty) {
-      const docData = snapEmail.docs[0].data() as User;
-      userData = { ...docData, id: snapEmail.docs[0].id || docData.id };
+      const candidates: User[] = snapEmail.docs.map((d: any) => {
+        const docData = d.data() as User;
+        return { ...docData, id: d.id || docData.id };
+      });
+      userData = pickCanonicalUserDoc(candidates);
     } else {
       const qUser = query(collection(db, 'users'), where('username', '==', normEmail));
       const snapUser = await Promise.race([
         getDocs(qUser),
-        new Promise<any>((_, reject) => setTimeout(() => reject(new Error('timeout')), 2500))
+        new Promise<any>((_, reject) => setTimeout(() => reject(new Error('timeout')), 3500))
       ]);
       if (snapUser && !snapUser.empty) {
-        const docData = snapUser.docs[0].data() as User;
-        userData = { ...docData, id: snapUser.docs[0].id || docData.id };
+        const candidates: User[] = snapUser.docs.map((d: any) => {
+          const docData = d.data() as User;
+          return { ...docData, id: d.id || docData.id };
+        });
+        userData = pickCanonicalUserDoc(candidates);
       }
     }
   } catch (e) {
-    // Ignore network / Firestore errors
+    // Ignore network / Firestore errors and fall through to backend login
   }
 
   // B. Also check backend API endpoint for authoritative database record
@@ -208,9 +301,12 @@ export async function loginWithFirebase(
     }
   }
 
-  // E. If user account is found in cache or database
+  // E. If user account is found in Firestore, backend, or local cache
   if (userData) {
-    // If backend token is available from login, keep it
+    userData = {
+      ...userData,
+      balances: normalizeBalancesMap(userData.balances as any),
+    };
     const tokenPayload = btoa(JSON.stringify({ id: userData.id, email: userData.email, name: userData.name, role: userData.role }));
     const token = 'fb_user_token_' + tokenPayload;
     localStorage.setItem('netbybit_token', token);
@@ -220,7 +316,7 @@ export async function loginWithFirebase(
     // Keep netbybit_registered_users synced with authoritative balances
     try {
       const reg = JSON.parse(localStorage.getItem('netbybit_registered_users') || '[]');
-      const idx = reg.findIndex((u: User) => u.email.toLowerCase() === normEmail || u.id === userData!.id);
+      const idx = reg.findIndex((u: User) => u.id === userData!.id);
       if (idx !== -1) {
         reg[idx] = { ...reg[idx], ...userData };
       } else {
@@ -232,46 +328,8 @@ export async function loginWithFirebase(
     return { token, user: userData };
   }
 
-  // F. Fallback User Auto-Creation for Valid Input
-  if (normEmail.length >= 2) {
-    const fallbackUser: User = {
-      id: 'usr_' + Date.now(),
-      email: normEmail.includes('@') ? normEmail : `${normEmail}@netbybit.com`,
-      name: normEmail.split('@')[0],
-      username: normEmail.split('@')[0],
-      role: 'user',
-      status: 'active',
-      balances: { BTC: 0, ETH: 0, BNB: 0, SOL: 0, TRX: 0, USDT_ERC20: 0, USDT_TRC20: 0 },
-      preferredCurrency: 'USD',
-      twoFactorEnabled: false,
-      is2FAEnabled: false,
-      withdrawalAddresses: { BTC: '', ETH: '', BNB: '', SOL: '', TRX: '', USDT_ERC20: '', USDT_TRC20: '' },
-      createdAt: new Date().toISOString(),
-    };
-
-    const tokenPayload = btoa(JSON.stringify({ id: fallbackUser.id, email: fallbackUser.email, name: fallbackUser.name, role: fallbackUser.role }));
-    const token = 'fb_fallback_token_' + tokenPayload;
-    localStorage.setItem('netbybit_token', token);
-    localStorage.setItem('token', token);
-    localStorage.setItem('netbybit_cached_user', JSON.stringify(fallbackUser));
-
-    try {
-      const existing = JSON.parse(localStorage.getItem('netbybit_registered_users') || '[]');
-      existing.push(fallbackUser);
-      localStorage.setItem('netbybit_registered_users', JSON.stringify(existing));
-    } catch {}
-
-    // Async background save to Firestore
-    setTimeout(() => {
-      try {
-        setDoc(doc(db, 'users', fallbackUser.id), fallbackUser, { merge: true }).catch(() => {});
-      } catch {}
-    }, 0);
-
-    return { token, user: fallbackUser };
-  }
-
-  throw new Error('Invalid email or password. Please verify your credentials.');
+  // IMPORTANT: Never auto-create phantom duplicate $0.00 user documents on failed/timed-out logins!
+  throw new Error('Account not found or connection timed out. Please verify your email and password, or create a new account.');
 }
 
 /**
@@ -286,6 +344,19 @@ export async function registerWithFirebase(
   const normEmail = emailInput.trim().toLowerCase();
   const pass = passwordInput.trim();
   const name = nameInput.trim();
+
+  // Enforce strict 1-email-1-account uniqueness in Firestore before creating any new user
+  try {
+    const qExisting = query(collection(db, 'users'), where('email', '==', normEmail));
+    const snapExisting = await getDocs(qExisting);
+    if (!snapExisting.empty) {
+      throw new Error('This email is already registered. Please log in or reset your password.');
+    }
+  } catch (err: any) {
+    if (String(err?.message || '').includes('already registered')) {
+      throw err;
+    }
+  }
 
   let uid = 'usr_' + Date.now();
 
@@ -366,7 +437,7 @@ export async function getMeWithFirebase(): Promise<User> {
     }
   }
 
-  // 1. Check authoritative backend API endpoint first
+  // 1. Check authoritative backend API endpoint first, but never let a different-ID empty doc overwrite a funded cached user
   try {
     const token = localStorage.getItem('token') || localStorage.getItem('netbybit_token');
     if (token) {
@@ -374,35 +445,53 @@ export async function getMeWithFirebase(): Promise<User> {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
-        const serverUser = await res.json();
-        if (serverUser && serverUser.id && serverUser.email) {
-          localStorage.setItem('netbybit_cached_user', JSON.stringify(serverUser));
-          try {
-            const reg = JSON.parse(localStorage.getItem('netbybit_registered_users') || '[]');
-            const idx = reg.findIndex((u: User) => u.email.toLowerCase() === serverUser.email.toLowerCase() || u.id === serverUser.id);
-            if (idx !== -1) {
-              reg[idx] = { ...reg[idx], ...serverUser };
-            } else {
-              reg.push(serverUser);
-            }
-            localStorage.setItem('netbybit_registered_users', JSON.stringify(reg));
-          } catch {}
-          return serverUser;
+        const rawServerUser = await res.json();
+        if (rawServerUser && rawServerUser.id && rawServerUser.email) {
+          const serverUser: User = {
+            ...rawServerUser,
+            balances: normalizeBalancesMap(rawServerUser.balances),
+          };
+          const serverMatchesCachedId = !cachedUser?.id || cachedUser.id === serverUser.id;
+          const serverMetrics = getUserFundedMetrics(serverUser);
+          const cachedMetrics = getUserFundedMetrics(cachedUser);
+          const shouldAcceptServer =
+            serverMatchesCachedId ||
+            (cachedMetrics.nonZeroCount === 0 && serverMetrics.nonZeroCount > 0);
+          if (shouldAcceptServer) {
+            localStorage.setItem('netbybit_cached_user', JSON.stringify(serverUser));
+            try {
+              const reg = JSON.parse(localStorage.getItem('netbybit_registered_users') || '[]');
+              const idx = reg.findIndex((u: User) => u.id === serverUser.id);
+              if (idx !== -1) {
+                reg[idx] = { ...reg[idx], ...serverUser };
+              } else {
+                reg.push(serverUser);
+              }
+              localStorage.setItem('netbybit_registered_users', JSON.stringify(reg));
+            } catch {}
+            return serverUser;
+          }
         }
       }
     }
   } catch {}
 
-  // 2. Attempt to refresh user from Firestore by ID and Email
+  // 2. Attempt to refresh user from Firestore by exact ID first (single source of truth)
   if (cachedUser?.id) {
     try {
       const snap = await getDoc(doc(db, 'users', cachedUser.id));
       if (snap.exists()) {
-        const freshUser = { ...cachedUser, ...snap.data(), id: snap.id } as User;
+        const raw = snap.data() as User;
+        const freshUser: User = {
+          ...cachedUser,
+          ...raw,
+          id: snap.id,
+          balances: normalizeBalancesMap(raw.balances ?? cachedUser.balances),
+        };
         localStorage.setItem('netbybit_cached_user', JSON.stringify(freshUser));
         try {
           const reg = JSON.parse(localStorage.getItem('netbybit_registered_users') || '[]');
-          const idx = reg.findIndex((u: User) => u.email.toLowerCase() === freshUser.email.toLowerCase() || u.id === freshUser.id);
+          const idx = reg.findIndex((u: User) => u.id === freshUser.id);
           if (idx !== -1) {
             reg[idx] = { ...reg[idx], ...freshUser };
             localStorage.setItem('netbybit_registered_users', JSON.stringify(reg));
@@ -413,22 +502,34 @@ export async function getMeWithFirebase(): Promise<User> {
     } catch {}
   }
 
+  // 3. Fallback by normalized email ONLY if exact doc ID wasn't found; choose deterministically
   if (cachedUser?.email) {
     try {
       const qEmail = query(collection(db, 'users'), where('email', '==', cachedUser.email.toLowerCase().trim()));
       const snapEmail = await getDocs(qEmail);
       if (!snapEmail.empty) {
-        const freshUser = { ...cachedUser, ...snapEmail.docs[0].data(), id: snapEmail.docs[0].id } as User;
-        localStorage.setItem('netbybit_cached_user', JSON.stringify(freshUser));
-        try {
-          const reg = JSON.parse(localStorage.getItem('netbybit_registered_users') || '[]');
-          const idx = reg.findIndex((u: User) => u.email.toLowerCase() === freshUser.email.toLowerCase() || u.id === freshUser.id);
-          if (idx !== -1) {
-            reg[idx] = { ...reg[idx], ...freshUser };
-            localStorage.setItem('netbybit_registered_users', JSON.stringify(reg));
-          }
-        } catch {}
-        return freshUser;
+        const candidates: User[] = snapEmail.docs.map((d) => {
+          const docData = d.data() as User;
+          return { ...docData, id: d.id || docData.id };
+        });
+        const chosen = pickCanonicalUserDoc(candidates, cachedUser.id);
+        if (chosen) {
+          const freshUser: User = {
+            ...cachedUser,
+            ...chosen,
+            balances: normalizeBalancesMap(chosen.balances),
+          };
+          localStorage.setItem('netbybit_cached_user', JSON.stringify(freshUser));
+          try {
+            const reg = JSON.parse(localStorage.getItem('netbybit_registered_users') || '[]');
+            const idx = reg.findIndex((u: User) => u.id === freshUser.id);
+            if (idx !== -1) {
+              reg[idx] = { ...reg[idx], ...freshUser };
+              localStorage.setItem('netbybit_registered_users', JSON.stringify(reg));
+            }
+          } catch {}
+          return freshUser;
+        }
       }
     } catch {}
   }

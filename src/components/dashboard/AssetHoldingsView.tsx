@@ -122,7 +122,7 @@ export const AssetHoldingsView: React.FC<AssetHoldingsViewProps> = ({
             </div>
           ) : (
             filteredAssets.map((asset) => {
-              const balance = userBalances[asset.id] || 0;
+              const balance = Number(userBalances?.[asset.id]) || 0;
               const priceObj = prices.find((p) => p.id === asset.id);
               const priceUsd = priceObj?.price || getValidAssetPrice(asset.id);
               const change24h = priceObj?.change24h || 0;
@@ -241,7 +241,7 @@ export const AssetHoldingsView: React.FC<AssetHoldingsViewProps> = ({
               </thead>
               <tbody className="divide-y divide-neutral-900 text-xs text-neutral-200 font-mono">
                 {filteredAssets.map((asset) => {
-                  const balance = userBalances[asset.id] || 0;
+                  const balance = Number(userBalances?.[asset.id]) || 0;
                   const priceObj = prices.find((p) => p.id === asset.id);
                   const priceUsd = priceObj?.price || getValidAssetPrice(asset.id);
                   const change24h = priceObj?.change24h || 0;

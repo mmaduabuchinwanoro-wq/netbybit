@@ -1071,16 +1071,41 @@ export const api = {
 
   getMe: async (): Promise<User> => {
     const token = getAuthToken() || localStorage.getItem('token') || localStorage.getItem('netbybit_token');
+    let cachedUser: User | null = null;
+    try {
+      const cachedRaw = localStorage.getItem('netbybit_cached_user');
+      if (cachedRaw) cachedUser = JSON.parse(cachedRaw) as User;
+    } catch {}
+
     if (token) {
       try {
         const res = await fetch('/api/auth/me', {
           headers: { Authorization: `Bearer ${token}` },
+          cache: 'no-store',
         });
         if (res.ok) {
-          const serverUser = await res.json();
-          if (serverUser && serverUser.id && serverUser.email) {
-            localStorage.setItem('netbybit_cached_user', JSON.stringify(serverUser));
-            return serverUser;
+          const rawServerUser = await res.json();
+          if (rawServerUser && rawServerUser.id && rawServerUser.email) {
+            const serverUser: User = {
+              ...rawServerUser,
+              balances: {
+                BTC: Number(rawServerUser.balances?.BTC) || 0,
+                ETH: Number(rawServerUser.balances?.ETH) || 0,
+                BNB: Number(rawServerUser.balances?.BNB) || 0,
+                SOL: Number(rawServerUser.balances?.SOL) || 0,
+                TRX: Number(rawServerUser.balances?.TRX) || 0,
+                USDT_ERC20: Number(rawServerUser.balances?.USDT_ERC20) || 0,
+                USDT_TRC20: Number(rawServerUser.balances?.USDT_TRC20) || 0,
+              },
+            };
+            const sameId = !cachedUser?.id || cachedUser.id === serverUser.id;
+            const serverTs = serverUser.updatedAt ? new Date(serverUser.updatedAt).getTime() : 0;
+            const cachedTs = cachedUser?.updatedAt ? new Date(cachedUser.updatedAt).getTime() : 0;
+            const isStale = sameId && cachedTs > 0 && serverTs > 0 && serverTs < cachedTs;
+            if (sameId && !isStale) {
+              localStorage.setItem('netbybit_cached_user', JSON.stringify(serverUser));
+              return serverUser;
+            }
           }
         }
       } catch {}

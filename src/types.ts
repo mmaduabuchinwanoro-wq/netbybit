@@ -95,6 +95,7 @@ export interface User {
   withdrawalAddresses: Record<SupportedAsset, string>;
   status: 'active' | 'suspended';
   createdAt: string;
+  updatedAt?: string;
   connectedWallet?: ConnectedWallet | null;
   preferredCurrency?: string;
   twoFactorEnabled?: boolean;

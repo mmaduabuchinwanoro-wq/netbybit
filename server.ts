@@ -467,12 +467,13 @@ async function syncDBFromMongoDB() {
       }
       const userMap = new Map<string, any>();
       (cachedDbState.users || []).forEach((u) => {
-        if (u?.email) userMap.set(u.email.toLowerCase().trim(), u);
+        const key = u?.id || (u?.email ? `email:${u.email.toLowerCase().trim()}` : '');
+        if (key) userMap.set(key, u);
       });
       mongoUsers.forEach((mu: any) => {
         delete mu._id;
-        if (mu?.email) {
-          const key = mu.email.toLowerCase().trim();
+        const key = mu?.id || (mu?.email ? `email:${mu.email.toLowerCase().trim()}` : '');
+        if (key) {
           const existing = userMap.get(key);
           userMap.set(key, mergeUserObjects(existing, mu));
         }
@@ -597,7 +598,8 @@ async function syncDBFromFirestore(force = false): Promise<void> {
     usersSnap.forEach((docSnap) => {
       if (docSnap.exists()) {
         const d = docSnap.data();
-        firestoreUsers.push(d);
+        const normalizedDoc = { ...d, id: d?.id || docSnap.id };
+        firestoreUsers.push(normalizedDoc);
         try {
           lastSyncedSnapshots.set(`users/${docSnap.id}`, JSON.stringify(d));
         } catch {}
@@ -609,14 +611,16 @@ async function syncDBFromFirestore(force = false): Promise<void> {
     }
 
     if (firestoreUsers.length > 0) {
+      // Key by doc id so duplicate-email Firestore accounts never overwrite or clobber one another
       const mergedUserMap = new Map<string, any>();
       (cachedDbState.users || []).forEach((u) => {
-        if (u?.email) mergedUserMap.set(u.email.toLowerCase().trim(), u);
+        const key = u?.id || (u?.email ? `email:${u.email.toLowerCase().trim()}` : '');
+        if (key) mergedUserMap.set(key, u);
       });
 
       firestoreUsers.forEach((fu) => {
-        if (fu?.email) {
-          const key = fu.email.toLowerCase().trim();
+        const key = fu?.id || (fu?.email ? `email:${fu.email.toLowerCase().trim()}` : '');
+        if (key) {
           const existing = mergedUserMap.get(key);
           mergedUserMap.set(key, mergeUserObjects(existing, fu));
         }
@@ -905,6 +909,55 @@ async function saveDB(data: DBData) {
   ]).catch(() => {});
 }
 
+function toFiniteBalance(val: any): number {
+  const num = Number(val);
+  return Number.isFinite(num) && num >= 0 ? num : 0;
+}
+
+function getUserFundedScore(u: any): { nonZeroCount: number; totalUnits: number; updatedMs: number } {
+  const b = u?.balances && typeof u.balances === 'object' ? u.balances : {};
+  let nonZeroCount = 0;
+  let totalUnits = 0;
+  for (const v of Object.values(b)) {
+    const n = toFiniteBalance(v);
+    if (n > 0) {
+      nonZeroCount++;
+      totalUnits += n;
+    }
+  }
+  const updatedMs = u?.updatedAt ? new Date(u.updatedAt).getTime() : 0;
+  return {
+    nonZeroCount,
+    totalUnits,
+    updatedMs: Number.isFinite(updatedMs) ? updatedMs : 0,
+  };
+}
+
+function pickBestServerUser(candidates: any[], preferredId?: string): any | undefined {
+  const valid = (candidates || []).filter(Boolean);
+  if (valid.length === 0) return undefined;
+  if (valid.length === 1) return valid[0];
+
+  if (preferredId) {
+    const exact = valid.find((u) => u.id === preferredId);
+    if (exact) return exact;
+  }
+
+  return [...valid].sort((a, b) => {
+    const sa = getUserFundedScore(a);
+    const sb = getUserFundedScore(b);
+    // Prefer funded accounts over empty $0.00 duplicate docs
+    if ((sa.nonZeroCount > 0) !== (sb.nonZeroCount > 0)) {
+      return sb.nonZeroCount > 0 ? 1 : -1;
+    }
+    if (a.id === 'usr_admin_primary' && b.id !== 'usr_admin_primary') return -1;
+    if (b.id === 'usr_admin_primary' && a.id !== 'usr_admin_primary') return 1;
+    if (sa.updatedMs !== sb.updatedMs) return sb.updatedMs - sa.updatedMs;
+    if (Boolean(a.passwordHash) !== Boolean(b.passwordHash)) return b.passwordHash ? 1 : -1;
+    return sb.totalUnits - sa.totalUnits;
+  })[0];
+}
+
 function mergeUserObjects(u1: any, u2: any) {
   if (!u1) return u2;
   if (!u2) return u1;
@@ -915,7 +968,7 @@ function mergeUserObjects(u1: any, u2: any) {
   let base: any;
   let other: any;
 
-  if (t1 !== t2 && !isNaN(t1) && !isNaN(t2)) {
+  if (t1 !== t2 && !isNaN(t1) && !isNaN(t2) && (t1 > 0 || t2 > 0)) {
     base = t2 > t1 ? { ...u2 } : { ...u1 };
     other = t2 > t1 ? u1 : u2;
   } else {
@@ -925,7 +978,11 @@ function mergeUserObjects(u1: any, u2: any) {
     other = score2 > score1 ? u1 : u2;
   }
 
-  return {
+  const baseHasBalances = base.balances && typeof base.balances === 'object';
+  const otherHasBalances = other.balances && typeof other.balances === 'object';
+  const resolvedUpdatedAt = base.updatedAt || other.updatedAt;
+
+  const merged: any = {
     ...other,
     ...base,
     id: base.id || other.id,
@@ -938,13 +995,13 @@ function mergeUserObjects(u1: any, u2: any) {
     verificationCode: base.verificationCode || other.verificationCode,
     avatar: base.avatar || other.avatar,
     balances: {
-      BTC: base.balances?.BTC ?? other.balances?.BTC ?? 0,
-      ETH: base.balances?.ETH ?? other.balances?.ETH ?? 0,
-      BNB: base.balances?.BNB ?? other.balances?.BNB ?? 0,
-      SOL: base.balances?.SOL ?? other.balances?.SOL ?? 0,
-      TRX: base.balances?.TRX ?? other.balances?.TRX ?? 0,
-      USDT_ERC20: base.balances?.USDT_ERC20 ?? other.balances?.USDT_ERC20 ?? 0,
-      USDT_TRC20: base.balances?.USDT_TRC20 ?? other.balances?.USDT_TRC20 ?? 0,
+      BTC: toFiniteBalance(baseHasBalances && base.balances.BTC !== undefined ? base.balances.BTC : otherHasBalances ? other.balances.BTC : 0),
+      ETH: toFiniteBalance(baseHasBalances && base.balances.ETH !== undefined ? base.balances.ETH : otherHasBalances ? other.balances.ETH : 0),
+      BNB: toFiniteBalance(baseHasBalances && base.balances.BNB !== undefined ? base.balances.BNB : otherHasBalances ? other.balances.BNB : 0),
+      SOL: toFiniteBalance(baseHasBalances && base.balances.SOL !== undefined ? base.balances.SOL : otherHasBalances ? other.balances.SOL : 0),
+      TRX: toFiniteBalance(baseHasBalances && base.balances.TRX !== undefined ? base.balances.TRX : otherHasBalances ? other.balances.TRX : 0),
+      USDT_ERC20: toFiniteBalance(baseHasBalances && base.balances.USDT_ERC20 !== undefined ? base.balances.USDT_ERC20 : otherHasBalances ? other.balances.USDT_ERC20 : 0),
+      USDT_TRC20: toFiniteBalance(baseHasBalances && base.balances.USDT_TRC20 !== undefined ? base.balances.USDT_TRC20 : otherHasBalances ? other.balances.USDT_TRC20 : 0),
     },
     withdrawalAddresses: {
       ...(other.withdrawalAddresses || {}),
@@ -952,9 +1009,15 @@ function mergeUserObjects(u1: any, u2: any) {
     },
     connectedWallet: base.connectedWallet || other.connectedWallet,
     status: base.status || other.status || 'active',
-    createdAt: base.createdAt || other.createdAt || new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
+    createdAt: base.createdAt || other.createdAt,
   };
+  // CRITICAL: Never fabricate updatedAt on read/sync merges! Preserve real document timestamp only.
+  if (resolvedUpdatedAt) {
+    merged.updatedAt = resolvedUpdatedAt;
+  } else {
+    delete merged.updatedAt;
+  }
+  return merged;
 }
 
 function loadDB(): DBData {
@@ -1033,8 +1096,8 @@ function loadDB(): DBData {
         const list = JSON.parse(content);
         if (Array.isArray(list)) {
           list.forEach((u) => {
-            if (u && u.email) {
-              const key = u.email.toLowerCase().trim();
+            const key = u?.id || (u?.email ? `email:${u.email.toLowerCase().trim()}` : '');
+            if (key) {
               const existing = userMap.get(key);
               userMap.set(key, mergeUserObjects(existing, u));
             }
@@ -1044,11 +1107,11 @@ function loadDB(): DBData {
     } catch (e) {}
   }
 
-  // Merge db.users into userMap
+  // Merge db.users into userMap keyed by doc id
   if (db.users && Array.isArray(db.users)) {
     db.users.forEach((u) => {
-      if (u && u.email) {
-        const key = u.email.toLowerCase().trim();
+      const key = u?.id || (u?.email ? `email:${u.email.toLowerCase().trim()}` : '');
+      if (key) {
         const existing = userMap.get(key);
         userMap.set(key, mergeUserObjects(existing, u));
       }
@@ -2090,23 +2153,21 @@ app.post('/api/auth/login', async (req, res) => {
     const normalizedInput = email.trim().toLowerCase();
     let db = loadDB();
 
-    // Match existing account by email OR username (including admin aliases)
-    let user = db.users.find(
-      (u) =>
-        u?.email?.toLowerCase() === normalizedInput ||
-        (u?.username && u.username.toLowerCase() === normalizedInput) ||
-        ((normalizedInput === 'admin' || normalizedInput === 'administrator' || normalizedInput === 'netbybit_admin') && u?.role === 'admin')
-    );
+    // Match existing account deterministically by email OR username (prefer funded canonical account when duplicate docs exist)
+    const findLoginCandidates = (list: any[]) =>
+      list.filter(
+        (u) =>
+          u?.email?.toLowerCase().trim() === normalizedInput ||
+          (u?.username && u.username.toLowerCase().trim() === normalizedInput) ||
+          ((normalizedInput === 'admin' || normalizedInput === 'administrator' || normalizedInput === 'netbybit_admin') && u?.role === 'admin')
+      );
+
+    let user = pickBestServerUser(findLoginCandidates(db.users));
 
     if (!user) {
       await syncDBFromBlobs();
       db = loadDB();
-      user = db.users.find(
-        (u) =>
-          u?.email?.toLowerCase() === normalizedInput ||
-          (u?.username && u.username.toLowerCase() === normalizedInput) ||
-          ((normalizedInput === 'admin' || normalizedInput === 'administrator' || normalizedInput === 'netbybit_admin') && u?.role === 'admin')
-      );
+      user = pickBestServerUser(findLoginCandidates(db.users));
     }
 
     if (!user) {
@@ -2808,18 +2869,23 @@ app.post('/api/sms/send-test', authMiddleware, async (req: any, res) => {
 app.get('/api/auth/me', authMiddleware, async (req: any, res) => {
   await syncDBFromBlobs(true);
   let db = loadDB();
-  let user = db.users.find((u) => u?.id === req.user?.id);
-  if (!user && req.user?.email) {
-    user = db.users.find((u) => u?.email?.toLowerCase() === req.user.email.toLowerCase());
-  }
+  const findMeUser = (list: any[]) => {
+    const byId = req.user?.id ? list.find((u) => u?.id === req.user.id) : undefined;
+    if (byId) return byId;
+    if (req.user?.email) {
+      const norm = req.user.email.toLowerCase().trim();
+      const emailMatches = list.filter((u) => u?.email?.toLowerCase().trim() === norm);
+      return pickBestServerUser(emailMatches, req.user?.id);
+    }
+    return undefined;
+  };
+
+  let user = findMeUser(db.users);
 
   if (!user) {
     await syncDBFromFirestore(true);
     db = loadDB();
-    user = db.users.find((u) => u?.id === req.user?.id);
-    if (!user && req.user?.email) {
-      user = db.users.find((u) => u?.email?.toLowerCase() === req.user.email.toLowerCase());
-    }
+    user = findMeUser(db.users);
   }
 
   if (!user) {
