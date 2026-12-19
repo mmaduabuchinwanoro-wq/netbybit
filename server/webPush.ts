@@ -1,8 +1,20 @@
 import crypto from 'crypto';
-import * as webPushMod from 'web-push';
 import { Firestore, doc, setDoc, getDoc, getDocs, deleteDoc, collection, query, where } from 'firebase/firestore';
 
-const webPush = ((webPushMod as any).default ?? webPushMod) as typeof webPushMod;
+// web-push@4 is pure ESM ("type": "module"); load it via native dynamic import so
+// esbuild's CommonJS bundle (dist/server.cjs on Vercel) never emits require("web-push").
+const nativeDynamicImport = new Function('specifier', 'return import(specifier)') as (
+  specifier: string
+) => Promise<any>;
+
+let cachedWebPushModule: any = null;
+async function getWebPush(): Promise<any> {
+  if (!cachedWebPushModule) {
+    const mod = await nativeDynamicImport('web-push');
+    cachedWebPushModule = mod?.default ?? mod;
+  }
+  return cachedWebPushModule;
+}
 
 export interface PushSubscriptionInput {
   endpoint: string;
@@ -68,7 +80,7 @@ const IS_PRODUCTION_RUNTIME = Boolean(
   process.env.VERCEL || process.env.NODE_ENV === 'production'
 );
 
-function getVapidState(): VapidState | null {
+function getVapidStateSync(): VapidState | null {
   const envPublic = (process.env.VAPID_PUBLIC_KEY || '').trim();
   const envPrivate = (process.env.VAPID_PRIVATE_KEY || '').trim();
   const senderEmail = (process.env.SENDER_EMAIL || 'help.netbybit@hotmail.com').trim();
@@ -87,47 +99,64 @@ function getVapidState(): VapidState | null {
 
   // Never use temporary in-memory keys in production / Vercel.
   if (IS_PRODUCTION_RUNTIME) {
+    return null;
+  }
+
+  const globalCache = globalThis as { __NETBYBIT_VAPID_KEYS__?: { publicKey: string; privateKey: string } };
+  if (globalCache.__NETBYBIT_VAPID_KEYS__) {
+    return {
+      publicKey: globalCache.__NETBYBIT_VAPID_KEYS__.publicKey,
+      privateKey: globalCache.__NETBYBIT_VAPID_KEYS__.privateKey,
+      configuredFromEnv: false,
+      subject,
+    };
+  }
+
+  return null;
+}
+
+async function getVapidStateAsync(): Promise<VapidState | null> {
+  const existing = getVapidStateSync();
+  if (existing) return existing;
+
+  if (IS_PRODUCTION_RUNTIME) {
     console.warn('[PUSH] VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY missing in production — push notifications disabled until configured.');
     return null;
   }
 
-  // Ephemeral in-memory fallback strictly for non-production preview environments.
+  const webPush = await getWebPush();
   const globalCache = globalThis as { __NETBYBIT_VAPID_KEYS__?: { publicKey: string; privateKey: string } };
   if (!globalCache.__NETBYBIT_VAPID_KEYS__) {
     globalCache.__NETBYBIT_VAPID_KEYS__ = webPush.generateVAPIDKeys();
     console.warn('[PUSH] VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY not set — using ephemeral in-memory keys for preview.');
   }
 
-  return {
-    publicKey: globalCache.__NETBYBIT_VAPID_KEYS__.publicKey,
-    privateKey: globalCache.__NETBYBIT_VAPID_KEYS__.privateKey,
-    configuredFromEnv: false,
-    subject,
-  };
+  return getVapidStateSync();
 }
 
 let configuredVapidSignature = '';
 
-function ensureWebPushConfigured(): VapidState | null {
-  const state = getVapidState();
+async function ensureWebPushConfigured(): Promise<{ webPush: any; state: VapidState } | null> {
+  const state = await getVapidStateAsync();
   if (!state) return null;
+  const webPush = await getWebPush();
   const sig = `${state.subject}:${state.publicKey}`;
   if (configuredVapidSignature !== sig) {
     webPush.setVapidDetails(state.subject, state.publicKey, state.privateKey);
     configuredVapidSignature = sig;
   }
-  return state;
+  return { webPush, state };
 }
 
-export function getPublicVapidInfo(): { publicKey: string; configured: boolean; isEphemeral: boolean } {
-  const state = ensureWebPushConfigured();
-  if (!state) {
+export async function getPublicVapidInfo(): Promise<{ publicKey: string; configured: boolean; isEphemeral: boolean }> {
+  const ready = await ensureWebPushConfigured();
+  if (!ready) {
     return { publicKey: '', configured: false, isEphemeral: false };
   }
   return {
-    publicKey: state.publicKey,
+    publicKey: ready.state.publicKey,
     configured: true,
-    isEphemeral: !state.configuredFromEnv,
+    isEphemeral: !ready.state.configuredFromEnv,
   };
 }
 
@@ -306,10 +335,11 @@ async function deliverToRecords(
     return { sent, failed, pruned };
   }
 
-  const state = ensureWebPushConfigured();
-  if (!state) {
+  const ready = await ensureWebPushConfigured();
+  if (!ready) {
     return { sent, failed, pruned };
   }
+  const { webPush } = ready;
   const bodyString = JSON.stringify({
     title: String(payload.title || 'NETBYBIT Support').slice(0, 120),
     body: String(payload.body || '').slice(0, 220),

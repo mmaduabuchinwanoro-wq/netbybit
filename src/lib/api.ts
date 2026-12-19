@@ -3331,15 +3331,7 @@ export const api = {
       replies: [],
     };
 
-    // 1. Save to Firestore
-    try {
-      await setDoc(doc(db, 'support_tickets', ticket.id), ticket);
-      await setDoc(doc(db, 'supportTickets', ticket.id), ticket);
-    } catch (e) {
-      console.warn('Firestore ticket create note:', e);
-    }
-
-    // 2. Sync to Backend API
+    // 1. Try Backend API first so only ONE canonical ticket ID is created (avoids duplicate orphan tickets)
     try {
       const token = localStorage.getItem('token') || localStorage.getItem('netbybit_token');
       if (token) {
@@ -3371,6 +3363,14 @@ export const api = {
         }
       }
     } catch {}
+
+    // 2. Fallback: write directly to Firestore if backend is unavailable
+    try {
+      await setDoc(doc(db, 'support_tickets', ticket.id), ticket);
+      await setDoc(doc(db, 'supportTickets', ticket.id), ticket);
+    } catch (e) {
+      console.warn('Firestore ticket create note:', e);
+    }
 
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('netbybit:ticket_updated', { detail: ticket }));

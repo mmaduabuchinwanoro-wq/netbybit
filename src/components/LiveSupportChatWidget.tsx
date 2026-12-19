@@ -200,10 +200,26 @@ export const LiveSupportChatWidget: React.FC = () => {
 
   // 1. Real-Time Firestore Document Listeners on Active Ticket
   useEffect(() => {
-    if (!activeTicket?.id) return;
+    if (!activeTicket?.id || activeTicket.id.startsWith('temp_TKT_')) return;
     const ticketId = activeTicket.id;
 
     // Listen to changes in support_tickets collection
+    const mergeIncomingTicket = (prev: SupportTicket | null, data: SupportTicket): SupportTicket => {
+      if (!prev || prev.id !== data.id) return data;
+      const openingMsg = (data.message || '').trim();
+      const incomingIds = new Set((data.replies || []).map((r) => r.id));
+      const pendingLocal = (prev.replies || []).filter(
+        (r) =>
+          r.id?.startsWith('rpl_user_') &&
+          !incomingIds.has(r.id) &&
+          !(openingMsg && r.message?.trim() === openingMsg)
+      );
+      return {
+        ...data,
+        replies: [...(data.replies || []), ...pendingLocal],
+      };
+    };
+
     const unsub1 = onSnapshot(
       doc(db, 'support_tickets', ticketId),
       (docSnap) => {
@@ -211,17 +227,7 @@ export const LiveSupportChatWidget: React.FC = () => {
           const data = { ...docSnap.data(), id: docSnap.id } as SupportTicket;
           // Verify ownership before setting
           if (user && data.userId !== user.id) return;
-          setActiveTicket((prev) => {
-            if (!prev || prev.id !== data.id) return data;
-            const incomingIds = new Set((data.replies || []).map((r) => r.id));
-            const pendingLocal = (prev.replies || []).filter(
-              (r) => r.id?.startsWith('rpl_user_') && !incomingIds.has(r.id)
-            );
-            return {
-              ...data,
-              replies: [...(data.replies || []), ...pendingLocal],
-            };
-          });
+          setActiveTicket((prev) => mergeIncomingTicket(prev, data));
         }
       },
       (err) => {
@@ -236,17 +242,7 @@ export const LiveSupportChatWidget: React.FC = () => {
         if (docSnap.exists()) {
           const data = { ...docSnap.data(), id: docSnap.id } as SupportTicket;
           if (user && data.userId !== user.id) return;
-          setActiveTicket((prev) => {
-            if (!prev || prev.id !== data.id) return data;
-            const incomingIds = new Set((data.replies || []).map((r) => r.id));
-            const pendingLocal = (prev.replies || []).filter(
-              (r) => r.id?.startsWith('rpl_user_') && !incomingIds.has(r.id)
-            );
-            return {
-              ...data,
-              replies: [...(data.replies || []), ...pendingLocal],
-            };
-          });
+          setActiveTicket((prev) => mergeIncomingTicket(prev, data));
         }
       },
       (err) => {
@@ -448,7 +444,7 @@ export const LiveSupportChatWidget: React.FC = () => {
     setActiveTicket((prev) => {
       if (!prev) {
         return {
-          id: 'TKT-' + Math.floor(100000 + Math.random() * 900000),
+          id: 'temp_TKT_' + Date.now(),
           userId: user?.id || 'guest',
           userEmail: user?.email || guestEmail || 'user@example.com',
           userName: user?.name || guestName || 'User',
@@ -457,7 +453,7 @@ export const LiveSupportChatWidget: React.FC = () => {
           message: text,
           status: 'Open',
           createdAt: new Date().toISOString(),
-          replies: [tempUserReply, tempAutoReply],
+          replies: [tempAutoReply],
         };
       }
       const shouldIncludeAutoReply = !hasAlreadyTriggeredOffline && (!prev.replies || prev.replies.length === 0);
@@ -471,7 +467,7 @@ export const LiveSupportChatWidget: React.FC = () => {
 
     try {
       if (user) {
-        if (!activeTicket) {
+        if (!activeTicket || activeTicket.id.startsWith('temp_TKT_')) {
           const newTicket = await api.createSupportTicket({
             subject: 'Live Support Inquiry',
             category: 'General Inquiry',
@@ -488,7 +484,7 @@ export const LiveSupportChatWidget: React.FC = () => {
           if (updated) setActiveTicket(updated);
         }
       } else {
-        if (!activeTicket) {
+        if (!activeTicket || activeTicket.id.startsWith('temp_TKT_')) {
           const newTicket = await api.createGuestSupportTicket({
             name: guestName.trim() || guestEmail.split('@')[0] || 'Guest',
             email: guestEmail.trim() || 'guest@example.com',
@@ -760,6 +756,29 @@ export const LiveSupportChatWidget: React.FC = () => {
                       </div>
                     </div>
                   )}
+
+                  {/* OPENING USER MESSAGE (Always show the user's first message immediately, deduplicated against replies) */}
+                  {activeTicket?.message &&
+                    activeTicket.message.trim().length > 0 &&
+                    !(activeTicket.replies || []).some(
+                      (r) => !isStaffSender(r) && r.message?.trim() === activeTicket.message.trim()
+                    ) && (
+                      <div key={`opening-${activeTicket.id}`} className="flex justify-end items-start gap-2 my-2 animate-fadeIn">
+                        <div className="max-w-[85%] flex flex-col items-end">
+                          <div className="flex items-center space-x-1.5 mb-1 pr-1">
+                            <span className="font-bold text-[11px] text-amber-300">
+                              {activeTicket.userName || user?.name || guestName || 'You'}
+                            </span>
+                          </div>
+                          <div className="bg-gradient-to-r from-amber-500 to-yellow-500 text-neutral-950 px-3.5 py-2.5 rounded-2xl rounded-tr-xs shadow-md text-xs font-medium break-words">
+                            <p className="whitespace-pre-wrap">{activeTicket.message}</p>
+                          </div>
+                          <span className="text-[9px] text-neutral-500 font-mono mt-1 pr-1">
+                            {new Date(activeTicket.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </span>
+                        </div>
+                      </div>
+                    )}
 
                   {/* MESSAGES LIST */}
                   {activeTicket?.replies?.map((rep, idx) => {

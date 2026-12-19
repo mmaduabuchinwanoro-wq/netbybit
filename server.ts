@@ -1591,9 +1591,9 @@ app.get('/api/health', async (req, res) => {
 });
 
 // --- WEB PUSH NOTIFICATION ROUTES (VAPID, non-blocking, zero SMTP changes) ---
-app.get('/api/push/public-key', (_req, res) => {
+app.get('/api/push/public-key', async (_req, res) => {
   try {
-    const info = getPublicVapidInfo();
+    const info = await getPublicVapidInfo();
     return res.json(info);
   } catch (err: any) {
     console.warn('[PUSH] public-key error:', err?.message || err);
@@ -1603,7 +1603,7 @@ app.get('/api/push/public-key', (_req, res) => {
 
 app.get('/api/push/status', authMiddleware, async (req: any, res) => {
   try {
-    const info = getPublicVapidInfo();
+    const info = await getPublicVapidInfo();
     const deviceCount = await getUserPushDeviceCount(getFirestoreDb(), req.user.id);
     return res.json({
       subscribed: deviceCount > 0,
