@@ -30,6 +30,16 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   return outputArray;
 }
 
+function arrayBuffersEqual(a: ArrayBuffer | null | undefined, b: Uint8Array<ArrayBuffer>): boolean {
+  if (!a) return false;
+  const viewA = new Uint8Array(a);
+  if (viewA.byteLength !== b.byteLength) return false;
+  for (let i = 0; i < viewA.byteLength; i++) {
+    if (viewA[i] !== b[i]) return false;
+  }
+  return true;
+}
+
 export function isWebPushSupported(): boolean {
   return (
     typeof window !== 'undefined' &&
@@ -62,22 +72,32 @@ export async function getPushStatus(): Promise<PushStatusInfo> {
 
   if (supported) {
     try {
-      const reg = await navigator.serviceWorker.ready;
-      const existingSub = await reg.pushManager.getSubscription();
-      if (existingSub) subscribed = true;
+      const reg = await navigator.serviceWorker.getRegistration('/sw.js')
+        || await navigator.serviceWorker.getRegistration();
+      if (reg) {
+        const existingSub = await reg.pushManager.getSubscription();
+        if (existingSub) subscribed = true;
+      }
     } catch {}
   }
 
   try {
     const headers = getAuthHeader();
     if (headers.Authorization) {
-      const res = await fetch('/api/push/status', { headers });
+      const res = await fetch('/api/push/status', { headers, cache: 'no-store' });
       if (res.ok) {
         const json = await res.json();
         deviceCount = Number(json.deviceCount || 0);
-        if (typeof json.subscribed === 'boolean') subscribed = subscribed || json.subscribed;
+        if (typeof json.subscribed === 'boolean') subscribed = json.subscribed;
         isEphemeral = Boolean(json.isEphemeral);
         configured = Boolean(json.configured);
+      }
+    } else {
+      const keyRes = await fetch('/api/push/public-key', { cache: 'no-store' });
+      if (keyRes.ok) {
+        const keyJson = await keyRes.json();
+        configured = Boolean(keyJson.configured);
+        isEphemeral = Boolean(keyJson.isEphemeral);
       }
     }
   } catch {}
@@ -123,21 +143,32 @@ export async function enableWebPush(): Promise<{ success: boolean; message: stri
       };
     }
 
-    const keyRes = await fetch('/api/push/public-key');
+    const keyRes = await fetch('/api/push/public-key', { cache: 'no-store' });
     const keyData = await keyRes.json();
     if (!keyRes.ok || !keyData?.publicKey) {
-      return { success: false, message: 'Push notification key is not available yet.' };
+      return {
+        success: false,
+        message: keyData?.reason
+          ? `Push key unavailable (${keyData.reason}).`
+          : 'Push notification key is not available yet.',
+      };
     }
 
+    const expectedKey = urlBase64ToUint8Array(keyData.publicKey);
     const reg = await navigator.serviceWorker.register('/sw.js');
     await reg.update().catch(() => {});
     const readyReg = await navigator.serviceWorker.ready;
 
     let subscription = await readyReg.pushManager.getSubscription();
+    if (subscription && !arrayBuffersEqual(subscription.options?.applicationServerKey, expectedKey)) {
+      // Stale subscription from an older/different VAPID key — replace it cleanly
+      await subscription.unsubscribe().catch(() => {});
+      subscription = null;
+    }
     if (!subscription) {
       subscription = await readyReg.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(keyData.publicKey),
+        applicationServerKey: expectedKey,
       });
     }
 
@@ -151,7 +182,7 @@ export async function enableWebPush(): Promise<{ success: boolean; message: stri
     });
     const saveJson = await saveRes.json();
     if (!saveRes.ok || !saveJson?.success) {
-      return { success: false, message: saveJson?.error || 'Could not save notification subscription.' };
+      return { success: false, message: saveJson?.error || `Could not save notification subscription (${saveRes.status}).` };
     }
 
     const status = await getPushStatus();
@@ -210,7 +241,10 @@ export async function sendTestPushNotification(): Promise<{ success: boolean; me
     }
     return {
       success: false,
-      message: json?.error || 'No active push subscription found on this device yet. Enable alerts first.',
+      message:
+        json?.lastError ||
+        json?.error ||
+        'No active push subscription found on this device yet. Enable alerts first.',
     };
   } catch (err: any) {
     return { success: false, message: err?.message || 'Test notification could not be sent.' };

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { api } from '../lib/api';
+import { api, dedupeSupportTicket, dedupeTicketReplies, generateReplyId } from '../lib/api';
 import { SupportTicket } from '../types';
 import { db } from '../lib/firebase';
 import { doc, onSnapshot, collection, query, where } from 'firebase/firestore';
@@ -149,6 +149,23 @@ export const LiveSupportChatWidget: React.FC = () => {
   const [bannerCopied, setBannerCopied] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const sendingRef = useRef(false);
+  const pendingReplyIdsRef = useRef<Set<string>>(new Set());
+
+  const mergeIncomingTicket = (prev: SupportTicket | null, incoming: SupportTicket): SupportTicket => {
+    const cleanIncoming = dedupeSupportTicket(incoming);
+    if (!prev || prev.id !== cleanIncoming.id) {
+      return cleanIncoming;
+    }
+    const incomingIds = new Set((cleanIncoming.replies || []).map((r) => r.id));
+    const pendingLocal = (prev.replies || []).filter(
+      (r) => r.id && pendingReplyIdsRef.current.has(r.id) && !incomingIds.has(r.id)
+    );
+    return dedupeSupportTicket({
+      ...cleanIncoming,
+      replies: [...(cleanIncoming.replies || []), ...pendingLocal],
+    });
+  };
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -202,23 +219,6 @@ export const LiveSupportChatWidget: React.FC = () => {
   useEffect(() => {
     if (!activeTicket?.id || activeTicket.id.startsWith('temp_TKT_')) return;
     const ticketId = activeTicket.id;
-
-    // Listen to changes in support_tickets collection
-    const mergeIncomingTicket = (prev: SupportTicket | null, data: SupportTicket): SupportTicket => {
-      if (!prev || prev.id !== data.id) return data;
-      const openingMsg = (data.message || '').trim();
-      const incomingIds = new Set((data.replies || []).map((r) => r.id));
-      const pendingLocal = (prev.replies || []).filter(
-        (r) =>
-          r.id?.startsWith('rpl_user_') &&
-          !incomingIds.has(r.id) &&
-          !(openingMsg && r.message?.trim() === openingMsg)
-      );
-      return {
-        ...data,
-        replies: [...(data.replies || []), ...pendingLocal],
-      };
-    };
 
     const unsub1 = onSnapshot(
       doc(db, 'support_tickets', ticketId),
@@ -276,9 +276,10 @@ export const LiveSupportChatWidget: React.FC = () => {
           docs.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
           if (docs.length > 0) {
             setActiveTicket((prev) => {
-              if (!prev || prev.userId !== currentUserId) return docs[0];
+              if (!prev || prev.userId !== currentUserId) return dedupeSupportTicket(docs[0]);
+              if (prev.id.startsWith('temp_TKT_')) return prev;
               const match = docs.find((d) => d.id === prev.id);
-              return match || docs[0];
+              return mergeIncomingTicket(prev, match || docs[0]);
             });
           }
         }
@@ -303,9 +304,10 @@ export const LiveSupportChatWidget: React.FC = () => {
             const userOwned = tickets.filter((t) => t.userId === user.id);
             if (userOwned.length > 0) {
               setActiveTicket((prev) => {
-                if (!prev || prev.userId !== user.id) return userOwned[0];
+                if (!prev || prev.userId !== user.id) return dedupeSupportTicket(userOwned[0]);
+                if (prev.id.startsWith('temp_TKT_')) return prev;
                 const match = userOwned.find((t) => t.id === prev.id);
-                return match || userOwned[0];
+                return mergeIncomingTicket(prev, match || userOwned[0]);
               });
             }
           }
@@ -315,7 +317,7 @@ export const LiveSupportChatWidget: React.FC = () => {
           if (storedTicketId && storedEmail) {
             const ticket = await api.getGuestSupportTicket(storedTicketId, storedEmail);
             if (ticket) {
-              setActiveTicket(ticket);
+              setActiveTicket((prev) => mergeIncomingTicket(prev, ticket));
               setIsGuestStarted(true);
             }
           }
@@ -335,8 +337,8 @@ export const LiveSupportChatWidget: React.FC = () => {
         const updated = customEvent.detail;
         if (user && updated.userId !== user.id) return;
         setActiveTicket((prev) => {
-          if (!prev || prev.id === updated.id) {
-            return updated;
+          if (!prev || prev.id === updated.id || prev.id.startsWith('temp_TKT_')) {
+            return mergeIncomingTicket(prev, updated);
           }
           return prev;
         });
@@ -381,8 +383,9 @@ export const LiveSupportChatWidget: React.FC = () => {
   // Start new guest conversation
   const handleStartGuestChat = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!guestEmail.trim() || !inputText.trim()) return;
+    if (sendingRef.current || !guestEmail.trim() || !inputText.trim()) return;
 
+    sendingRef.current = true;
     setSending(true);
     try {
       localStorage.setItem('netbybit_guest_name', guestName.trim());
@@ -398,13 +401,14 @@ export const LiveSupportChatWidget: React.FC = () => {
 
       if (ticket) {
         localStorage.setItem('netbybit_guest_ticket_id', ticket.id);
-        setActiveTicket(ticket);
+        setActiveTicket(dedupeSupportTicket(ticket));
         setIsGuestStarted(true);
         setInputText('');
       }
     } catch (err) {
       console.error('Error starting guest chat:', err);
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   };
@@ -413,20 +417,29 @@ export const LiveSupportChatWidget: React.FC = () => {
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     const text = inputText.trim();
-    if (!text || sending) return;
+    if (!text || sendingRef.current) return;
 
+    sendingRef.current = true;
     setSending(true);
     setInputText('');
 
-    // Instant local optimistic message
+    const targetTicket = activeTicket;
+    const isInitialTicket = !targetTicket || targetTicket.id.startsWith('temp_TKT_');
+    const clientReplyId = generateReplyId();
+
+    // Instant local optimistic message using the EXACT same ID sent to the server
     const tempUserReply = {
-      id: 'rpl_user_' + Date.now(),
+      id: clientReplyId,
       sender: 'user' as const,
       senderName: user?.name || guestName || 'User',
       message: text,
       createdAt: new Date().toISOString(),
-      status: 'Delivered',
+      status: 'Sending',
     };
+
+    if (!isInitialTicket) {
+      pendingReplyIdsRef.current.add(clientReplyId);
+    }
 
     const tempAutoReply = {
       id: 'rpl_auto_' + (Date.now() + 100),
@@ -437,7 +450,7 @@ export const LiveSupportChatWidget: React.FC = () => {
       status: 'Delivered',
     };
 
-    const hasAlreadyTriggeredOffline = activeTicket?.replies?.some(
+    const hasAlreadyTriggeredOffline = targetTicket?.replies?.some(
       (r) => isStaffSender(r) && (r.message.includes('Kindly hold on, our support is currently unavailable') || r.id?.startsWith('rpl_auto_'))
     );
 
@@ -457,34 +470,36 @@ export const LiveSupportChatWidget: React.FC = () => {
         };
       }
       const shouldIncludeAutoReply = !hasAlreadyTriggeredOffline && (!prev.replies || prev.replies.length === 0);
-      return {
+      return dedupeSupportTicket({
         ...prev,
         replies: shouldIncludeAutoReply
           ? [...(prev.replies || []), tempUserReply, tempAutoReply]
           : [...(prev.replies || []), tempUserReply],
-      };
+      });
     });
 
     try {
       if (user) {
-        if (!activeTicket || activeTicket.id.startsWith('temp_TKT_')) {
+        if (isInitialTicket) {
           const newTicket = await api.createSupportTicket({
             subject: 'Live Support Inquiry',
             category: 'General Inquiry',
             message: text,
           });
-          setActiveTicket(newTicket);
+          setActiveTicket(dedupeSupportTicket(newTicket));
         } else {
           const updated = await api.replySupportTicket(
-            activeTicket.id,
+            targetTicket.id,
             text,
             'user',
-            user.name || user.username || 'User'
+            user.name || user.username || 'User',
+            clientReplyId
           );
-          if (updated) setActiveTicket(updated);
+          pendingReplyIdsRef.current.delete(clientReplyId);
+          if (updated) setActiveTicket((prev) => mergeIncomingTicket(prev, updated));
         }
       } else {
-        if (!activeTicket || activeTicket.id.startsWith('temp_TKT_')) {
+        if (isInitialTicket) {
           const newTicket = await api.createGuestSupportTicket({
             name: guestName.trim() || guestEmail.split('@')[0] || 'Guest',
             email: guestEmail.trim() || 'guest@example.com',
@@ -494,21 +509,32 @@ export const LiveSupportChatWidget: React.FC = () => {
           });
           if (newTicket) {
             localStorage.setItem('netbybit_guest_ticket_id', newTicket.id);
-            setActiveTicket(newTicket);
+            setActiveTicket(dedupeSupportTicket(newTicket));
             setIsGuestStarted(true);
           }
         } else {
-          const updated = await api.replyGuestSupportTicket(activeTicket.id, {
+          const updated = await api.replyGuestSupportTicket(targetTicket.id, {
             name: guestName || 'Guest User',
             email: guestEmail,
             message: text,
+            clientReplyId,
           });
-          if (updated) setActiveTicket(updated);
+          pendingReplyIdsRef.current.delete(clientReplyId);
+          if (updated) setActiveTicket((prev) => mergeIncomingTicket(prev, updated));
         }
       }
     } catch (err) {
+      pendingReplyIdsRef.current.delete(clientReplyId);
+      if (!isInitialTicket) {
+        setActiveTicket((prev) =>
+          prev ? { ...prev, replies: (prev.replies || []).filter((r) => r.id !== clientReplyId) } : prev
+        );
+      }
+      setInputText(text);
       console.error('Error sending message:', err);
     } finally {
+      pendingReplyIdsRef.current.delete(clientReplyId);
+      sendingRef.current = false;
       setSending(false);
     }
   };
@@ -757,31 +783,41 @@ export const LiveSupportChatWidget: React.FC = () => {
                     </div>
                   )}
 
-                  {/* OPENING USER MESSAGE (Always show the user's first message immediately, deduplicated against replies) */}
-                  {activeTicket?.message &&
-                    activeTicket.message.trim().length > 0 &&
-                    !(activeTicket.replies || []).some(
-                      (r) => !isStaffSender(r) && r.message?.trim() === activeTicket.message.trim()
-                    ) && (
-                      <div key={`opening-${activeTicket.id}`} className="flex justify-end items-start gap-2 my-2 animate-fadeIn">
-                        <div className="max-w-[85%] flex flex-col items-end">
-                          <div className="flex items-center space-x-1.5 mb-1 pr-1">
-                            <span className="font-bold text-[11px] text-amber-300">
-                              {activeTicket.userName || user?.name || guestName || 'You'}
-                            </span>
-                          </div>
-                          <div className="bg-gradient-to-r from-amber-500 to-yellow-500 text-neutral-950 px-3.5 py-2.5 rounded-2xl rounded-tr-xs shadow-md text-xs font-medium break-words">
-                            <p className="whitespace-pre-wrap">{activeTicket.message}</p>
-                          </div>
-                          <span className="text-[9px] text-neutral-500 font-mono mt-1 pr-1">
-                            {new Date(activeTicket.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                          </span>
-                        </div>
-                      </div>
-                    )}
+                  {/* OPENING USER MESSAGE (Always show the user's first message once, deduplicated only against matching reply from creation time) */}
+                  {(() => {
+                    const openingText = (activeTicket?.message || '').trim();
+                    const openingMs = activeTicket?.createdAt ? new Date(activeTicket.createdAt).getTime() : 0;
+                    const visibleReplies = dedupeTicketReplies(activeTicket?.replies, openingText, activeTicket?.createdAt);
+                    const openingAlreadyInReplies =
+                      Boolean(openingText) &&
+                      visibleReplies.some((r) => {
+                        if (isStaffSender(r) || (r.message || '').trim() !== openingText) return false;
+                        const rMs = new Date(r.createdAt || 0).getTime() || 0;
+                        return openingMs > 0 && rMs > 0 && Math.abs(rMs - openingMs) <= 2000;
+                      });
 
-                  {/* MESSAGES LIST */}
-                  {activeTicket?.replies?.map((rep, idx) => {
+                    return (
+                      <>
+                        {activeTicket?.message && openingText.length > 0 && !openingAlreadyInReplies && (
+                          <div key={`opening-${activeTicket.id}`} className="flex justify-end items-start gap-2 my-2 animate-fadeIn">
+                            <div className="max-w-[85%] flex flex-col items-end">
+                              <div className="flex items-center space-x-1.5 mb-1 pr-1">
+                                <span className="font-bold text-[11px] text-amber-300">
+                                  {activeTicket.userName || user?.name || guestName || 'You'}
+                                </span>
+                              </div>
+                              <div className="bg-gradient-to-r from-amber-500 to-yellow-500 text-neutral-950 px-3.5 py-2.5 rounded-2xl rounded-tr-xs shadow-md text-xs font-medium break-words">
+                                <p className="whitespace-pre-wrap">{activeTicket.message}</p>
+                              </div>
+                              <span className="text-[9px] text-neutral-500 font-mono mt-1 pr-1">
+                                {new Date(activeTicket.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              </span>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* MESSAGES LIST */}
+                        {visibleReplies.map((rep, idx) => {
                     const isAdmin = isStaffSender(rep);
                     const repKey = rep.id || `rep_${idx}`;
                     const isAutoOffline =
@@ -866,6 +902,9 @@ export const LiveSupportChatWidget: React.FC = () => {
                       </div>
                     );
                   })}
+                      </>
+                    );
+                  })()}
                   <div ref={messagesEndRef} />
                 </>
               )}
@@ -879,9 +918,10 @@ export const LiveSupportChatWidget: React.FC = () => {
                 <input
                   type="text"
                   value={inputText}
+                  disabled={sending}
                   onChange={(e) => setInputText(e.target.value)}
-                  placeholder="Type your message..."
-                  className="flex-1 bg-neutral-950 border border-neutral-700/80 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500 transition-colors"
+                  placeholder={sending ? 'Sending...' : 'Type your message...'}
+                  className="flex-1 bg-neutral-950 border border-neutral-700/80 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500 transition-colors disabled:opacity-60"
                 />
                 <button
                   type="submit"

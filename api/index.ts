@@ -7,6 +7,7 @@ import '@google/genai';
 import 'mongodb';
 import 'firebase/app';
 import 'firebase/firestore';
+import 'web-push';
 import { createRequire } from 'module';
 
 const require = createRequire(import.meta.url);

@@ -1592,12 +1592,13 @@ app.get('/api/health', async (req, res) => {
 
 // --- WEB PUSH NOTIFICATION ROUTES (VAPID, non-blocking, zero SMTP changes) ---
 app.get('/api/push/public-key', async (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   try {
     const info = await getPublicVapidInfo();
     return res.json(info);
   } catch (err: any) {
     console.warn('[PUSH] public-key error:', err?.message || err);
-    return res.json({ publicKey: '', configured: false, isEphemeral: false });
+    return res.json({ publicKey: '', configured: false, isEphemeral: false, reason: 'unexpected_error' });
   }
 });
 
@@ -1681,7 +1682,11 @@ app.post('/api/push/test', authMiddleware, async (req: any, res) => {
       },
       { rateKey: `test:${req.user.id}` }
     );
-    return res.json({ success: result.sent > 0, ...result });
+    return res.json({
+      success: result.sent > 0,
+      ...result,
+      ...(result.sent === 0 && result.lastError ? { error: result.lastError } : {}),
+    });
   } catch (err: any) {
     console.warn('[PUSH] test error:', err?.message || err);
     return res.json({ success: false, sent: 0, failed: 0, pruned: 0, error: 'Test push failed silently.' });
@@ -3769,6 +3774,17 @@ app.post('/api/support/tickets/:ticketId/reply', authMiddleware, async (req: any
   const senderRole = isUserSender ? ('user' as const) : ('admin' as const);
   const senderName = isUserSender ? (req.user.name || req.user.username || 'User') : 'Netbybit Support';
 
+  const rawClientReplyId = typeof req.body?.clientReplyId === 'string' ? req.body.clientReplyId.trim() : '';
+  const safeClientReplyId =
+    rawClientReplyId && rawClientReplyId.length <= 80 && /^[a-zA-Z0-9_-]+$/.test(rawClientReplyId)
+      ? rawClientReplyId
+      : '';
+
+  if (!Array.isArray(ticket.replies)) ticket.replies = [];
+  if (safeClientReplyId && ticket.replies.some((r: any) => r?.id === safeClientReplyId)) {
+    return res.json({ success: true, ticket, deduplicated: true });
+  }
+
   let replyTrans;
   if (isUserSender) {
     // User reply -> translate to English for Admin Dashboard
@@ -3783,7 +3799,7 @@ app.post('/api/support/tickets/:ticketId/reply', authMiddleware, async (req: any
   }
 
   const newReply = {
-    id: 'rpl_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+    id: safeClientReplyId || 'rpl_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
     sender: senderRole,
     senderName,
     message: message.trim(),
@@ -4069,6 +4085,17 @@ app.post('/api/support/guest/tickets/:ticketId/reply', async (req, res) => {
     return res.status(403).json({ error: 'Email mismatch for this ticket.' });
   }
 
+  const rawGuestReplyId = typeof req.body?.clientReplyId === 'string' ? req.body.clientReplyId.trim() : '';
+  const safeGuestReplyId =
+    rawGuestReplyId && rawGuestReplyId.length <= 80 && /^[a-zA-Z0-9_-]+$/.test(rawGuestReplyId)
+      ? rawGuestReplyId
+      : '';
+
+  if (!Array.isArray(ticket.replies)) ticket.replies = [];
+  if (safeGuestReplyId && ticket.replies.some((r: any) => r?.id === safeGuestReplyId)) {
+    return res.json({ success: true, ticket, deduplicated: true });
+  }
+
   // Guest reply -> translate to English for Admin Dashboard
   const trans = await translateSupportMessage(message.trim(), 'English');
   if (trans.detectedLanguage && trans.detectedLanguage !== 'English') {
@@ -4076,7 +4103,7 @@ app.post('/api/support/guest/tickets/:ticketId/reply', async (req, res) => {
   }
 
   const newReply = {
-    id: 'rpl_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+    id: safeGuestReplyId || 'rpl_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
     sender: 'user' as const,
     senderName: ticket.userName || 'Guest Visitor',
     message: message.trim(),
@@ -5845,8 +5872,19 @@ app.post('/api/admin/tickets/:ticketId/reply', adminMiddleware, async (req: any,
   }
 
   const ticket = db.supportTickets[ticketIndex];
+  const rawAdminReplyId = typeof req.body?.clientReplyId === 'string' ? req.body.clientReplyId.trim() : '';
+  const safeAdminReplyId =
+    rawAdminReplyId && rawAdminReplyId.length <= 80 && /^[a-zA-Z0-9_-]+$/.test(rawAdminReplyId)
+      ? rawAdminReplyId
+      : '';
+
+  if (!Array.isArray(ticket.replies)) ticket.replies = [];
+  if (safeAdminReplyId && ticket.replies.some((r: any) => r?.id === safeAdminReplyId)) {
+    return res.json({ success: true, ticket, deduplicated: true });
+  }
+
   const newReply = {
-    id: 'rpl_' + Date.now(),
+    id: safeAdminReplyId || 'rpl_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
     sender: 'admin' as const,
     senderName: 'Netbybit Support',
     message: message.trim(),

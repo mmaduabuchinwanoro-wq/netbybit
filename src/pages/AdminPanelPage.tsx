@@ -4,7 +4,7 @@ import { ASSET_METADATA, SupportedAsset, User, SupportTicket, TicketReply, Depos
 import { CryptoIcon } from '../components/CryptoIcon';
 import { SupportAvatar, isStaffSender, getInitials } from '../components/LiveSupportChatWidget';
 import { PushNotificationToggle } from '../components/PushNotificationToggle';
-import { api } from '../lib/api';
+import { api, dedupeSupportTicket, dedupeTicketReplies, generateReplyId } from '../lib/api';
 import { collection, onSnapshot, doc, updateDoc, setDoc } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import {
@@ -1176,34 +1176,36 @@ export const AdminPanelPage: React.FC = () => {
     if (!text || !text.trim()) return;
 
     const trimmed = text.trim();
+    const clientReplyId = generateReplyId();
     setTicketReplyText((prev) => ({ ...prev, [ticketId]: '' }));
 
-    // Instant optimistic reply update
+    // Instant optimistic reply update using the exact same ID sent to the backend
     const optimisticReply: TicketReply = {
-      id: 'rpl_admin_' + Date.now(),
+      id: clientReplyId,
       sender: 'admin',
       senderName: 'Netbybit Support',
       message: trimmed,
       createdAt: new Date().toISOString(),
-      status: 'Delivered',
+      status: 'Sending',
     };
 
     setTickets((prev) =>
       prev.map((t) =>
         t.id === ticketId
-          ? {
+          ? dedupeSupportTicket({
               ...t,
               status: 'In Progress',
               replies: [...(t.replies || []), optimisticReply],
-            }
+            })
           : t
       )
     );
 
     try {
-      const updated = await api.replySupportTicket(ticketId, trimmed, 'admin', 'Netbybit Support');
+      const updated = await api.replySupportTicket(ticketId, trimmed, 'admin', 'Netbybit Support', clientReplyId);
       if (updated) {
-        setTickets((prev) => prev.map((t) => (t.id === ticketId ? updated : t)));
+        const cleanUpdated = dedupeSupportTicket(updated);
+        setTickets((prev) => prev.map((t) => (t.id === ticketId ? cleanUpdated : t)));
       }
     } catch (err: any) {
       alert(err.message || 'Failed to send reply');
@@ -3227,13 +3229,15 @@ export const AdminPanelPage: React.FC = () => {
                     </div>
 
                     {/* Previous Replies */}
-                    {t.replies && t.replies.length > 0 && (
+                    {(() => {
+                      const visibleReplies = dedupeTicketReplies(t.replies, t.message, t.createdAt);
+                      return visibleReplies.length > 0 && (
                       <div className="space-y-2 pt-2">
                         <span className="text-[10px] text-neutral-500 font-bold block uppercase tracking-wider">
-                          Conversation Thread ({t.replies.length} replies):
+                          Conversation Thread ({visibleReplies.length} replies):
                         </span>
                         <div className="space-y-2.5">
-                          {t.replies.map((r) => {
+                          {visibleReplies.map((r) => {
                             const isAdmin = isStaffSender(r);
                             const userSenderName = isAdmin
                               ? 'Netbybit Support'
@@ -3316,7 +3320,8 @@ export const AdminPanelPage: React.FC = () => {
                           })}
                         </div>
                       </div>
-                    )}
+                      );
+                    })()}
 
                     {/* Admin Reply Form */}
                     <div className="flex space-x-2 pt-2">

@@ -452,6 +452,116 @@ export function getLastKnownPrices(): CryptoPrice[] {
   return DEFAULT_MARKET_PRICES;
 }
 
+export function generateReplyId(): string {
+  return 'msg_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8);
+}
+
+const isStaffReplyRole = (r: Partial<TicketReply>): boolean => {
+  const role = (r.sender || '').toLowerCase();
+  if (role === 'admin' || role === 'staff' || role === 'support') return true;
+  const name = (r.senderName || '').toLowerCase();
+  return (
+    name.includes('support') ||
+    name.includes('admin') ||
+    name.includes('netbybit') ||
+    name === 'platform administrator'
+  );
+};
+
+export function dedupeTicketReplies(
+  replies: TicketReply[] | undefined | null,
+  openingMessage?: string,
+  openingCreatedAt?: string
+): TicketReply[] {
+  if (!Array.isArray(replies) || replies.length === 0) return [];
+
+  const openingText = (openingMessage || '').trim();
+  const openingMs = openingCreatedAt ? new Date(openingCreatedAt).getTime() : 0;
+
+  // 1. Deduplicate strictly by ID (keep richer/confirmed record if same ID appears twice)
+  const byId = new Map<string, TicketReply>();
+  replies.forEach((raw, idx) => {
+    if (!raw || typeof raw !== 'object') return;
+    const id = raw.id || `legacy_${idx}_${(raw.createdAt || '').slice(0, 19)}`;
+    const normalized: TicketReply = { ...raw, id };
+    const existing = byId.get(id);
+    if (!existing) {
+      byId.set(id, normalized);
+    } else {
+      const existingPending = existing.status === 'Sending';
+      const nextPending = normalized.status === 'Sending';
+      const nextHasTrans = Boolean(normalized.translatedMessage);
+      const existingHasTrans = Boolean(existing.translatedMessage);
+      if ((existingPending && !nextPending) || (!existingHasTrans && nextHasTrans)) {
+        byId.set(id, { ...existing, ...normalized });
+      }
+    }
+  });
+
+  // Sort chronologically while preserving stable order for identical timestamps
+  const ordered = Array.from(byId.values()).sort((a, b) => {
+    const ta = new Date(a.createdAt || 0).getTime() || 0;
+    const tb = new Date(b.createdAt || 0).getTime() || 0;
+    return ta - tb;
+  });
+
+  // 2. Suppress exact copy of the opening message (only if it is an optimistic echo or saved within 2s of ticket creation)
+  //    and collapse optimistic-vs-persisted or near-simultaneous (<2.5s) duplicate writes with the exact same role & text.
+  const result: TicketReply[] = [];
+  for (const rep of ordered) {
+    const text = (rep.message || '').trim();
+    const isStaff = isStaffReplyRole(rep);
+    const repMs = new Date(rep.createdAt || 0).getTime() || 0;
+    const isPending = rep.status === 'Sending' || rep.id.startsWith('pending_') || rep.id.startsWith('rpl_user_');
+
+    if (
+      !isStaff &&
+      openingText &&
+      text === openingText &&
+      (isPending || (openingMs > 0 && repMs > 0 && Math.abs(repMs - openingMs) <= 2000))
+    ) {
+      continue;
+    }
+
+    const dupIdx = result.findIndex((prev) => {
+      if (isStaffReplyRole(prev) !== isStaff) return false;
+      if ((prev.message || '').trim() !== text) return false;
+      const prevMs = new Date(prev.createdAt || 0).getTime() || 0;
+      if (!prevMs || !repMs) return false;
+      const diff = Math.abs(repMs - prevMs);
+      const prevPending = prev.status === 'Sending' || prev.id.startsWith('pending_') || prev.id.startsWith('rpl_user_');
+      if (prevPending || isPending) {
+        return diff <= 15000;
+      }
+      // Collapse legacy double-write race between client msg_* and server rpl_* within 2.5s
+      return diff <= 2500;
+    });
+
+    if (dupIdx === -1) {
+      result.push(rep);
+    } else {
+      const prev = result[dupIdx];
+      const prevPending = prev.status === 'Sending' || prev.id.startsWith('pending_') || prev.id.startsWith('rpl_user_');
+      const curPending = isPending;
+      if (prevPending && !curPending) {
+        result[dupIdx] = rep;
+      } else if (!prev.translatedMessage && rep.translatedMessage) {
+        result[dupIdx] = rep;
+      }
+    }
+  }
+
+  return result;
+}
+
+export function dedupeSupportTicket(ticket: SupportTicket): SupportTicket {
+  if (!ticket) return ticket;
+  return {
+    ...ticket,
+    replies: dedupeTicketReplies(ticket.replies, ticket.message, ticket.createdAt),
+  };
+}
+
 export const api = {
   getLastKnownPrices,
   // Force manual refresh of live market data
@@ -3012,29 +3122,65 @@ export const api = {
     ticketId: string,
     message: string,
     sender: 'admin' | 'user' = 'admin',
-    senderName?: string
+    senderName?: string,
+    clientReplyId?: string
   ) => {
     let currentUser: User | null = null;
     try {
       currentUser = await getMeWithFirebase();
     } catch {}
 
+    const trimmed = message.trim();
     const resolvedSenderName =
       senderName ||
       (sender === 'admin' ? 'Netbybit Support' : currentUser?.name || currentUser?.username || 'User');
 
+    const replyId = clientReplyId && clientReplyId.trim() ? clientReplyId.trim() : generateReplyId();
     const reply: TicketReply = {
-      id: 'msg_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+      id: replyId,
       sender,
       senderName: resolvedSenderName,
-      message: message.trim(),
+      message: trimmed,
       createdAt: new Date().toISOString(),
       status: 'Delivered',
     };
 
-    let updatedTicket: SupportTicket | null = null;
+    // 1. Try Backend API FIRST so only ONE canonical reply ID is stored (no msg_* + rpl_* double-write)
+    try {
+      const token = localStorage.getItem('token') || localStorage.getItem('netbybit_token');
+      const endpoint =
+        sender === 'admin'
+          ? `/api/admin/tickets/${ticketId}/reply`
+          : `/api/support/tickets/${ticketId}/reply`;
 
-    // 1. Update in Firestore doc (with strict user identity validation)
+      if (token) {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ message: trimmed, clientReplyId: replyId }),
+        });
+        if (res.ok) {
+          const json = await res.json();
+          if (json?.ticket) {
+            const cleanTicket = dedupeSupportTicket(json.ticket as SupportTicket);
+            try {
+              await setDoc(doc(db, 'support_tickets', ticketId), cleanTicket, { merge: true });
+              await setDoc(doc(db, 'supportTickets', ticketId), cleanTicket, { merge: true });
+            } catch {}
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(new CustomEvent('netbybit:ticket_updated', { detail: cleanTicket }));
+            }
+            return cleanTicket;
+          }
+        }
+      }
+    } catch {}
+
+    // 2. Fallback: Update Firestore directly using the exact same replyId (idempotent)
+    let updatedTicket: SupportTicket | null = null;
     try {
       let ref = doc(db, 'support_tickets', ticketId);
       let snap = await getDoc(ref);
@@ -3054,57 +3200,29 @@ export const api = {
           ticket.userEmail?.toLowerCase().trim() !== currentUser.email?.toLowerCase().trim()
         ) {
           console.warn('Blocked unauthorized cross-ticket reply attempt');
-          return ticket;
+          return dedupeSupportTicket(ticket);
         }
 
-        const currentReplies = ticket.replies || [];
-        currentReplies.push(reply);
-        ticket.replies = currentReplies;
-        ticket.status = sender === 'admin' ? 'In Progress' : 'Open';
+        const existingReplies = Array.isArray(ticket.replies) ? [...ticket.replies] : [];
+        if (!existingReplies.some((r) => r.id === replyId)) {
+          existingReplies.push(reply);
+        }
+        const cleanTicket = dedupeSupportTicket({
+          ...ticket,
+          replies: existingReplies,
+          status: sender === 'admin' ? 'In Progress' : 'Open',
+        });
 
-        await setDoc(doc(db, 'support_tickets', ticketId), ticket, { merge: true });
-        await setDoc(doc(db, 'supportTickets', ticketId), ticket, { merge: true });
-        updatedTicket = ticket;
+        await setDoc(doc(db, 'support_tickets', ticketId), cleanTicket, { merge: true });
+        await setDoc(doc(db, 'supportTickets', ticketId), cleanTicket, { merge: true });
+        updatedTicket = cleanTicket;
         if (typeof window !== 'undefined') {
-          window.dispatchEvent(new CustomEvent('netbybit:ticket_updated', { detail: ticket }));
+          window.dispatchEvent(new CustomEvent('netbybit:ticket_updated', { detail: cleanTicket }));
         }
       }
     } catch (e) {
       console.warn('Firestore reply support ticket error:', e);
     }
-
-    // 2. Call backend API for auto-translation and alert notifications
-    try {
-      const token = localStorage.getItem('token') || localStorage.getItem('netbybit_token');
-      const endpoint =
-        sender === 'admin'
-          ? `/api/admin/tickets/${ticketId}/reply`
-          : `/api/support/tickets/${ticketId}/reply`;
-
-      if (token) {
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ message: message.trim() }),
-        });
-        if (res.ok) {
-          const json = await res.json();
-          if (json?.ticket) {
-            try {
-              await setDoc(doc(db, 'support_tickets', ticketId), json.ticket, { merge: true });
-              await setDoc(doc(db, 'supportTickets', ticketId), json.ticket, { merge: true });
-            } catch {}
-            if (typeof window !== 'undefined') {
-              window.dispatchEvent(new CustomEvent('netbybit:ticket_updated', { detail: json.ticket }));
-            }
-            return json.ticket as SupportTicket;
-          }
-        }
-      }
-    } catch {}
 
     if (updatedTicket) return updatedTicket;
 
@@ -3115,7 +3233,7 @@ export const api = {
       userName: resolvedSenderName,
       subject: 'Support Conversation',
       category: 'General Inquiry',
-      message: message,
+      message: trimmed,
       status: sender === 'admin' ? ('In Progress' as const) : ('Open' as const),
       createdAt: new Date().toISOString(),
       replies: [reply],
@@ -3130,9 +3248,10 @@ export const api = {
 
   replyGuestSupportTicket: async (
     ticketId: string,
-    body: { email?: string; name?: string; message: string }
+    body: { email?: string; name?: string; message: string; clientReplyId?: string }
   ) => {
-    // 1. Try backend guest reply endpoint
+    const replyId = body.clientReplyId && body.clientReplyId.trim() ? body.clientReplyId.trim() : generateReplyId();
+    // 1. Try backend guest reply endpoint first with idempotent clientReplyId
     try {
       const res = await fetch(`/api/support/guest/tickets/${ticketId}/reply`, {
         method: 'POST',
@@ -3141,24 +3260,26 @@ export const api = {
           message: body.message,
           email: body.email,
           name: body.name,
+          clientReplyId: replyId,
         }),
       });
       if (res.ok) {
         const json = await res.json();
         if (json?.ticket) {
+          const cleanTicket = dedupeSupportTicket(json.ticket as SupportTicket);
           try {
-            await setDoc(doc(db, 'support_tickets', ticketId), json.ticket, { merge: true });
-            await setDoc(doc(db, 'supportTickets', ticketId), json.ticket, { merge: true });
+            await setDoc(doc(db, 'support_tickets', ticketId), cleanTicket, { merge: true });
+            await setDoc(doc(db, 'supportTickets', ticketId), cleanTicket, { merge: true });
           } catch {}
           if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('netbybit:ticket_updated', { detail: json.ticket }));
+            window.dispatchEvent(new CustomEvent('netbybit:ticket_updated', { detail: cleanTicket }));
           }
-          return json.ticket as SupportTicket;
+          return cleanTicket;
         }
       }
     } catch {}
 
-    const res = await api.replySupportTicket(ticketId, body.message, 'user', body.name || 'Guest User');
+    const res = await api.replySupportTicket(ticketId, body.message, 'user', body.name || 'Guest User', replyId);
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('netbybit:ticket_updated', { detail: res }));
     }
@@ -3282,8 +3403,10 @@ export const api = {
       }
     } catch {}
 
-    // 3. Strict isolation filter: drop any tickets belonging to other user IDs
-    const list = Array.from(ticketMap.values()).filter((t) => t.userId === currentUserId);
+    // 3. Strict isolation filter: drop any tickets belonging to other user IDs and deduplicate replies
+    const list = Array.from(ticketMap.values())
+      .filter((t) => t.userId === currentUserId)
+      .map(dedupeSupportTicket);
     list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
     return list;
   },

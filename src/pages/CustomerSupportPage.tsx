@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { SupportTicket, TicketReply } from '../types';
-import { api } from '../lib/api';
+import { api, dedupeSupportTicket, dedupeTicketReplies, generateReplyId } from '../lib/api';
 import { db } from '../lib/firebase';
 import { doc, onSnapshot, collection, query, where } from 'firebase/firestore';
 import {
@@ -81,6 +81,14 @@ export const CustomerSupportPage: React.FC = () => {
   // Chat reply state
   const [replyText, setReplyText] = useState('');
   const [replying, setReplying] = useState(false);
+  const replyingRef = useRef(false);
+  const submittingRef = useRef(false);
+  const selectedTicketIdRef = useRef<string | null>(null);
+  const staffSelectedTicketIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    selectedTicketIdRef.current = selectedTicketId;
+  }, [selectedTicketId]);
 
   // Admin delete state (inline confirmation, no native confirm/alert)
   const [confirmDeleteChatId, setConfirmDeleteChatId] = useState<string | null>(null);
@@ -126,6 +134,10 @@ export const CustomerSupportPage: React.FC = () => {
   const [staffEmailSearch, setStaffEmailSearch] = useState('');
   const [staffStatusFilter, setStaffStatusFilter] = useState<'all' | 'Open' | 'In Progress' | 'Closed'>('all');
   const [staffSelectedTicketId, setStaffSelectedTicketId] = useState<string | null>(null);
+
+  useEffect(() => {
+    staffSelectedTicketIdRef.current = staffSelectedTicketId;
+  }, [staffSelectedTicketId]);
 
   // Guest User State (when unauthenticated)
   const [guestEmailInput, setGuestEmailInput] = useState(() => localStorage.getItem('netbybit_guest_email') || '');
@@ -214,14 +226,14 @@ export const CustomerSupportPage: React.FC = () => {
           const list: SupportTicket[] = [];
           snap.forEach((d) => {
             if (!deletedTicketIdsRef.current.has(d.id)) {
-              list.push({ ...(d.data() as SupportTicket), id: d.id });
+              list.push(dedupeSupportTicket({ ...(d.data() as SupportTicket), id: d.id }));
             }
           });
           list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
           setTickets(list);
           if (list.length === 0) {
             setSelectedTicketId(null);
-          } else if (!selectedTicketId || !list.some((t) => t.id === selectedTicketId)) {
+          } else if (!selectedTicketIdRef.current || !list.some((t) => t.id === selectedTicketIdRef.current)) {
             setSelectedTicketId(list[0].id);
           }
         },
@@ -237,14 +249,14 @@ export const CustomerSupportPage: React.FC = () => {
           const list: SupportTicket[] = [];
           snap.forEach((d) => {
             if (!deletedTicketIdsRef.current.has(d.id)) {
-              list.push({ ...(d.data() as SupportTicket), id: d.id });
+              list.push(dedupeSupportTicket({ ...(d.data() as SupportTicket), id: d.id }));
             }
           });
           list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
           setAdminTickets(list);
           if (list.length === 0) {
             setStaffSelectedTicketId(null);
-          } else if (!staffSelectedTicketId || !list.some((t) => t.id === staffSelectedTicketId)) {
+          } else if (!staffSelectedTicketIdRef.current || !list.some((t) => t.id === staffSelectedTicketIdRef.current)) {
             setStaffSelectedTicketId(list[0].id);
           }
         },
@@ -263,7 +275,7 @@ export const CustomerSupportPage: React.FC = () => {
     const handleTicketUpdated = (e: Event) => {
       const customEvent = e as CustomEvent<SupportTicket>;
       if (customEvent.detail) {
-        const updated = customEvent.detail;
+        const updated = dedupeSupportTicket(customEvent.detail);
         if (user && updated.userId !== user.id) {
           // If not admin, ignore tickets from other users
           if (user.role !== 'admin') return;
@@ -340,6 +352,7 @@ export const CustomerSupportPage: React.FC = () => {
   // Open New Support Chat Room
   const handleCreateSupportChat = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     if (!subject.trim() || !initialMessage.trim()) {
       setNotification({ type: 'error', text: 'Subject and message are required' });
       return;
@@ -350,6 +363,7 @@ export const CustomerSupportPage: React.FC = () => {
       return;
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
     setNotification(null);
 
@@ -378,9 +392,10 @@ export const CustomerSupportPage: React.FC = () => {
         })) as SupportTicket;
         localStorage.setItem('netbybit_guest_ticket_id', newTicket.id);
       }
-      
-      setTickets((prev) => [newTicket, ...prev]);
-      setSelectedTicketId(newTicket.id);
+
+      const cleanTicket = dedupeSupportTicket(newTicket);
+      setTickets((prev) => [cleanTicket, ...prev.filter((t) => t.id !== cleanTicket.id)]);
+      setSelectedTicketId(cleanTicket.id);
       setNotification({ type: 'success', text: 'Support Chat Room created. Support team notified via email.' });
       setSubject('');
       setInitialMessage('');
@@ -392,6 +407,7 @@ export const CustomerSupportPage: React.FC = () => {
     } catch (err: any) {
       setNotification({ type: 'error', text: err.message || 'Failed to start support chat' });
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -399,43 +415,51 @@ export const CustomerSupportPage: React.FC = () => {
   // Send Reply in active chat
   const handleSendReply = async (e: React.FormEvent, ticketId: string) => {
     e.preventDefault();
-    if (!replyText.trim()) return;
+    const trimmed = replyText.trim();
+    if (!trimmed || replyingRef.current) return;
 
+    const clientReplyId = generateReplyId();
+    replyingRef.current = true;
     setReplying(true);
     try {
       let updated: SupportTicket;
       if (viewMode === 'staff_console') {
         updated = (await api.replySupportTicket(
           ticketId,
-          replyText.trim(),
+          trimmed,
           'admin',
-          'Netbybit Support'
+          'Netbybit Support',
+          clientReplyId
         )) as SupportTicket;
       } else if (user) {
         const userName = user.name || user.username || 'User';
         updated = (await api.replySupportTicket(
           ticketId,
-          replyText.trim(),
+          trimmed,
           'user',
-          userName
+          userName,
+          clientReplyId
         )) as SupportTicket;
       } else {
         const savedGuestEmail = localStorage.getItem('netbybit_guest_email') || guestEmailInput;
         const savedGuestName = localStorage.getItem('netbybit_guest_name') || guestNameInput;
         updated = (await api.replyGuestSupportTicket(ticketId, {
-          message: replyText.trim(),
+          message: trimmed,
           email: savedGuestEmail,
           name: savedGuestName || 'Guest User',
+          clientReplyId,
         })) as SupportTicket;
       }
       setReplyText('');
-      
+
+      const cleanUpdated = dedupeSupportTicket(updated);
       // Update local state
-      setTickets((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
-      setAdminTickets((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+      setTickets((prev) => prev.map((t) => (t.id === cleanUpdated.id ? cleanUpdated : t)));
+      setAdminTickets((prev) => prev.map((t) => (t.id === cleanUpdated.id ? cleanUpdated : t)));
     } catch (err: any) {
       alert(err.message || 'Failed to send message');
     } finally {
+      replyingRef.current = false;
       setReplying(false);
     }
   };
@@ -806,7 +830,7 @@ export const CustomerSupportPage: React.FC = () => {
                   </div>
 
                   {/* Reply Thread */}
-                  {currentTicket.replies?.map((rep) => {
+                  {dedupeTicketReplies(currentTicket.replies, currentTicket.message, currentTicket.createdAt).map((rep) => {
                     const isAdmin = isStaffSender(rep);
                     const isShowingOriginal = showOriginals[rep.id];
                     const hasTranslation =
@@ -1279,7 +1303,7 @@ export const CustomerSupportPage: React.FC = () => {
                     })()}
 
                     {/* Staff & User Replies */}
-                    {currentStaffTicket.replies?.map((rep) => {
+                    {dedupeTicketReplies(currentStaffTicket.replies, currentStaffTicket.message, currentStaffTicket.createdAt).map((rep) => {
                       const isAdmin = isStaffSender(rep);
                       const isShowingOriginal = showOriginals[rep.id];
                       const hasTranslation =

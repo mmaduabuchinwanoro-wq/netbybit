@@ -80,13 +80,34 @@ const IS_PRODUCTION_RUNTIME = Boolean(
   process.env.VERCEL || process.env.NODE_ENV === 'production'
 );
 
+function cleanEnvValue(raw: string | undefined): string {
+  const trimmed = (raw || '').trim();
+  if (
+    trimmed.length >= 2 &&
+    ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+      (trimmed.startsWith("'") && trimmed.endsWith("'")))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
+function normalizeVapidSubject(raw: string | undefined): string {
+  const cleaned = cleanEnvValue(raw) || 'help.netbybit@hotmail.com';
+  if (cleaned.startsWith('mailto:') || cleaned.startsWith('https://')) {
+    return cleaned;
+  }
+  const angleMatch = cleaned.match(/<([^>]+@[^>]+)>/);
+  const email = angleMatch ? angleMatch[1].trim() : cleaned;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    ? `mailto:${email}`
+    : 'mailto:help.netbybit@hotmail.com';
+}
+
 function getVapidStateSync(): VapidState | null {
-  const envPublic = (process.env.VAPID_PUBLIC_KEY || '').trim();
-  const envPrivate = (process.env.VAPID_PRIVATE_KEY || '').trim();
-  const senderEmail = (process.env.SENDER_EMAIL || 'help.netbybit@hotmail.com').trim();
-  const subject = senderEmail.startsWith('mailto:') || senderEmail.startsWith('https://')
-    ? senderEmail
-    : `mailto:${senderEmail}`;
+  const envPublic = cleanEnvValue(process.env.VAPID_PUBLIC_KEY);
+  const envPrivate = cleanEnvValue(process.env.VAPID_PRIVATE_KEY);
+  const subject = normalizeVapidSubject(process.env.SENDER_EMAIL);
 
   if (envPublic && envPrivate) {
     return {
@@ -136,11 +157,14 @@ async function getVapidStateAsync(): Promise<VapidState | null> {
 
 let configuredVapidSignature = '';
 
-async function ensureWebPushConfigured(): Promise<{ webPush: any; state: VapidState } | null> {
+async function ensureWebPushConfigured(): Promise<{
+  webPush: any;
+  state: VapidState;
+} | null> {
   const state = await getVapidStateAsync();
   if (!state) return null;
   const webPush = await getWebPush();
-  const sig = `${state.subject}:${state.publicKey}`;
+  const sig = `${state.subject}:${state.publicKey}:${state.privateKey.length}`;
   if (configuredVapidSignature !== sig) {
     webPush.setVapidDetails(state.subject, state.publicKey, state.privateKey);
     configuredVapidSignature = sig;
@@ -148,16 +172,49 @@ async function ensureWebPushConfigured(): Promise<{ webPush: any; state: VapidSt
   return { webPush, state };
 }
 
-export async function getPublicVapidInfo(): Promise<{ publicKey: string; configured: boolean; isEphemeral: boolean }> {
-  const ready = await ensureWebPushConfigured();
-  if (!ready) {
-    return { publicKey: '', configured: false, isEphemeral: false };
+export async function getPublicVapidInfo(): Promise<{
+  publicKey: string;
+  configured: boolean;
+  isEphemeral: boolean;
+  reason?: string;
+}> {
+  const envPublic = cleanEnvValue(process.env.VAPID_PUBLIC_KEY);
+  const envPrivate = cleanEnvValue(process.env.VAPID_PRIVATE_KEY);
+  if (IS_PRODUCTION_RUNTIME && (!envPublic || !envPrivate)) {
+    return {
+      publicKey: '',
+      configured: false,
+      isEphemeral: false,
+      reason: !envPublic && !envPrivate
+        ? 'missing_vapid_env'
+        : !envPublic
+        ? 'missing_vapid_public_key'
+        : 'missing_vapid_private_key',
+    };
   }
-  return {
-    publicKey: ready.state.publicKey,
-    configured: true,
-    isEphemeral: !ready.state.configuredFromEnv,
-  };
+
+  try {
+    const ready = await ensureWebPushConfigured();
+    if (!ready) {
+      return { publicKey: '', configured: false, isEphemeral: false, reason: 'missing_vapid_env' };
+    }
+    return {
+      publicKey: ready.state.publicKey,
+      configured: true,
+      isEphemeral: !ready.state.configuredFromEnv,
+      reason: 'ok',
+    };
+  } catch (err: any) {
+    const msg = String(err?.message || err || '');
+    console.warn('[PUSH] VAPID initialization error:', msg);
+    const isModuleError = /cannot find package|cannot find module|err_module_not_found/i.test(msg);
+    return {
+      publicKey: '',
+      configured: false,
+      isEphemeral: false,
+      reason: isModuleError ? 'module_load_error' : 'invalid_vapid_config',
+    };
+  }
 }
 
 export function makeSubscriptionDocId(endpoint: string): string {
@@ -326,10 +383,11 @@ async function deliverToRecords(
   dbInstance: Firestore,
   records: PushSubscriptionRecord[],
   payload: PushPayload
-): Promise<{ sent: number; failed: number; pruned: number }> {
+): Promise<{ sent: number; failed: number; pruned: number; lastError?: string }> {
   let sent = 0;
   let failed = 0;
   let pruned = 0;
+  let lastError: string | undefined;
 
   if (records.length === 0) {
     return { sent, failed, pruned };
@@ -337,7 +395,7 @@ async function deliverToRecords(
 
   const ready = await ensureWebPushConfigured();
   if (!ready) {
-    return { sent, failed, pruned };
+    return { sent, failed, pruned, lastError: 'Push VAPID keys are not configured on the server.' };
   }
   const { webPush } = ready;
   const bodyString = JSON.stringify({
@@ -372,7 +430,10 @@ async function deliverToRecords(
           // Subscription expired or revoked on device — clean up silently
           await deleteDoc(doc(dbInstance, PUSH_COLLECTION, rec.id)).catch(() => {});
           pruned += 1;
+          lastError = `Push subscription expired (${statusCode}). Please tap Enable again on this device.`;
         } else {
+          const shortBody = typeof err?.body === 'string' ? err.body.slice(0, 120) : '';
+          lastError = `Push service rejected delivery (${statusCode || 'error'})${shortBody ? ': ' + shortBody : ''}`;
           console.warn('[PUSH] Delivery skipped/failed:', {
             subId: rec.id,
             statusCode: statusCode || 'unknown',
@@ -383,14 +444,14 @@ async function deliverToRecords(
     })
   );
 
-  return { sent, failed, pruned };
+  return { sent, failed, pruned, ...(lastError && sent === 0 ? { lastError } : {}) };
 }
 
 export async function sendPushToAdmins(
   dbInstance: Firestore | null,
   payload: PushPayload,
   options?: { dedupKey?: string; rateKey?: string }
-): Promise<{ sent: number; failed: number; pruned: number; skipped?: string }> {
+): Promise<{ sent: number; failed: number; pruned: number; skipped?: string; lastError?: string }> {
   if (!dbInstance) return { sent: 0, failed: 0, pruned: 0, skipped: 'no_db' };
   if (isDuplicateAndMark(options?.dedupKey)) return { sent: 0, failed: 0, pruned: 0, skipped: 'duplicate' };
   if (isRateLimitedAndMark(options?.rateKey || 'admins')) return { sent: 0, failed: 0, pruned: 0, skipped: 'rate_limited' };
@@ -408,7 +469,7 @@ export async function sendPushToAdmins(
     return await deliverToRecords(dbInstance, records, payload);
   } catch (err: any) {
     console.warn('[PUSH] sendPushToAdmins error:', err?.message || err);
-    return { sent: 0, failed: 0, pruned: 0, skipped: 'error' };
+    return { sent: 0, failed: 0, pruned: 0, skipped: 'error', lastError: 'Could not load push subscriptions.' };
   }
 }
 
@@ -417,7 +478,7 @@ export async function sendPushToUser(
   userId: string,
   payload: PushPayload,
   options?: { dedupKey?: string; rateKey?: string }
-): Promise<{ sent: number; failed: number; pruned: number; skipped?: string }> {
+): Promise<{ sent: number; failed: number; pruned: number; skipped?: string; lastError?: string }> {
   if (!dbInstance || !userId || String(userId).startsWith('guest_')) {
     return { sent: 0, failed: 0, pruned: 0, skipped: 'invalid_target' };
   }
@@ -437,7 +498,7 @@ export async function sendPushToUser(
     return await deliverToRecords(dbInstance, records, payload);
   } catch (err: any) {
     console.warn('[PUSH] sendPushToUser error:', err?.message || err);
-    return { sent: 0, failed: 0, pruned: 0, skipped: 'error' };
+    return { sent: 0, failed: 0, pruned: 0, skipped: 'error', lastError: 'Could not load push subscriptions.' };
   }
 }
 
