@@ -940,7 +940,14 @@ function pickBestServerUser(candidates: any[], preferredId?: string): any | unde
 
   if (preferredId) {
     const exact = valid.find((u) => u.id === preferredId);
-    if (exact) return exact;
+    if (exact) {
+      const exactScore = getUserFundedScore(exact);
+      const hasFundedSibling = valid.some((u) => u.id !== preferredId && getUserFundedScore(u).nonZeroCount > 0);
+      // Only lock to preferredId if it has funds OR no sibling doc under the same email has funds
+      if (exactScore.nonZeroCount > 0 || !hasFundedSibling) {
+        return exact;
+      }
+    }
   }
 
   return [...valid].sort((a, b) => {
@@ -2871,10 +2878,26 @@ app.get('/api/auth/me', authMiddleware, async (req: any, res) => {
   let db = loadDB();
   const findMeUser = (list: any[]) => {
     const byId = req.user?.id ? list.find((u) => u?.id === req.user.id) : undefined;
-    if (byId) return byId;
-    if (req.user?.email) {
-      const norm = req.user.email.toLowerCase().trim();
-      const emailMatches = list.filter((u) => u?.email?.toLowerCase().trim() === norm);
+    const normEmail = req.user?.email ? req.user.email.toLowerCase().trim() : '';
+    const emailMatches = normEmail
+      ? list.filter((u) => u?.email?.toLowerCase().trim() === normEmail)
+      : [];
+
+    if (byId) {
+      // If the session's exact doc ID is funded, always return it verbatim.
+      // If it is completely empty ($0.00) while a funded sibling doc shares the exact same email,
+      // deterministically return the funded sibling (read-only display protection; no DB mutation).
+      if (getUserFundedScore(byId).nonZeroCount > 0 || emailMatches.length <= 1) {
+        return byId;
+      }
+      const best = pickBestServerUser(emailMatches, req.user?.id);
+      if (best && getUserFundedScore(best).nonZeroCount > 0) {
+        return best;
+      }
+      return byId;
+    }
+
+    if (emailMatches.length > 0) {
       return pickBestServerUser(emailMatches, req.user?.id);
     }
     return undefined;

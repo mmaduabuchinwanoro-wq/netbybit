@@ -95,7 +95,14 @@ export function pickCanonicalUserDoc(candidates: User[], preferredId?: string): 
   if (preferredId) {
     const exact = valid.find((u) => u.id === preferredId);
     if (exact) {
-      return { ...exact, balances: normalizeBalancesMap(exact.balances as any) };
+      const exactMetrics = getUserFundedMetrics(exact);
+      const hasFundedSibling = valid.some(
+        (u) => u.id !== preferredId && getUserFundedMetrics(u).nonZeroCount > 0
+      );
+      // Only lock onto preferredId if it holds funds OR no sibling under the same email holds funds
+      if (exactMetrics.nonZeroCount > 0 || !hasFundedSibling) {
+        return { ...exact, balances: normalizeBalancesMap(exact.balances as any) };
+      }
     }
   }
 
@@ -178,17 +185,23 @@ export async function loginWithFirebase(
     localStorage.setItem('token', adminToken);
     localStorage.setItem('netbybit_cached_user', JSON.stringify(adminUser));
 
-    // Seed/merge to Firestore asynchronously without awaiting
+    // Read-only refresh of primary admin record from Firestore without overwriting funded balances with empty data
     setTimeout(() => {
       try {
         if (db) {
           const adminRef = doc(db, 'users', 'usr_admin_primary');
           getDoc(adminRef).then((adminSnap) => {
             if (adminSnap && adminSnap.exists()) {
-              const updated = { ...adminUser, ...(adminSnap.data() as User), role: 'admin' as const };
+              const raw = adminSnap.data() as User;
+              const normalizedBalances = normalizeBalancesMap(raw.balances ?? adminUser.balances);
+              const updated: User = {
+                ...adminUser,
+                ...raw,
+                id: 'usr_admin_primary',
+                role: 'admin' as const,
+                balances: normalizedBalances,
+              };
               localStorage.setItem('netbybit_cached_user', JSON.stringify(updated));
-            } else {
-              setDoc(adminRef, DEFAULT_ADMIN_USER, { merge: true }).catch(() => {});
             }
           }).catch(() => {});
         }
@@ -477,6 +490,7 @@ export async function getMeWithFirebase(): Promise<User> {
   } catch {}
 
   // 2. Attempt to refresh user from Firestore by exact ID first (single source of truth)
+  let exactDocUser: User | null = null;
   if (cachedUser?.id) {
     try {
       const snap = await getDoc(doc(db, 'users', cachedUser.id));
@@ -488,37 +502,9 @@ export async function getMeWithFirebase(): Promise<User> {
           id: snap.id,
           balances: normalizeBalancesMap(raw.balances ?? cachedUser.balances),
         };
-        localStorage.setItem('netbybit_cached_user', JSON.stringify(freshUser));
-        try {
-          const reg = JSON.parse(localStorage.getItem('netbybit_registered_users') || '[]');
-          const idx = reg.findIndex((u: User) => u.id === freshUser.id);
-          if (idx !== -1) {
-            reg[idx] = { ...reg[idx], ...freshUser };
-            localStorage.setItem('netbybit_registered_users', JSON.stringify(reg));
-          }
-        } catch {}
-        return freshUser;
-      }
-    } catch {}
-  }
-
-  // 3. Fallback by normalized email ONLY if exact doc ID wasn't found; choose deterministically
-  if (cachedUser?.email) {
-    try {
-      const qEmail = query(collection(db, 'users'), where('email', '==', cachedUser.email.toLowerCase().trim()));
-      const snapEmail = await getDocs(qEmail);
-      if (!snapEmail.empty) {
-        const candidates: User[] = snapEmail.docs.map((d) => {
-          const docData = d.data() as User;
-          return { ...docData, id: d.id || docData.id };
-        });
-        const chosen = pickCanonicalUserDoc(candidates, cachedUser.id);
-        if (chosen) {
-          const freshUser: User = {
-            ...cachedUser,
-            ...chosen,
-            balances: normalizeBalancesMap(chosen.balances),
-          };
+        exactDocUser = freshUser;
+        // If this exact doc ID holds funds, save and return immediately
+        if (getUserFundedMetrics(freshUser).nonZeroCount > 0) {
           localStorage.setItem('netbybit_cached_user', JSON.stringify(freshUser));
           try {
             const reg = JSON.parse(localStorage.getItem('netbybit_registered_users') || '[]');
@@ -534,11 +520,66 @@ export async function getMeWithFirebase(): Promise<User> {
     } catch {}
   }
 
+  // 3. Fallback by normalized email when exact doc ID is missing OR all-$0.00 (read-only check for funded duplicate record)
+  if (cachedUser?.email) {
+    try {
+      const qEmail = query(collection(db, 'users'), where('email', '==', cachedUser.email.toLowerCase().trim()));
+      const snapEmail = await getDocs(qEmail);
+      if (!snapEmail.empty) {
+        const candidates: User[] = snapEmail.docs.map((d) => {
+          const docData = d.data() as User;
+          return { ...docData, id: d.id || docData.id };
+        });
+        const chosen = pickCanonicalUserDoc(candidates, cachedUser.id);
+        if (chosen) {
+          const chosenMetrics = getUserFundedMetrics(chosen);
+          const cachedMetrics = getUserFundedMetrics(cachedUser);
+          const shouldUseChosen =
+            !exactDocUser ||
+            chosenMetrics.nonZeroCount > 0 ||
+            (chosen.id === exactDocUser.id && cachedMetrics.nonZeroCount === 0);
+          if (shouldUseChosen) {
+            const freshUser: User = {
+              ...cachedUser,
+              ...chosen,
+              balances: normalizeBalancesMap(chosen.balances),
+            };
+            localStorage.setItem('netbybit_cached_user', JSON.stringify(freshUser));
+            try {
+              const reg = JSON.parse(localStorage.getItem('netbybit_registered_users') || '[]');
+              const idx = reg.findIndex((u: User) => u.id === freshUser.id);
+              if (idx !== -1) {
+                reg[idx] = { ...reg[idx], ...freshUser };
+                localStorage.setItem('netbybit_registered_users', JSON.stringify(reg));
+              }
+            } catch {}
+            return freshUser;
+          }
+        }
+      }
+    } catch {}
+  }
+
+  // Return exact Firestore doc only if no funded sibling was found and cached user wasn't populated
+  if (exactDocUser) {
+    const exactMetrics = getUserFundedMetrics(exactDocUser);
+    const cachedMetrics = getUserFundedMetrics(cachedUser);
+    if (exactMetrics.nonZeroCount > 0 || cachedMetrics.nonZeroCount === 0) {
+      localStorage.setItem('netbybit_cached_user', JSON.stringify(exactDocUser));
+      return exactDocUser;
+    }
+  }
+
   if (auth.currentUser) {
     try {
       const snap = await getDoc(doc(db, 'users', auth.currentUser.uid));
       if (snap.exists()) {
-        const u = snap.data() as User;
+        const raw = snap.data() as User;
+        const u: User = {
+          ...raw,
+          id: snap.id || raw.id,
+          balances: normalizeBalancesMap(raw.balances),
+        };
         if (u && u.role !== 'admin' && u.balances) {
           if (
             u.balances.BTC === 0.12 &&

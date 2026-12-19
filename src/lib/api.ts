@@ -1098,11 +1098,27 @@ export const api = {
                 USDT_TRC20: Number(rawServerUser.balances?.USDT_TRC20) || 0,
               },
             };
+            const serverHasFunds = Object.values(serverUser.balances).some((v) => Number(v) > 0);
+            const cachedHasFunds = Boolean(
+              cachedUser?.balances &&
+              Object.values(cachedUser.balances).some((v) => Number(v) > 0)
+            );
             const sameId = !cachedUser?.id || cachedUser.id === serverUser.id;
+            const sameEmail =
+              !cachedUser?.email ||
+              cachedUser.email.toLowerCase().trim() === serverUser.email.toLowerCase().trim();
             const serverTs = serverUser.updatedAt ? new Date(serverUser.updatedAt).getTime() : 0;
             const cachedTs = cachedUser?.updatedAt ? new Date(cachedUser.updatedAt).getTime() : 0;
             const isStale = sameId && cachedTs > 0 && serverTs > 0 && serverTs < cachedTs;
-            if (sameId && !isStale) {
+
+            // Accept when:
+            // - same ID, not stale, and doesn't blindly wipe a funded cache with a blank snapshot (let Firestore confirm)
+            // - OR same email where server deterministically resolved the funded sibling over an empty duplicate doc
+            const shouldAccept =
+              (sameId && !isStale && (serverHasFunds || !cachedHasFunds)) ||
+              (!sameId && sameEmail && serverHasFunds && !cachedHasFunds);
+
+            if (shouldAccept) {
               localStorage.setItem('netbybit_cached_user', JSON.stringify(serverUser));
               return serverUser;
             }

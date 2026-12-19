@@ -516,10 +516,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             if (!chosen) return;
             setUser((prev) => {
               if (!prev) return chosen;
+              const chosenBalances = normalizeBalancesMap(chosen.balances as any);
+              const prevBalances = normalizeBalancesMap(prev.balances as any);
+              const chosenHasFunds = Object.values(chosenBalances).some((v) => v > 0);
+              const prevHasFunds = Object.values(prevBalances).some((v) => v > 0);
+              // Never downgrade a funded session to an empty duplicate doc via fallback
+              if (!chosenHasFunds && prevHasFunds && chosen.id !== prev.id) {
+                return prev;
+              }
               const updated: User = {
                 ...prev,
                 ...chosen,
-                balances: normalizeBalancesMap(chosen.balances as any),
+                balances: chosenBalances,
                 withdrawalAddresses: chosen.withdrawalAddresses || prev.withdrawalAddresses,
               };
               localStorage.setItem('netbybit_cached_user', JSON.stringify(updated));
@@ -544,16 +552,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             if (docSnap.exists()) {
               const freshData = docSnap.data() as User;
               if (freshData && (!freshData.id || freshData.id === user.id)) {
+                const incomingBalances =
+                  freshData.balances && typeof freshData.balances === 'object'
+                    ? normalizeBalancesMap(freshData.balances as any)
+                    : null;
+                const incomingHasFunds = Boolean(
+                  incomingBalances && Object.values(incomingBalances).some((v) => v > 0)
+                );
+
+                // If the session's doc ID is empty ($0.00), perform a read-only sibling check by email
+                // so a funded duplicate doc is displayed deterministically instead of flashing $0.00
+                if (!incomingHasFunds) {
+                  bindEmailFallback();
+                }
+
                 setUser((prev) => {
-                  const mergedBalances =
-                    freshData.balances && typeof freshData.balances === 'object'
-                      ? normalizeBalancesMap(freshData.balances as any)
-                      : normalizeBalancesMap(prev?.balances as any);
+                  const prevBalances = normalizeBalancesMap(prev?.balances as any);
+                  const prevHasFunds = Object.values(prevBalances).some((v) => v > 0);
+                  // Keep previous funded balances if this doc snapshot is missing balances or appears empty
+                  // while the email fallback checks for a funded sibling record (prevents $0.00 flashes).
+                  const resolvedBalances =
+                    incomingBalances && (incomingHasFunds || !prevHasFunds)
+                      ? incomingBalances
+                      : prevBalances;
                   const updated: User = {
                     ...(prev || {}),
                     ...freshData,
                     id: user.id,
-                    balances: mergedBalances,
+                    balances: resolvedBalances,
                     withdrawalAddresses: freshData.withdrawalAddresses || prev?.withdrawalAddresses || {
                       BTC: '',
                       ETH: '',
