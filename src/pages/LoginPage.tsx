@@ -42,7 +42,7 @@ export const LoginPage: React.FC = () => {
       setError(
         toFriendlyErrorMessage(
           err,
-          'Invalid email address or password. Please verify your credentials.'
+          'Incorrect email or password. Please try again.'
         )
       );
     } finally {
@@ -77,17 +77,24 @@ export const LoginPage: React.FC = () => {
     setError(null);
     setSuccessMsg(null);
 
-    if (!email || !newPassword) {
-      setError('Please enter your email and your new password.');
+    if (!email.trim() || !resetCode.trim() || !newPassword) {
+      setError('Please enter your email, the 6-digit reset code, and your new password.');
+      return;
+    }
+
+    if (newPassword.length < 6) {
+      setError('New password must be at least 6 characters.');
       return;
     }
 
     setLoading(true);
     try {
-      await resetPassword(email, resetCode, newPassword);
-      setSuccessMsg('Your password has been successfully updated! You can now sign in.');
+      await resetPassword(email.trim(), resetCode.trim(), newPassword);
+      setSuccessMsg('Your password has been updated. Please sign in with your new password.');
       setView('login');
-      setPassword(newPassword);
+      setResetCode('');
+      setNewPassword('');
+      setPassword('');
     } catch (err: any) {
       setError(toFriendlyErrorMessage(err, 'Unable to reset password. Please check your reset code and try again.'));
     } finally {
@@ -208,13 +215,6 @@ export const LoginPage: React.FC = () => {
               >
                 Create New User Account
               </button>
-              <button
-                type="button"
-                onClick={() => setActivePage('admin-login')}
-                className="w-full py-2 text-[11px] text-neutral-500 hover:text-amber-400 transition-colors font-medium"
-              >
-                Administrator Login Portal →
-              </button>
             </div>
           </form>
         )}
@@ -281,9 +281,10 @@ export const LoginPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-neutral-300 mb-1">Security Reset Code (Optional)</label>
+              <label className="block text-xs font-medium text-neutral-300 mb-1">Security Reset Code</label>
               <input
                 type="text"
+                required
                 value={resetCode}
                 onChange={(e) => setResetCode(e.target.value)}
                 placeholder="Enter 6-digit code from email"

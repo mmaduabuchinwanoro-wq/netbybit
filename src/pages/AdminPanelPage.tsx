@@ -7,6 +7,7 @@ import { PushNotificationToggle } from '../components/PushNotificationToggle';
 import { api, dedupeSupportTicket, dedupeTicketReplies, generateReplyId } from '../lib/api';
 import { collection, onSnapshot, doc, updateDoc, setDoc } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { toFriendlyErrorMessage } from '../lib/errorUtils';
 import {
   ArrowLeft,
   Shield,
@@ -446,7 +447,7 @@ export const AdminPanelPage: React.FC = () => {
       setTestSmsMessage('');
       await loadSmsLogs();
     } catch (err: any) {
-      setTestSmsError(err.message || 'Failed to dispatch test SMS message.');
+      setTestSmsError(toFriendlyErrorMessage(err));
     } finally {
       setTestSmsSending(false);
     }
@@ -501,7 +502,7 @@ export const AdminPanelPage: React.FC = () => {
         setEmailSubTab('logs');
       }, 1500);
     } catch (err: any) {
-      setComposeError(err.message || 'Failed to dispatch email.');
+      setComposeError(toFriendlyErrorMessage(err));
     } finally {
       setComposeSending(false);
     }
@@ -515,7 +516,7 @@ export const AdminPanelPage: React.FC = () => {
       alert(res.message);
       await loadEmailLogs();
     } catch (err: any) {
-      alert(err.message || 'Failed to re-send email.');
+      alert(toFriendlyErrorMessage(err));
     } finally {
       setRetryingEmailId(null);
     }
@@ -531,7 +532,7 @@ export const AdminPanelPage: React.FC = () => {
         setSelectedEmailLog(null);
       }
     } catch (err: any) {
-      alert(err.message || 'Failed to delete email log.');
+      alert(toFriendlyErrorMessage(err));
     }
   };
 
@@ -544,7 +545,7 @@ export const AdminPanelPage: React.FC = () => {
       setSmtpTestResult(res.message);
       await loadEmailLogs();
     } catch (err: any) {
-      setSmtpTestResult(`Error: ${err.message || 'SMTP connection test failed'}`);
+      setSmtpTestResult(`Error: ${toFriendlyErrorMessage(err)}`);
     } finally {
       setSmtpTesting(false);
     }
@@ -717,7 +718,7 @@ export const AdminPanelPage: React.FC = () => {
       setDiagnosticClickStatus(null);
     } catch (err: any) {
       console.error('API request error', err);
-      alert(err.message || 'Failed to update transaction status');
+      alert(toFriendlyErrorMessage(err));
       setConfirmActionModal((prev) => (prev ? { ...prev, loading: false } : null));
     } finally {
       isExecutingRef.current = false;
@@ -751,7 +752,7 @@ export const AdminPanelPage: React.FC = () => {
       await loadAllUsers();
       return res;
     } catch (err: any) {
-      alert(err.message || 'Failed to update withdrawal status');
+      alert(toFriendlyErrorMessage(err));
       throw err;
     }
   };
@@ -837,7 +838,7 @@ export const AdminPanelPage: React.FC = () => {
       await loadAllUsers();
       return res;
     } catch (err: any) {
-      alert(err.message || 'Failed to update swap status');
+      alert(toFriendlyErrorMessage(err));
       throw err;
     }
   };
@@ -861,7 +862,7 @@ export const AdminPanelPage: React.FC = () => {
       await loadWalletRequests();
       await loadAllUsers();
     } catch (err: any) {
-      alert(err.message || 'Failed to update wallet request');
+      alert(toFriendlyErrorMessage(err));
     }
   };
 
@@ -979,7 +980,7 @@ export const AdminPanelPage: React.FC = () => {
         setSearchError(`No registered user account found matching "${searchEmail.trim()}"`);
       }
     } catch (err: any) {
-      setSearchError(err.message || 'Error searching user account');
+      setSearchError(toFriendlyErrorMessage(err));
     }
   };
 
@@ -1039,7 +1040,7 @@ export const AdminPanelPage: React.FC = () => {
         setCreateUserSuccess(null);
       }, 1200);
     } catch (err: any) {
-      setCreateUserError(err.message || 'Failed to create user account');
+      setCreateUserError(toFriendlyErrorMessage(err));
     } finally {
       setCreateUserLoading(false);
     }
@@ -1103,7 +1104,7 @@ export const AdminPanelPage: React.FC = () => {
       loadAuditLogs();
       loadEmailLogs();
     } catch (err: any) {
-      setCreditError(err.message || 'Failed to adjust user balance');
+      setCreditError(toFriendlyErrorMessage(err));
     } finally {
       isCreditingRef.current = false;
       setCrediting(false);
@@ -1119,7 +1120,7 @@ export const AdminPanelPage: React.FC = () => {
       setAddressSaveSuccess('Deposit addresses updated successfully across all networks!');
       setTimeout(() => setAddressSaveSuccess(null), 3000);
     } catch (err: any) {
-      alert(err.message || 'Failed to update deposit addresses');
+      alert(toFriendlyErrorMessage(err));
     }
   };
 
@@ -1150,10 +1151,10 @@ export const AdminPanelPage: React.FC = () => {
     try {
       await api.updateNetworkFees(parsed);
       await refreshNetworkFees();
-      setFeeSaveSuccess('Network fee settings saved in Firebase and applied live across the website.');
+      setFeeSaveSuccess('Network fee settings saved and applied live across the website.');
       setTimeout(() => setFeeSaveSuccess(null), 5000);
     } catch (err: any) {
-      setFeeSaveError(err.message || 'Failed to update network fee settings.');
+      setFeeSaveError(toFriendlyErrorMessage(err));
     } finally {
       setFeeSaving(false);
     }
@@ -1208,7 +1209,7 @@ export const AdminPanelPage: React.FC = () => {
         setTickets((prev) => prev.map((t) => (t.id === ticketId ? cleanUpdated : t)));
       }
     } catch (err: any) {
-      alert(err.message || 'Failed to send reply');
+      alert(toFriendlyErrorMessage(err));
       await loadTickets();
     }
   };
@@ -1219,7 +1220,7 @@ export const AdminPanelPage: React.FC = () => {
       await api.updateTicketStatus(ticketId, status);
       await loadTickets();
     } catch (err: any) {
-      alert(err.message || 'Failed to update status');
+      alert(toFriendlyErrorMessage(err));
     }
   };
 
@@ -1236,7 +1237,7 @@ export const AdminPanelPage: React.FC = () => {
     } catch (err: any) {
       deletedTicketIdsRef.current.delete(ticketId);
       console.error('Admin delete ticket error:', err);
-      setTicketFeedback({ type: 'error', text: err?.message || 'Failed to delete support chat.' });
+      setTicketFeedback({ type: 'error', text: toFriendlyErrorMessage(err) });
     } finally {
       setDeletingTicketId(null);
     }
@@ -1254,7 +1255,7 @@ export const AdminPanelPage: React.FC = () => {
       setTicketFeedback({ type: 'success', text: 'Message deleted from support chat.' });
     } catch (err: any) {
       console.error('Admin delete reply error:', err);
-      setTicketFeedback({ type: 'error', text: err?.message || 'Failed to delete message.' });
+      setTicketFeedback({ type: 'error', text: toFriendlyErrorMessage(err) });
     } finally {
       setDeletingReplyKey(null);
     }
@@ -2126,7 +2127,7 @@ export const AdminPanelPage: React.FC = () => {
                 <li>Supported Swap Assets: USDT (ERC-20/TRC-20), Bitcoin (BTC), Ethereum (ETH), TRON (TRX), BNB.</li>
                 <li><strong>Approve:</strong> Credits the converted target asset balance to the user and sets status to <strong>Successful</strong>.</li>
                 <li><strong>Cancel / Decline:</strong> Refunds the full original source asset amount back to the user balance and sets status to <strong>Cancelled</strong>.</li>
-                <li>Real-time synchronization with Firestore logs and dispatches automated email notifications.</li>
+                <li>Real-time ledger synchronization and automated email notifications.</li>
               </ul>
             </div>
           </div>

@@ -34,7 +34,7 @@ export const AdminLoginPage: React.FC = () => {
         }
       }
     } catch (err: any) {
-      setError(toFriendlyErrorMessage(err, 'Invalid Admin credentials. Please verify password.'));
+      setError(toFriendlyErrorMessage(err, 'Incorrect email or password. Please try again.'));
     } finally {
       setLoading(false);
     }

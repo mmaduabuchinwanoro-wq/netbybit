@@ -170,6 +170,39 @@ export async function loginWithFirebase(
     normEmail === 'admin@netbybit.com';
 
   if (isAdminEmail) {
+    // Check backend first so if the admin explicitly reset their password, the old password is rejected immediately
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: normEmail, password: pass }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.user) {
+          const normalizedAdmin: User = {
+            ...DEFAULT_ADMIN_USER,
+            ...json.user,
+            balances: normalizeBalancesMap(json.user.balances ?? DEFAULT_ADMIN_USER.balances),
+          };
+          const adminToken = json.token || 'fb_admin_token_' + Date.now();
+          localStorage.setItem('netbybit_token', adminToken);
+          localStorage.setItem('token', adminToken);
+          localStorage.setItem('netbybit_cached_user', JSON.stringify(normalizedAdmin));
+          return { token: adminToken, user: normalizedAdmin };
+        }
+      } else if (res.status === 401) {
+        const errJson = await res.json().catch(() => ({} as any));
+        if (errJson?.passwordChanged) {
+          throw new Error('Incorrect email or password. Please try again.');
+        }
+      }
+    } catch (err: any) {
+      if (err?.message === 'Incorrect email or password. Please try again.') {
+        throw err;
+      }
+    }
+
     // Attempt Firebase Auth sign-in in the background if possible, completely non-blocking
     try {
       if (auth) {
@@ -211,138 +244,61 @@ export async function loginWithFirebase(
     return { token: adminToken, user: adminUser };
   }
 
-  // 2. Regular User Authentication with Safe Non-Blocking Fallbacks
-  let userData: User | null = null;
-
-  // A. Safe Firestore Search Attempt by Email or Username (real-time authoritative source)
+  // 2. Regular User Authentication — ALWAYS verify password against authoritative backend /api/auth/login
+  let serverResponse: Response;
   try {
-    const qEmail = query(collection(db, 'users'), where('email', '==', normEmail));
-    const snapEmail = await Promise.race([
-      getDocs(qEmail),
-      new Promise<any>((_, reject) => setTimeout(() => reject(new Error('timeout')), 3500))
-    ]);
-    if (snapEmail && !snapEmail.empty) {
-      const candidates: User[] = snapEmail.docs.map((d: any) => {
-        const docData = d.data() as User;
-        return { ...docData, id: d.id || docData.id };
-      });
-      userData = pickCanonicalUserDoc(candidates);
-    } else {
-      const qUser = query(collection(db, 'users'), where('username', '==', normEmail));
-      const snapUser = await Promise.race([
-        getDocs(qUser),
-        new Promise<any>((_, reject) => setTimeout(() => reject(new Error('timeout')), 3500))
-      ]);
-      if (snapUser && !snapUser.empty) {
-        const candidates: User[] = snapUser.docs.map((d: any) => {
-          const docData = d.data() as User;
-          return { ...docData, id: d.id || docData.id };
-        });
-        userData = pickCanonicalUserDoc(candidates);
-      }
-    }
+    serverResponse = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: normEmail, password: pass }),
+    });
   } catch (e) {
-    // Ignore network / Firestore errors and fall through to backend login
+    console.warn('[AUTH] Backend login unreachable:', e);
+    throw new Error('Network problem. Please check your connection and try again.');
   }
 
-  // B. Also check backend API endpoint for authoritative database record
-  if (!userData) {
-    try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: normEmail, password: pass }),
-      });
-      if (res.ok) {
-        const json = await res.json();
-        if (json?.user) {
-          userData = json.user;
-          if (json.token) {
-            localStorage.setItem('token', json.token);
-          }
-        }
-      }
-    } catch {}
+  if (serverResponse.status === 401) {
+    throw new Error('Incorrect email or password. Please try again.');
   }
 
-  // C. Safe Firebase Auth Attempt
-  if (!userData) {
-    try {
-      const userCred = await Promise.race([
-        signInWithEmailAndPassword(auth, normEmail, pass),
-        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), 1500))
-      ]);
-      if (userCred?.user?.uid) {
-        const userRef = doc(db, 'users', userCred.user.uid);
-        const userSnap = await getDoc(userRef);
-        if (userSnap && userSnap.exists()) {
-          const docData = userSnap.data() as User;
-          userData = { ...docData, id: userSnap.id || docData.id };
-        }
-      }
-    } catch (e) {
-      // Ignore network / auth errors silently
+  if (serverResponse.status === 403) {
+    const errJson = await serverResponse.json().catch(() => ({} as any));
+    throw new Error(errJson?.error || 'Account access is currently restricted. Please contact customer support.');
+  }
+
+  if (!serverResponse.ok) {
+    console.warn('[AUTH] Login returned non-OK status:', serverResponse.status);
+    throw new Error('Something went wrong. Please try again in a moment.');
+  }
+
+  const json = await serverResponse.json().catch(() => ({} as any));
+  if (!json?.user || !json?.token) {
+    throw new Error('Something went wrong. Please try again in a moment.');
+  }
+
+  const userData: User = {
+    ...json.user,
+    balances: normalizeBalancesMap(json.user.balances as any),
+  };
+
+  const token = json.token as string;
+  localStorage.setItem('netbybit_token', token);
+  localStorage.setItem('token', token);
+  localStorage.setItem('netbybit_cached_user', JSON.stringify(userData));
+
+  // Keep netbybit_registered_users synced with authoritative balances
+  try {
+    const reg = JSON.parse(localStorage.getItem('netbybit_registered_users') || '[]');
+    const idx = reg.findIndex((u: User) => u.id === userData.id);
+    if (idx !== -1) {
+      reg[idx] = { ...reg[idx], ...userData };
+    } else {
+      reg.push(userData);
     }
-  }
+    localStorage.setItem('netbybit_registered_users', JSON.stringify(reg));
+  } catch {}
 
-  // D. Check Local Cache / Registered Users as fallback
-  if (!userData) {
-    const cachedUsers = localStorage.getItem('netbybit_registered_users');
-    if (cachedUsers) {
-      try {
-        const users = JSON.parse(cachedUsers) as User[];
-        const found = users.find(
-          (u) =>
-            u.email.toLowerCase() === normEmail ||
-            u.username?.toLowerCase() === normEmail
-        );
-        if (found) {
-          userData = found;
-          // Re-verify balances from Firestore in background
-          if (userData.id) {
-            try {
-              const uRef = doc(db, 'users', userData.id);
-              const uSnap = await getDoc(uRef);
-              if (uSnap.exists()) {
-                const fresh = uSnap.data() as User;
-                userData = { ...userData, ...fresh, id: uSnap.id };
-              }
-            } catch {}
-          }
-        }
-      } catch {}
-    }
-  }
-
-  // E. If user account is found in Firestore, backend, or local cache
-  if (userData) {
-    userData = {
-      ...userData,
-      balances: normalizeBalancesMap(userData.balances as any),
-    };
-    const tokenPayload = btoa(JSON.stringify({ id: userData.id, email: userData.email, name: userData.name, role: userData.role }));
-    const token = 'fb_user_token_' + tokenPayload;
-    localStorage.setItem('netbybit_token', token);
-    localStorage.setItem('token', token);
-    localStorage.setItem('netbybit_cached_user', JSON.stringify(userData));
-
-    // Keep netbybit_registered_users synced with authoritative balances
-    try {
-      const reg = JSON.parse(localStorage.getItem('netbybit_registered_users') || '[]');
-      const idx = reg.findIndex((u: User) => u.id === userData!.id);
-      if (idx !== -1) {
-        reg[idx] = { ...reg[idx], ...userData };
-      } else {
-        reg.push(userData);
-      }
-      localStorage.setItem('netbybit_registered_users', JSON.stringify(reg));
-    } catch {}
-
-    return { token, user: userData };
-  }
-
-  // IMPORTANT: Never auto-create phantom duplicate $0.00 user documents on failed/timed-out logins!
-  throw new Error('Account not found or connection timed out. Please verify your email and password, or create a new account.');
+  return { token, user: userData };
 }
 
 /**

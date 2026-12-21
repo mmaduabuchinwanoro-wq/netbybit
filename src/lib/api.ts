@@ -2827,7 +2827,8 @@ export const api = {
       } else if (isJson) {
         serverJsonResponded = true;
         const errJson = await res.json().catch(() => ({} as any));
-        throw new Error(errJson.error || `Server rejected update with status ${res.status}`);
+        console.warn('Backend API update returned status:', res.status, errJson);
+        throw new Error(errJson.error || 'Something went wrong. Please try again in a moment.');
       } else {
         console.warn('Backend API update returned non-JSON status:', res.status);
       }
@@ -2933,7 +2934,7 @@ export const api = {
           balanceReversalCommitted = true;
         } catch (dbErr: any) {
           console.error('CRITICAL: Failed to write refunded balance to Firestore:', dbErr);
-          throw new Error('Database Error: Failed to reverse user balance. Cancellation aborted to preserve accounting integrity.');
+          throw new Error('Could not update user balance. Cancellation aborted to keep balances accurate.');
         }
       }
     }
@@ -2989,7 +2990,7 @@ export const api = {
           balanceReversalCommitted = true;
         } catch (dbErr: any) {
           console.error('CRITICAL: Failed to credit swap balance to Firestore:', dbErr);
-          throw new Error('Database Error: Failed to credit user balance. Approval aborted to preserve accounting integrity.');
+          throw new Error('Could not update user balance. Approval aborted to keep balances accurate.');
         }
       }
     }

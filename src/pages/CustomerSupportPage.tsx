@@ -4,6 +4,7 @@ import { SupportTicket, TicketReply } from '../types';
 import { api, dedupeSupportTicket, dedupeTicketReplies, generateReplyId } from '../lib/api';
 import { db } from '../lib/firebase';
 import { doc, onSnapshot, collection, query, where } from 'firebase/firestore';
+import { toFriendlyErrorMessage } from '../lib/errorUtils';
 import {
   ArrowLeft,
   LifeBuoy,
@@ -405,7 +406,7 @@ export const CustomerSupportPage: React.FC = () => {
         await fetchAdminTickets(true);
       }
     } catch (err: any) {
-      setNotification({ type: 'error', text: err.message || 'Failed to start support chat' });
+      setNotification({ type: 'error', text: toFriendlyErrorMessage(err) });
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -457,7 +458,7 @@ export const CustomerSupportPage: React.FC = () => {
       setTickets((prev) => prev.map((t) => (t.id === cleanUpdated.id ? cleanUpdated : t)));
       setAdminTickets((prev) => prev.map((t) => (t.id === cleanUpdated.id ? cleanUpdated : t)));
     } catch (err: any) {
-      alert(err.message || 'Failed to send message');
+      setNotification({ type: 'error', text: toFriendlyErrorMessage(err) });
     } finally {
       replyingRef.current = false;
       setReplying(false);
@@ -473,7 +474,7 @@ export const CustomerSupportPage: React.FC = () => {
         setAdminTickets((prev) => prev.map((t) => (t.id === ticketId ? res.ticket : t)));
       }
     } catch (err: any) {
-      setNotification({ type: 'error', text: err?.message || 'Failed to update conversation status' });
+      setNotification({ type: 'error', text: toFriendlyErrorMessage(err) });
     }
   };
 
@@ -495,7 +496,7 @@ export const CustomerSupportPage: React.FC = () => {
     } catch (err: any) {
       deletedTicketIdsRef.current.delete(ticketId);
       console.error('Staff delete chat error:', err);
-      setNotification({ type: 'error', text: err?.message || 'Failed to delete support chat.' });
+      setNotification({ type: 'error', text: toFriendlyErrorMessage(err) });
     } finally {
       setDeletingChatId(null);
     }
@@ -514,7 +515,7 @@ export const CustomerSupportPage: React.FC = () => {
       setNotification({ type: 'success', text: 'Message deleted from support chat.' });
     } catch (err: any) {
       console.error('Staff delete reply error:', err);
-      setNotification({ type: 'error', text: err?.message || 'Failed to delete message.' });
+      setNotification({ type: 'error', text: toFriendlyErrorMessage(err) });
     } finally {
       setDeletingReplyKey(null);
     }

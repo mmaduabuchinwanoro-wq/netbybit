@@ -146,13 +146,23 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenConnectWallet }) => {
                       ) : (
                         <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
                           {notifications.map((n) => (
-                            <div key={n.id} className="p-2.5 rounded-xl bg-neutral-900/80 border border-neutral-800 text-xs hover:border-amber-500/30 transition-colors">
+                            <button
+                              type="button"
+                              key={n.id}
+                              onClick={() => {
+                                setNotifDropdownOpen(false);
+                                if (/support|ticket/i.test(`${n.title} ${n.message}`)) {
+                                  setActivePage('support');
+                                }
+                              }}
+                              className="w-full text-left p-2.5 rounded-xl bg-neutral-900/80 border border-neutral-800 text-xs hover:border-amber-500/30 transition-colors cursor-pointer"
+                            >
                               <p className="font-bold text-amber-300">{n.title}</p>
                               <p className="text-neutral-300 mt-1 text-[11px] leading-relaxed">{n.message}</p>
                               <span className="text-[9px] text-neutral-500 block mt-1.5 font-mono">
                                 {new Date(n.createdAt).toLocaleString()}
                               </span>
-                            </div>
+                            </button>
                           ))}
                         </div>
                       )}
@@ -237,10 +247,33 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenConnectWallet }) => {
             )}
           </div>
 
-          {/* Mobile menu toggle */}
+          {/* Mobile menu toggle + notification bell */}
           <div className="flex sm:hidden items-center space-x-2">
+            {user && (
+              <div className="relative">
+                <button
+                  onClick={() => {
+                    setNotifDropdownOpen(!notifDropdownOpen);
+                    setMobileMenuOpen(false);
+                  }}
+                  aria-label="Notifications"
+                  className="p-2 rounded-xl bg-neutral-900 border border-neutral-800 text-neutral-300 hover:text-amber-400 hover:border-amber-500/30 transition-all relative"
+                >
+                  <Bell className="w-5 h-5" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-gradient-to-r from-amber-500 to-yellow-400 text-neutral-950 font-black text-[10px] flex items-center justify-center animate-pulse shadow-md">
+                      {unreadCount}
+                    </span>
+                  )}
+                </button>
+              </div>
+            )}
             <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              onClick={() => {
+                setMobileMenuOpen(!mobileMenuOpen);
+                setNotifDropdownOpen(false);
+              }}
+              aria-label="Toggle menu"
               className="p-2 rounded-xl bg-neutral-900 border border-neutral-800 text-neutral-300"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -248,6 +281,42 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenConnectWallet }) => {
           </div>
         </div>
       </div>
+
+      {/* Mobile Notifications Panel */}
+      {user && notifDropdownOpen && (
+        <div className="sm:hidden bg-neutral-950/98 backdrop-blur-2xl border-b border-amber-500/30 px-4 py-3 space-y-3 shadow-2xl">
+          <div className="flex justify-between items-center pb-2 border-b border-neutral-800">
+            <span className="text-xs font-bold text-amber-400">Account Notifications</span>
+            <span className="text-[10px] text-neutral-400 font-mono">{notifications.length} Total</span>
+          </div>
+          <PushNotificationToggle compact label="Phone Push Alerts" />
+          {notifications.length === 0 ? (
+            <p className="text-xs text-neutral-500 py-3 text-center">No new notifications</p>
+          ) : (
+            <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+              {notifications.map((n) => (
+                <button
+                  type="button"
+                  key={n.id}
+                  onClick={() => {
+                    setNotifDropdownOpen(false);
+                    if (/support|ticket/i.test(`${n.title} ${n.message}`)) {
+                      setActivePage('support');
+                    }
+                  }}
+                  className="w-full text-left p-2.5 rounded-xl bg-neutral-900/80 border border-neutral-800 text-xs hover:border-amber-500/30 transition-colors"
+                >
+                  <p className="font-bold text-amber-300">{n.title}</p>
+                  <p className="text-neutral-300 mt-1 text-[11px] leading-relaxed">{n.message}</p>
+                  <span className="text-[9px] text-neutral-500 block mt-1.5 font-mono">
+                    {new Date(n.createdAt).toLocaleString()}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Mobile Menu dropdown */}
       {mobileMenuOpen && (

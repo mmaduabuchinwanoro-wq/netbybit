@@ -4,6 +4,7 @@ import { api, dedupeSupportTicket, dedupeTicketReplies, generateReplyId } from '
 import { SupportTicket } from '../types';
 import { db } from '../lib/firebase';
 import { doc, onSnapshot, collection, query, where } from 'firebase/firestore';
+import { toFriendlyErrorMessage } from '../lib/errorUtils';
 import {
   MessageSquare,
   X,
@@ -145,6 +146,7 @@ export const LiveSupportChatWidget: React.FC = () => {
   const [activeTicket, setActiveTicket] = useState<SupportTicket | null>(null);
   const [inputText, setInputText] = useState('');
   const [sending, setSending] = useState(false);
+  const [chatError, setChatError] = useState<string | null>(null);
   const [copiedMap, setCopiedMap] = useState<Record<string, boolean>>({});
   const [bannerCopied, setBannerCopied] = useState(false);
 
@@ -404,9 +406,11 @@ export const LiveSupportChatWidget: React.FC = () => {
         setActiveTicket(dedupeSupportTicket(ticket));
         setIsGuestStarted(true);
         setInputText('');
+        setChatError(null);
       }
     } catch (err) {
       console.error('Error starting guest chat:', err);
+      setChatError(toFriendlyErrorMessage(err));
     } finally {
       sendingRef.current = false;
       setSending(false);
@@ -421,6 +425,7 @@ export const LiveSupportChatWidget: React.FC = () => {
 
     sendingRef.current = true;
     setSending(true);
+    setChatError(null);
     setInputText('');
 
     const targetTicket = activeTicket;
@@ -532,6 +537,7 @@ export const LiveSupportChatWidget: React.FC = () => {
       }
       setInputText(text);
       console.error('Error sending message:', err);
+      setChatError(toFriendlyErrorMessage(err));
     } finally {
       pendingReplyIdsRef.current.delete(clientReplyId);
       sendingRef.current = false;
@@ -716,6 +722,11 @@ export const LiveSupportChatWidget: React.FC = () => {
                         className="w-full bg-neutral-950 border border-neutral-700 rounded-xl px-3 py-2 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500 transition-colors resize-none"
                       />
                     </div>
+                    {chatError && (
+                      <p className="text-[11px] text-red-400 bg-red-500/10 border border-red-500/25 rounded-xl px-3 py-2">
+                        {chatError}
+                      </p>
+                    )}
                     <button
                       type="submit"
                       disabled={sending || !guestEmail.trim() || !inputText.trim()}
@@ -914,12 +925,20 @@ export const LiveSupportChatWidget: React.FC = () => {
           {/* INPUT BAR (WHEN EXPANDED & READY TO CHAT) */}
           {!isMinimized && (user || isGuestStarted) && (
             <div className="p-3 bg-neutral-900 border-t border-amber-500/20 shrink-0">
+              {chatError && (
+                <p className="mb-2 text-[11px] text-red-400 bg-red-500/10 border border-red-500/25 rounded-xl px-3 py-1.5">
+                  {chatError}
+                </p>
+              )}
               <form onSubmit={handleSendMessage} className="flex items-center space-x-2">
                 <input
                   type="text"
                   value={inputText}
                   disabled={sending}
-                  onChange={(e) => setInputText(e.target.value)}
+                  onChange={(e) => {
+                    setInputText(e.target.value);
+                    if (chatError) setChatError(null);
+                  }}
                   placeholder={sending ? 'Sending...' : 'Type your message...'}
                   className="flex-1 bg-neutral-950 border border-neutral-700/80 rounded-2xl px-3.5 py-2.5 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-amber-500 transition-colors disabled:opacity-60"
                 />

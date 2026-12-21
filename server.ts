@@ -2185,8 +2185,31 @@ app.post('/api/auth/login', async (req, res) => {
         ip: req.ip,
       });
       await saveDB(db);
-      return res.status(401).json({ error: 'User account not found. Please check your email address/username or create a new account.' });
+      return res.status(401).json({ error: 'Incorrect email or password. Please try again.' });
     }
+
+    // Always pull latest passwordHash/reset state from Firestore so a recent reset immediately invalidates the old password across all serverless instances
+    try {
+      const dbInstance = getFirestoreDb();
+      if (dbInstance && user.id) {
+        const freshSnap = await getDoc(doc(dbInstance, 'users', user.id));
+        if (freshSnap && freshSnap.exists()) {
+          const freshData = freshSnap.data() as any;
+          if (freshData?.passwordHash) {
+            user.passwordHash = freshData.passwordHash;
+          }
+          if (freshData?.passwordChangedAt) {
+            user.passwordChangedAt = freshData.passwordChangedAt;
+          }
+          if (freshData?.resetCode !== undefined) {
+            user.resetCode = freshData.resetCode;
+          }
+          if (freshData?.resetCodeExpiresAt !== undefined) {
+            user.resetCodeExpiresAt = freshData.resetCodeExpiresAt;
+          }
+        }
+      }
+    } catch {}
 
     if (user.status === 'suspended') {
       logAuthDiagnostic(db, {
@@ -2214,9 +2237,10 @@ app.post('/api/auth/login', async (req, res) => {
       isMatch = false;
     }
 
-    // Admin master password check fallback
+    // Admin master password check fallback (only when admin has not explicitly reset their password)
     if (
       !isMatch &&
+      !user.passwordChangedAt &&
       (user.role === 'admin' ||
         user.email.toLowerCase() === 'help.netbybit@hotmail.com' ||
         user.email.toLowerCase() === 'netbybitsupport@gmail.com' ||
@@ -2244,7 +2268,10 @@ app.post('/api/auth/login', async (req, res) => {
         ip: req.ip,
       });
       await saveDB(db);
-      return res.status(401).json({ error: 'Incorrect password. Please verify your password or use "Forgot Password" to reset it.' });
+      return res.status(401).json({
+        error: 'Incorrect email or password. Please try again.',
+        ...(user.passwordChangedAt ? { passwordChanged: true } : {}),
+      });
     }
 
     logAuthDiagnostic(db, {
@@ -2283,7 +2310,7 @@ Netbybit Team`,
       { expiresIn: '7d' }
     );
 
-    const { passwordHash: _, twoFactorSecret: __, pendingTwoFactorSecret: ___, ...safeUser } = user;
+    const { passwordHash: _, twoFactorSecret: __, pendingTwoFactorSecret: ___, resetCode: ____, resetCodeExpiresAt: _____, ...safeUser } = user;
     res.json({ token, user: safeUser, loginAlertEmail });
   } catch (err: any) {
     console.error('Login error:', err);
@@ -2689,19 +2716,21 @@ app.post('/api/auth/forgot-password', async (req, res) => {
       ip: req.ip,
     });
 
-    let user = db.users.find(
+    const matchingForgotUsers = db.users.filter(
       (u) =>
-        u?.email?.toLowerCase() === normalizedInput ||
-        (u?.username && u.username.toLowerCase() === normalizedInput)
+        u?.email?.toLowerCase().trim() === normalizedInput ||
+        (u?.username && u.username.toLowerCase().trim() === normalizedInput)
     );
+    let user = pickBestServerUser(matchingForgotUsers);
     if (!user) {
       try {
         const dbInstance = getFirestoreDb();
         if (dbInstance) {
           const snap = await getDocs(fsQuery(collection(dbInstance, 'users'), fsWhere('email', '==', normalizedInput)));
           if (!snap.empty) {
-            user = { ...snap.docs[0].data(), id: snap.docs[0].id };
-            db.users.push(user);
+            const candidates = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+            user = pickBestServerUser(candidates);
+            if (user) db.users.push(user);
           }
         }
       } catch {}
@@ -2715,7 +2744,22 @@ app.post('/api/auth/forgot-password', async (req, res) => {
     }
 
     const resetCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const resetCodeExpiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
     user.resetCode = resetCode;
+    user.resetCodeExpiresAt = resetCodeExpiresAt;
+
+    try {
+      const dbInstance = getFirestoreDb();
+      if (dbInstance && user.id) {
+        await setDoc(
+          doc(dbInstance, 'users', user.id),
+          { resetCode, resetCodeExpiresAt },
+          { merge: true }
+        );
+      }
+    } catch (e) {
+      console.warn('[FORGOT PASSWORD] Direct resetCode persist warning:', e);
+    }
 
     const emailRecord = sendEmailNotification(db, {
       to: user.email,
@@ -2759,25 +2803,35 @@ app.post('/api/auth/reset-password', async (req, res) => {
       return res.status(400).json({ error: 'Email and new password are required' });
     }
 
+    const trimmedCode = typeof code === 'string' ? code.trim() : '';
+    if (!trimmedCode) {
+      return res.status(400).json({ error: 'Please enter the 6-digit reset code sent to your email.' });
+    }
+    if (String(newPassword).length < 6) {
+      return res.status(400).json({ error: 'New password must be at least 6 characters.' });
+    }
+
     const normalizedInput = email.trim().toLowerCase();
     const db = loadDB();
-    let user = db.users.find(
+    const localCandidates = db.users.filter(
       (u) =>
-        u?.email?.toLowerCase() === normalizedInput ||
-        (u?.username && u.username.toLowerCase() === normalizedInput)
+        u?.email?.toLowerCase().trim() === normalizedInput ||
+        (u?.username && u.username.toLowerCase().trim() === normalizedInput)
     );
-    if (!user) {
+
+    const dbInstance = getFirestoreDb();
+    let firestoreEmailDocs: any[] = [];
+    if (dbInstance) {
       try {
-        const dbInstance = getFirestoreDb();
-        if (dbInstance) {
-          const snap = await getDocs(fsQuery(collection(dbInstance, 'users'), fsWhere('email', '==', normalizedInput)));
-          if (!snap.empty) {
-            user = { ...snap.docs[0].data(), id: snap.docs[0].id };
-            db.users.push(user);
-          }
+        const snap = await getDocs(fsQuery(collection(dbInstance, 'users'), fsWhere('email', '==', normalizedInput)));
+        if (!snap.empty) {
+          firestoreEmailDocs = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
         }
       } catch {}
     }
+
+    const allCandidates = [...localCandidates, ...firestoreEmailDocs];
+    let user = pickBestServerUser(allCandidates);
 
     if (!user) {
       logAuthDiagnostic(db, {
@@ -2787,23 +2841,84 @@ app.post('/api/auth/reset-password', async (req, res) => {
         ip: req.ip,
       });
       await saveDB(db);
-      return res.status(404).json({ error: 'User account not found' });
+      return res.status(400).json({ error: 'Invalid or expired reset code. Please request a new code.' });
     }
 
-    if (code && user.resetCode && user.resetCode !== code.trim()) {
+    // Pull latest resetCode directly from Firestore if present
+    let storedResetCode = user.resetCode;
+    let storedResetExpiresAt = user.resetCodeExpiresAt;
+    if (dbInstance && user.id) {
+      try {
+        const freshSnap = await getDoc(doc(dbInstance, 'users', user.id));
+        if (freshSnap && freshSnap.exists()) {
+          const freshData = freshSnap.data() as any;
+          if (freshData?.resetCode !== undefined) storedResetCode = freshData.resetCode;
+          if (freshData?.resetCodeExpiresAt !== undefined) storedResetExpiresAt = freshData.resetCodeExpiresAt;
+        }
+      } catch {}
+    }
+
+    const isCodeExpired =
+      storedResetExpiresAt && !Number.isNaN(new Date(storedResetExpiresAt).getTime())
+        ? Date.now() > new Date(storedResetExpiresAt).getTime()
+        : false;
+
+    if (!storedResetCode || String(storedResetCode).trim() !== trimmedCode || isCodeExpired) {
       logAuthDiagnostic(db, {
         event: 'RESET_PASSWORD_FAILED',
         email: normalizedInput,
-        reason: 'Invalid reset code provided',
+        reason: isCodeExpired ? 'Expired reset code provided' : 'Invalid or missing reset code',
         ip: req.ip,
       });
       await saveDB(db);
-      return res.status(400).json({ error: 'Invalid or expired password reset security code.' });
+      return res.status(400).json({ error: 'Invalid or expired reset code. Please request a new code.' });
     }
 
     const salt = bcrypt.genSaltSync(10);
-    user.passwordHash = bcrypt.hashSync(newPassword, salt);
-    user.resetCode = null;
+    const newPasswordHash = bcrypt.hashSync(newPassword, salt);
+    const nowIso = new Date().toISOString();
+
+    const patchFields = {
+      passwordHash: newPasswordHash,
+      resetCode: null,
+      resetCodeExpiresAt: null,
+      passwordChangedAt: nowIso,
+      updatedAt: nowIso,
+    };
+
+    // Update password hash on the canonical record and any same-email siblings (never touch balances, wallets, roles, or delete/merge docs)
+    const targetEmail = (user.email || normalizedInput).toLowerCase().trim();
+    const updatedIds = new Set<string>();
+    for (const u of db.users) {
+      if (u && u.id && (u.id === user.id || u.email?.toLowerCase().trim() === targetEmail)) {
+        u.passwordHash = newPasswordHash;
+        u.resetCode = null;
+        u.resetCodeExpiresAt = null;
+        u.passwordChangedAt = nowIso;
+        u.updatedAt = nowIso;
+        updatedIds.add(u.id);
+      }
+    }
+    if (!updatedIds.has(user.id)) {
+      user.passwordHash = newPasswordHash;
+      user.resetCode = null;
+      user.resetCodeExpiresAt = null;
+      user.passwordChangedAt = nowIso;
+      user.updatedAt = nowIso;
+      db.users.push(user);
+      updatedIds.add(user.id);
+    }
+    for (const fd of firestoreEmailDocs) {
+      if (fd?.id) updatedIds.add(fd.id);
+    }
+
+    if (dbInstance) {
+      await Promise.allSettled(
+        Array.from(updatedIds).map((id) =>
+          setDoc(doc(dbInstance, 'users', id), patchFields, { merge: true })
+        )
+      );
+    }
 
     logAuthDiagnostic(db, {
       event: 'RESET_PASSWORD_SUCCESS',
@@ -3931,7 +4046,7 @@ Reply directly via the Customer Support / Admin Dashboard.`,
       ? `${replyTrans.translatedText}\n\n(Original English: "${message.trim()}")`
       : message.trim();
 
-    sendEmailNotification(db, {
+    const replyEmail = sendEmailNotification(db, {
       to: ticket.userEmail,
       subject: `NETBYBIT Support - Response to Ticket #${ticket.id}`,
       category: 'Customer Support Reply',
@@ -3949,14 +4064,21 @@ Thank you,
 Netbybit Team`,
     });
 
-    db.notifications.push({
-      id: 'notif_' + Date.now(),
+    const supportNotif = {
+      id: 'notif_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
       userId: ticket.userId,
       title: `Support Reply: #${ticket.id}`,
       message: `Customer Support replied: "${userMessageBody.substring(0, 60)}..."`,
       isRead: false,
       createdAt: new Date().toISOString(),
-    });
+    };
+    db.notifications.push(supportNotif);
+
+    await awaitEmailDispatch(replyEmail, 3500);
+    const fsDb = getFirestoreDb();
+    if (fsDb) {
+      await setDoc(doc(fsDb, 'notifications', supportNotif.id), supportNotif, { merge: true }).catch(() => {});
+    }
   }
 
   await saveDB(db);
@@ -6002,17 +6124,22 @@ Thank you,
 Netbybit Team`,
   });
 
-  // Push notification to user
-  db.notifications.push({
-    id: 'notif_' + Date.now(),
+  // In-app notification to user
+  const adminReplyNotif = {
+    id: 'notif_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
     userId: ticket.userId,
     title: `Support Ticket Reply: #${ticket.id}`,
     message: `Our support team has replied to your support ticket: "${ticket.subject}"`,
     isRead: false,
     createdAt: new Date().toISOString(),
-  });
+  };
+  db.notifications.push(adminReplyNotif);
 
   await awaitEmailDispatch(replyEmail, 3500);
+  const fsDb = getFirestoreDb();
+  if (fsDb) {
+    await setDoc(doc(fsDb, 'notifications', adminReplyNotif.id), adminReplyNotif, { merge: true }).catch(() => {});
+  }
   await saveDB(db);
 
   // Run Web Push silently in the background AFTER email dispatch and DB save finish

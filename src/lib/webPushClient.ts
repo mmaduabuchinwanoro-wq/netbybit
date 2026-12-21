@@ -1,3 +1,5 @@
+import { toFriendlyErrorMessage } from './errorUtils';
+
 export interface PushStatusInfo {
   supported: boolean;
   permission: NotificationPermission | 'unsupported';
@@ -146,11 +148,10 @@ export async function enableWebPush(): Promise<{ success: boolean; message: stri
     const keyRes = await fetch('/api/push/public-key', { cache: 'no-store' });
     const keyData = await keyRes.json();
     if (!keyRes.ok || !keyData?.publicKey) {
+      console.warn('[PUSH] Public key unavailable:', keyData?.reason || keyRes.status);
       return {
         success: false,
-        message: keyData?.reason
-          ? `Push key unavailable (${keyData.reason}).`
-          : 'Push notification key is not available yet.',
+        message: 'Push alerts are temporarily unavailable. Please try again later.',
       };
     }
 
@@ -182,14 +183,24 @@ export async function enableWebPush(): Promise<{ success: boolean; message: stri
     });
     const saveJson = await saveRes.json();
     if (!saveRes.ok || !saveJson?.success) {
-      return { success: false, message: saveJson?.error || `Could not save notification subscription (${saveRes.status}).` };
+      console.warn('[PUSH] Save subscription failed:', saveRes.status, saveJson?.error);
+      return {
+        success: false,
+        message: toFriendlyErrorMessage(
+          saveJson?.error || `Request failed with status ${saveRes.status}`,
+          'Something went wrong. Please try again in a moment.'
+        ),
+      };
     }
 
     const status = await getPushStatus();
     return { success: true, message: 'Phone/browser push alerts enabled for this device.', status };
   } catch (err: any) {
     console.warn('[PUSH] Enable failed:', err);
-    return { success: false, message: err?.message || 'Could not enable push notifications.' };
+    return {
+      success: false,
+      message: toFriendlyErrorMessage(err, 'Something went wrong. Please try again in a moment.'),
+    };
   }
 }
 
@@ -218,7 +229,10 @@ export async function disableWebPush(): Promise<{ success: boolean; message: str
     return { success: true, message: 'Push notifications turned off for this device.', status };
   } catch (err: any) {
     console.warn('[PUSH] Disable failed:', err);
-    return { success: false, message: err?.message || 'Could not disable push notifications.' };
+    return {
+      success: false,
+      message: toFriendlyErrorMessage(err, 'Something went wrong. Please try again in a moment.'),
+    };
   }
 }
 
@@ -239,14 +253,21 @@ export async function sendTestPushNotification(): Promise<{ success: boolean; me
     if (json?.sent > 0) {
       return { success: true, message: `Test notification sent to ${json.sent} device(s).` };
     }
+    if (json?.lastError || json?.error) {
+      console.warn('[PUSH] Test notification error:', json?.lastError || json?.error);
+    }
     return {
       success: false,
-      message:
-        json?.lastError ||
-        json?.error ||
-        'No active push subscription found on this device yet. Enable alerts first.',
+      message: json?.lastError
+        ? toFriendlyErrorMessage(json.lastError, 'Could not send a test notification right now. Please try again in a moment.')
+        : json?.error
+        ? toFriendlyErrorMessage(json.error, 'No active push subscription found on this device yet. Enable alerts first.')
+        : 'No active push subscription found on this device yet. Enable alerts first.',
     };
   } catch (err: any) {
-    return { success: false, message: err?.message || 'Test notification could not be sent.' };
+    return {
+      success: false,
+      message: toFriendlyErrorMessage(err, 'Something went wrong. Please try again in a moment.'),
+    };
   }
 }
