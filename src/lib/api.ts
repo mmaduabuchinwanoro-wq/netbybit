@@ -38,6 +38,7 @@ import {
   where,
   orderBy,
   onSnapshot,
+  serverTimestamp,
 } from 'firebase/firestore';
 
 const getApiBase = (): string => {
@@ -1925,26 +1926,67 @@ export const api = {
       try {
         const q = query(collection(db, 'notifications'), where('userId', '==', currentUser.id));
         const snap = await getDocs(q);
-        snap.forEach((d) => list.push(d.data() as Notification));
+        snap.forEach((d) => {
+          const data = d.data() as Notification;
+          if (!data) return;
+          const item: Notification = { ...data, id: data.id || d.id };
+          if (item.isRead === true || item.read === true) return;
+          list.push(item);
+        });
       } catch {}
     }
 
-    if (list.length === 0) {
-      return [
-        {
-          id: 'notif_welcome',
-          userId: currentUser?.id || 'usr_local',
-          title: 'Welcome to NETBYBIT Wallet',
-          message: 'Your multi-chain non-custodial crypto wallet is active and fully functional.',
-          type: 'system',
-          isRead: false,
-          createdAt: new Date().toISOString(),
-        },
-      ];
+    list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+    return list;
+  },
+
+  markNotificationsRead: async (notificationIds: string[]): Promise<void> => {
+    const cleanIds = Array.from(
+      new Set(
+        (notificationIds || [])
+          .map((id) => (typeof id === 'string' ? id.trim() : ''))
+          .filter((id) => id.length > 0 && id.length <= 120)
+      )
+    );
+    if (cleanIds.length === 0) return;
+
+    const tasks: Promise<any>[] = [];
+
+    // 1. Update Firestore documents directly with serverTimestamp so real-time listeners sync immediately
+    if (db) {
+      for (const id of cleanIds) {
+        tasks.push(
+          setDoc(
+            doc(db, 'notifications', id),
+            { isRead: true, read: true, readAt: serverTimestamp() },
+            { merge: true }
+          ).catch((err) => {
+            console.warn('[NOTIFICATIONS] Firestore mark-read note:', err?.message || err);
+          })
+        );
+      }
     }
 
-    list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-    return list;
+    // 2. Also update backend API idempotently (enforces ownership check & keeps server cache in sync)
+    try {
+      const token = getAuthToken() || localStorage.getItem('token') || localStorage.getItem('netbybit_token');
+      if (token) {
+        tasks.push(
+          fetch('/api/notifications/mark-read', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ ids: cleanIds }),
+          }).catch((err) => {
+            console.warn('[NOTIFICATIONS] API mark-read note:', err?.message || err);
+          })
+        );
+      }
+    } catch {}
+
+    await Promise.allSettled(tasks);
   },
 
   // Admin Features

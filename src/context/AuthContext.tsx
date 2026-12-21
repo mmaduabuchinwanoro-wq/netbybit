@@ -64,6 +64,7 @@ interface AuthContextType {
   refreshNetworkFees: () => Promise<void>;
   refreshPrices: (isBackground?: boolean) => Promise<void>;
   refreshNotifications: () => Promise<void>;
+  markNotificationsAsRead: (ids?: string[]) => Promise<void>;
   calculateTotalUsdBalance: (userBalances?: Record<string, number>) => number;
   getValidAssetPrice: (assetId: string) => number;
   lastValidTotalUsd: number;
@@ -106,6 +107,42 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [lastPriceUpdate, setLastPriceUpdate] = useState<string | null>(null);
   const [priceProvider, setPriceProvider] = useState<string>('Live Market Feed');
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const readNotifIdsRef = useRef<Set<string>>(new Set());
+  const readNotifUserIdRef = useRef<string | null>(null);
+
+  const loadReadNotifIds = (uid?: string | null): Set<string> => {
+    if (!uid) return new Set();
+    if (readNotifUserIdRef.current === uid) return readNotifIdsRef.current;
+    readNotifUserIdRef.current = uid;
+    const next = new Set<string>();
+    try {
+      const raw = localStorage.getItem(`netbybit_read_notif_ids_${uid}`);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          parsed.forEach((id) => {
+            if (typeof id === 'string' && id) next.add(id);
+          });
+        }
+      }
+    } catch {}
+    readNotifIdsRef.current = next;
+    return next;
+  };
+
+  const persistReadNotifIds = (uid: string, set: Set<string>) => {
+    try {
+      const trimmed = Array.from(set).slice(-300);
+      localStorage.setItem(`netbybit_read_notif_ids_${uid}`, JSON.stringify(trimmed));
+    } catch {}
+  };
+
+  const filterUnreadNotifications = (list: Notification[], uid?: string | null): Notification[] => {
+    const readSet = loadReadNotifIds(uid);
+    return list
+      .filter((n) => n && n.id && n.isRead !== true && n.read !== true && !readSet.has(n.id))
+      .sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+  };
   const [loading, setLoading] = useState(true);
   const [pricesLoading, setPricesLoading] = useState(false);
   const [marketDataUnavailable, setMarketDataUnavailable] = useState(false);
@@ -347,12 +384,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const refreshNotifications = async () => {
-    if (!user) return;
+    if (!user?.id) return;
     try {
       const data = await api.getNotifications();
-      setNotifications(data);
+      setNotifications(filterUnreadNotifications(data, user.id));
     } catch (err) {
       console.error('Failed to fetch notifications', err);
+    }
+  };
+
+  const markNotificationsAsRead = async (ids?: string[]) => {
+    if (!user?.id) return;
+    const targetIds: string[] = Array.from(
+      new Set<string>(
+        (ids && ids.length > 0 ? ids : notifications.map((n) => n.id)).filter(
+          (id): id is string => typeof id === 'string' && id.trim().length > 0
+        )
+      )
+    );
+    if (targetIds.length === 0) return;
+
+    const readSet = loadReadNotifIds(user.id);
+    targetIds.forEach((id) => readSet.add(id));
+    persistReadNotifIds(user.id, readSet);
+
+    // Immediately drop unread items and bell badge to 0 across desktop & mobile headers
+    setNotifications((prev) => prev.filter((n) => !readSet.has(n.id) && n.isRead !== true && n.read !== true));
+
+    try {
+      await api.markNotificationsRead(targetIds);
+    } catch (err) {
+      console.warn('Could not persist read status:', err);
     }
   };
 
@@ -449,12 +511,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [user]);
 
-  // Real-time Firestore listener for user in-app notifications (support replies, alerts)
+  // Real-time Firestore listener for active/unread user notifications (support replies, balance alerts)
   useEffect(() => {
-    if (!db || !user?.id) return;
+    if (!db || !user?.id) {
+      setNotifications([]);
+      return;
+    }
+    const activeUserId = user.id;
+    loadReadNotifIds(activeUserId);
     let unsubNotifs: (() => void) | null = null;
     try {
-      const qNotifs = query(collection(db, 'notifications'), where('userId', '==', user.id));
+      const qNotifs = query(collection(db, 'notifications'), where('userId', '==', activeUserId));
       unsubNotifs = onSnapshot(
         qNotifs,
         (snap) => {
@@ -463,10 +530,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             const data = d.data() as Notification;
             if (data) list.push({ ...data, id: data.id || d.id });
           });
-          if (list.length > 0) {
-            list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
-            setNotifications(list);
-          }
+          setNotifications(filterUnreadNotifications(list, activeUserId));
         },
         (err) => {
           console.warn('Firestore notifications listener notice:', err?.message || err);
@@ -857,7 +921,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return 0;
   };
 
-  const unreadCount = notifications.filter((n) => !n.isRead).length;
+  const unreadCount = notifications.filter((n) => n.isRead !== true && n.read !== true).length;
 
   return (
     <AuthContext.Provider
@@ -900,6 +964,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         refreshNetworkFees,
         refreshPrices,
         refreshNotifications,
+        markNotificationsAsRead,
         calculateTotalUsdBalance,
         getValidAssetPrice,
         lastValidTotalUsd: lastValidPortfolioUsdRef.current,

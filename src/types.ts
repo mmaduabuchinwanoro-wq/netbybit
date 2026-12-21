@@ -260,6 +260,8 @@ export interface Notification {
   title: string;
   message: string;
   isRead: boolean;
+  read?: boolean;
+  readAt?: string | null;
   type?: string;
   createdAt: string;
 }

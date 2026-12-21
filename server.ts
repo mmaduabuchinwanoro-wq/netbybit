@@ -2139,6 +2139,111 @@ This is an automated system notification.`,
   }
 });
 
+// Mark user's own notifications as read idempotently (never deletes records or alters balances/sessions)
+app.post('/api/notifications/mark-read', authMiddleware, async (req: any, res) => {
+  try {
+    const requesterId = req.user?.id;
+    if (!requesterId) {
+      return res.status(401).json({ error: 'Please refresh the page and try again.' });
+    }
+
+    const rawIds = Array.isArray(req.body?.ids) ? req.body.ids : null;
+    const requestedSet: Set<string> | null = rawIds
+      ? new Set<string>(
+          rawIds
+            .map((id: any) => (typeof id === 'string' ? id.trim() : ''))
+            .filter((id: string) => id.length > 0 && id.length <= 120)
+            .slice(0, 100)
+        )
+      : null;
+
+    const nowIso = new Date().toISOString();
+    const db = loadDB();
+    if (!Array.isArray(db.notifications)) {
+      db.notifications = [];
+    }
+
+    const markedIds: string[] = [];
+    for (const n of db.notifications) {
+      if (!n || !n.id) continue;
+      if (n.userId !== requesterId) continue;
+      if (requestedSet && !requestedSet.has(n.id)) continue;
+      if (n.isRead !== true || n.read !== true) {
+        n.isRead = true;
+        n.read = true;
+        if (!n.readAt) n.readAt = nowIso;
+        markedIds.push(n.id);
+      } else if (!requestedSet || requestedSet.has(n.id)) {
+        markedIds.push(n.id);
+      }
+    }
+
+    // Persist directly to Firestore (strictly verifying ownership before updating)
+    const fsDb = getFirestoreDb();
+    if (fsDb) {
+      const firestoreTargets = new Set<string>(markedIds);
+      if (requestedSet) {
+        for (const id of requestedSet) {
+          firestoreTargets.add(id);
+        }
+      }
+      const writes: Promise<any>[] = [];
+      for (const id of firestoreTargets) {
+        writes.push(
+          getDoc(doc(fsDb, 'notifications', id))
+            .then((snap) => {
+              if (!snap.exists()) return;
+              const data = snap.data() as any;
+              if (data?.userId !== requesterId) return;
+              if (data?.isRead === true && data?.read === true && data?.readAt) return;
+              return setDoc(
+                doc(fsDb, 'notifications', id),
+                { isRead: true, read: true, readAt: data?.readAt || nowIso },
+                { merge: true }
+              );
+            })
+            .catch(() => {})
+        );
+      }
+      // If no specific IDs were passed, also mark any Firestore-only unread notifications owned by requester
+      if (!requestedSet) {
+        try {
+          const snap = await getDocs(
+            fsQuery(collection(fsDb, 'notifications'), fsWhere('userId', '==', requesterId))
+          );
+          snap.forEach((docSnap) => {
+            const data = docSnap.data() as any;
+            if (data?.isRead === true && data?.read === true) return;
+            const localMatch = db.notifications.find((item) => item?.id === docSnap.id);
+            if (localMatch) {
+              localMatch.isRead = true;
+              localMatch.read = true;
+              if (!localMatch.readAt) localMatch.readAt = nowIso;
+            }
+            if (!markedIds.includes(docSnap.id)) markedIds.push(docSnap.id);
+            writes.push(
+              setDoc(
+                doc(fsDb, 'notifications', docSnap.id),
+                { isRead: true, read: true, readAt: data?.readAt || nowIso },
+                { merge: true }
+              ).catch(() => {})
+            );
+          });
+        } catch {}
+      }
+      if (writes.length > 0) {
+        await Promise.allSettled(writes);
+      }
+    }
+
+    await saveDB(db);
+    return res.json({ success: true, markedCount: markedIds.length, markedIds });
+  } catch (err) {
+    console.error('[NOTIFICATIONS MARK-READ ERROR]', err);
+    return res.status(500).json({ error: 'Something went wrong. Please try again in a moment.' });
+  }
+});
+
 // Auth: Login
 app.post('/api/auth/login', async (req, res) => {
   try {
