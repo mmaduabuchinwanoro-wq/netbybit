@@ -47,27 +47,29 @@
     <!-- Service Worker Auto-Registration Script -->
     <script>
       if ('serviceWorker' in navigator) {
-        var hadController = Boolean(navigator.serviceWorker.controller);
         window.addEventListener('load', function() {
-          navigator.serviceWorker.register('/sw.js?v=6', { updateViaCache: 'none' })
+          navigator.serviceWorker.getRegistrations()
+            .then(function(registrations) {
+              return Promise.all(
+                registrations.map(function(reg) {
+                  var scriptUrl = (reg.active && reg.active.scriptURL) || (reg.installing && reg.installing.scriptURL) || (reg.waiting && reg.waiting.scriptURL) || '';
+                  if (scriptUrl.indexOf('/sw.js?') !== -1) {
+                    return reg.unregister().catch(function() {});
+                  }
+                  return reg.update().catch(function() {});
+                })
+              );
+            })
+            .catch(function() {})
+            .then(function() {
+              return navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+            })
             .then(function(reg) {
-              reg.update().catch(function() {});
-              console.log('[PWA] ServiceWorker registered with scope:', reg.scope);
+              return reg.update().catch(function() {});
             })
             .catch(function(err) {
               console.warn('[PWA] ServiceWorker registration failed:', err);
             });
-        });
-
-        var hasReloadedForSw = false;
-        navigator.serviceWorker.addEventListener('controllerchange', function() {
-          if (!hadController || hasReloadedForSw) return;
-          try {
-            if (sessionStorage.getItem('nbb_sw_reloaded_v6') === '1') return;
-            sessionStorage.setItem('nbb_sw_reloaded_v6', '1');
-          } catch (e) {}
-          hasReloadedForSw = true;
-          window.location.reload();
         });
       }
 
