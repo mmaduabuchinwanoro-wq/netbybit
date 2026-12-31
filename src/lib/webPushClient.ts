@@ -156,9 +156,14 @@ export async function enableWebPush(): Promise<{ success: boolean; message: stri
     }
 
     const expectedKey = urlBase64ToUint8Array(keyData.publicKey);
-    const reg = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
-    await reg.update().catch(() => {});
-    const readyReg = await navigator.serviceWorker.ready;
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (!reg) {
+      return {
+        success: false,
+        message: 'Browser push alerts are temporarily unavailable. Please try again later.',
+      };
+    }
+    const readyReg = reg;
 
     let subscription = await readyReg.pushManager.getSubscription();
     if (subscription && !arrayBuffersEqual(subscription.options?.applicationServerKey, expectedKey)) {
