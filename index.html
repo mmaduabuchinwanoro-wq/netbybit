@@ -47,8 +47,9 @@
     <!-- Service Worker Auto-Registration Script -->
     <script>
       if ('serviceWorker' in navigator) {
+        var hadController = Boolean(navigator.serviceWorker.controller);
         window.addEventListener('load', function() {
-          navigator.serviceWorker.register('/sw.js')
+          navigator.serviceWorker.register('/sw.js?v=6', { updateViaCache: 'none' })
             .then(function(reg) {
               reg.update().catch(function() {});
               console.log('[PWA] ServiceWorker registered with scope:', reg.scope);
@@ -60,10 +61,10 @@
 
         var hasReloadedForSw = false;
         navigator.serviceWorker.addEventListener('controllerchange', function() {
-          if (hasReloadedForSw) return;
+          if (!hadController || hasReloadedForSw) return;
           try {
-            if (sessionStorage.getItem('nbb_sw_reloaded') === '1') return;
-            sessionStorage.setItem('nbb_sw_reloaded', '1');
+            if (sessionStorage.getItem('nbb_sw_reloaded_v6') === '1') return;
+            sessionStorage.setItem('nbb_sw_reloaded_v6', '1');
           } catch (e) {}
           hasReloadedForSw = true;
           window.location.reload();

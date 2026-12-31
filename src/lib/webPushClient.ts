@@ -156,7 +156,7 @@ export async function enableWebPush(): Promise<{ success: boolean; message: stri
     }
 
     const expectedKey = urlBase64ToUint8Array(keyData.publicKey);
-    const reg = await navigator.serviceWorker.register('/sw.js');
+    const reg = await navigator.serviceWorker.register('/sw.js?v=6', { updateViaCache: 'none' });
     await reg.update().catch(() => {});
     const readyReg = await navigator.serviceWorker.ready;
 

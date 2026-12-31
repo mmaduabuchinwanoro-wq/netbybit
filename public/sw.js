@@ -1,5 +1,5 @@
 // NETBYBIT Service Worker - Mobile & Tablet Progressive Web App
-const CACHE_NAME = 'netbybit-pwa-v5';
+const CACHE_NAME = 'netbybit-pwa-v6';
 const ASSETS_TO_CACHE = [
   '/manifest.webmanifest?v=2',
   '/apple-touch-icon.png?v=2',
@@ -10,72 +10,153 @@ const ASSETS_TO_CACHE = [
   '/favicon.ico?v=2'
 ];
 
-// Service Worker Install Event
+const OFFLINE_HTML = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>NETBYBIT – Connection Interrupted</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #09090b; color: #f4f4f5; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 24px; box-sizing: border-box; text-align: center; }
+      .card { max-width: 360px; width: 100%; background: #111114; border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 20px; padding: 28px 22px; }
+      h1 { font-size: 18px; margin: 0 0 10px; color: #fbbf24; }
+      p { font-size: 13px; line-height: 1.5; color: #a1a1aa; margin: 0 0 20px; }
+      button { width: 100%; padding: 12px 16px; border: 0; border-radius: 12px; font-weight: 700; font-size: 13px; color: #09090b; background: linear-gradient(90deg, #f59e0b, #facc15); cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>Connection Problem</h1>
+      <p>Network problem. Please check your connection and try again.</p>
+      <button type="button" onclick="window.location.reload()">Try Again</button>
+    </div>
+  </body>
+</html>`;
+
+function createOfflineHtmlResponse() {
+  return new Response(OFFLINE_HTML, {
+    status: 503,
+    statusText: 'Service Unavailable',
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store'
+    }
+  });
+}
+
+// Service Worker Install Event (resilient so one slow icon never blocks upgrade)
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_TO_CACHE);
-    }).then(() => self.skipWaiting())
+    caches
+      .open(CACHE_NAME)
+      .then((cache) =>
+        Promise.allSettled(
+          ASSETS_TO_CACHE.map((assetUrl) =>
+            fetch(assetUrl, { cache: 'no-cache' })
+              .then((res) => (res && res.ok ? cache.put(assetUrl, res) : null))
+              .catch(() => null)
+          )
+        )
+      )
+      .then(() => self.skipWaiting())
   );
 });
 
-// Service Worker Activate Event
+// Service Worker Activate Event (delete all older caches immediately)
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((cache) => {
-          if (cache !== CACHE_NAME) {
-            return caches.delete(cache);
-          }
-        })
-      );
-    }).then(() => self.clients.claim())
+    caches
+      .keys()
+      .then((cacheNames) =>
+        Promise.all(
+          cacheNames.map((cache) => {
+            if (cache !== CACHE_NAME) {
+              return caches.delete(cache);
+            }
+            return Promise.resolve(false);
+          })
+        )
+      )
+      .then(() => self.clients.claim())
   );
 });
 
-// Fetch Intercept: Always fetch fresh HTML & hashed assets from network; never cache HTML under JS/CSS URLs
+// Fetch Intercept: Never allow event.respondWith() to resolve to null or undefined (fixes Safari crash)
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') {
     return;
   }
-  const url = new URL(event.request.url);
+
+  let url;
+  try {
+    url = new URL(event.request.url);
+  } catch (e) {
+    return;
+  }
+
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) {
     return;
   }
 
-  // Always network-first with no-store for HTML document navigations so hashed /assets/*.js never mismatch after deploy
+  // Always bypass SW cache for SW file itself and hashed Vite /assets/* bundles
+  if (url.pathname === '/sw.js' || url.pathname.startsWith('/assets/')) {
+    return;
+  }
+
+  // Network-first for HTML navigations with guaranteed valid Response fallback (never null/undefined)
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(event.request, { cache: 'no-store' }).catch(() => caches.match('/index.html'))
+      fetch(event.request, { cache: 'no-store' })
+        .then((response) => {
+          if (response && response instanceof Response) {
+            return response;
+          }
+          return createOfflineHtmlResponse();
+        })
+        .catch(async () => {
+          try {
+            const cachedIndex = await caches.match('/index.html');
+            if (cachedIndex) return cachedIndex;
+            const cachedRoot = await caches.match('/');
+            if (cachedRoot) return cachedRoot;
+          } catch (e) {}
+          return createOfflineHtmlResponse();
+        })
     );
     return;
   }
 
-  // Never intercept /assets/* hashed JS/CSS bundles through SW cache-fallback HTML
-  if (url.pathname.startsWith('/assets/')) {
-    return;
-  }
-
+  // Static same-origin resources: network-first, cache fallback, never return null/undefined
   event.respondWith(
     fetch(event.request)
       .then((networkResponse) => {
+        if (!networkResponse || !(networkResponse instanceof Response)) {
+          return caches.match(event.request).then(
+            (cached) => cached || new Response('', { status: 504, statusText: 'Gateway Timeout' })
+          );
+        }
         const contentType = networkResponse.headers.get('content-type') || '';
         const isAssetFile = /\.(js|css|png|jpg|jpeg|svg|ico|webp|woff2?)$/i.test(url.pathname);
         if (
-          networkResponse &&
           networkResponse.status === 200 &&
           networkResponse.type === 'basic' &&
           !(isAssetFile && contentType.includes('text/html'))
         ) {
           const responseToCache = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseToCache);
-          });
+          caches
+            .open(CACHE_NAME)
+            .then((cache) => cache.put(event.request, responseToCache))
+            .catch(() => {});
         }
         return networkResponse;
       })
-      .catch(() => caches.match(event.request))
+      .catch(async () => {
+        try {
+          const cached = await caches.match(event.request);
+          if (cached) return cached;
+        } catch (e) {}
+        return new Response('', { status: 504, statusText: 'Offline' });
+      })
   );
 });
 
